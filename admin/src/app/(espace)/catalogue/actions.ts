@@ -4,8 +4,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { creerCategorie, enregistrerModele, lireSaisie, type Saisie } from "@/lib/catalogue";
 import { exigerAdministrateur } from "@/lib/compte";
+import { lireDevises } from "@/lib/devises";
+import { fixerPrix } from "@/lib/prix";
 
 export type EtatModele = { erreur?: string; saisie?: Saisie };
+export type EtatPrix = { erreur?: string; fait?: boolean; montant?: string; devise?: string };
 export type EtatCategorie = { erreur?: string; cree?: string; nom?: string; parent?: string };
 
 export async function enregistrer(id: string | null, _: EtatModele, formulaire: FormData): Promise<EtatModele> {
@@ -16,6 +19,17 @@ export async function enregistrer(id: string | null, _: EtatModele, formulaire: 
   if (erreur) return { erreur, saisie };
   revalidatePath("/catalogue");
   redirect("/catalogue");
+}
+
+export async function changerPrix(modele: string, _: EtatPrix, formulaire: FormData): Promise<EtatPrix> {
+  const { client } = await exigerAdministrateur();
+  const montant = String(formulaire.get("montant") ?? "");
+  const devise = String(formulaire.get("devise") ?? "");
+  const choisie = (await lireDevises(client)).find(({ code }) => code === devise);
+  const erreur = await fixerPrix(client, modele, montant, choisie);
+  if (erreur) return { erreur, montant, devise };
+  revalidatePath("/catalogue", "layout");
+  return { fait: true, devise };
 }
 
 export async function ajouterCategorie(_: EtatCategorie, formulaire: FormData): Promise<EtatCategorie> {

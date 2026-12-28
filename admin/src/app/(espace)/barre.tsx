@@ -1,6 +1,6 @@
 "use client";
 
-import { LayoutDashboard, Package, Store, Users } from "lucide-react";
+import { Coins, LayoutDashboard, Package, Store, Users } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -19,6 +19,7 @@ import symbole from "../symbole.png";
 const ENTREES = [
   { chemin: "/", libelle: "Tableau de bord", Icone: LayoutDashboard },
   { chemin: "/catalogue", libelle: "Catalogue", Icone: Package },
+  { chemin: "/devises", libelle: "Devises et taux", Icone: Coins },
   { chemin: "/points-de-vente", libelle: "Points de vente", Icone: Store },
   { chemin: "/vendeurs", libelle: "Vendeurs", Icone: Users },
 ];

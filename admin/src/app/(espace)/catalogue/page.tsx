@@ -7,6 +7,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { chercher, lireCategories, lireModeles, rangerCategories, SUIVIS } from "@/lib/catalogue";
 import { exigerAdministrateur } from "@/lib/compte";
+import { lireDevises } from "@/lib/devises";
+import { ecrireMontant, lirePrixActuels } from "@/lib/prix";
 import { cn } from "cn";
 import { Panneau } from "../panneau";
 
@@ -16,18 +18,24 @@ export default async function Catalogue({ searchParams }: PageProps<"/catalogue"
   const { client } = await exigerAdministrateur();
   const { q } = await searchParams;
   const recherche = typeof q === "string" ? q : "";
-  const [modeles, categories] = await Promise.all([lireModeles(client), lireCategories(client)]);
+  const [modeles, categories, prix, devises] = await Promise.all([
+    lireModeles(client),
+    lireCategories(client),
+    lirePrixActuels(client),
+    lireDevises(client),
+  ]);
+  const montants = new Map(prix.map((actuel) => [actuel.modele, ecrireMontant(actuel.montant, actuel.devise, devises)]));
   const libelles = new Map(rangerCategories(categories).map(({ id, libelle }) => [id, libelle]));
   const trouves = chercher(modeles, recherche);
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Catalogue</h1>
-        <div className="flex flex-wrap gap-3">
-          <Link href="/catalogue/categories" className={cn(buttonVariants({ variant: "outline" }), "h-12 px-4")}>
+        <div className="flex w-full flex-wrap gap-3 sm:w-auto">
+          <Link href="/catalogue/categories" className={cn(buttonVariants({ variant: "outline" }), "h-12 flex-auto px-4")}>
             Catégories
           </Link>
-          <Link href="/catalogue/nouveau" className={cn(buttonVariants(), "h-12 px-4")}>
+          <Link href="/catalogue/nouveau" className={cn(buttonVariants(), "h-12 flex-auto px-4")}>
             Nouveau modèle
           </Link>
         </div>
@@ -88,7 +96,12 @@ export default async function Catalogue({ searchParams }: PageProps<"/catalogue"
                       </span>
                       <span className="block text-sm break-words text-muted-foreground @2xl:text-base">{libelles.get(categorie)}</span>
                     </span>
-                    <span className="shrink-0 text-sm">{SUIVIS.find(({ code }) => code === suivi)?.nom}</span>
+                    <span className="shrink-0 text-right">
+                      <span className="block font-semibold">{montants.get(id) ?? "Prix à fixer"}</span>
+                      <span className="block text-sm text-muted-foreground">
+                        {SUIVIS.find(({ code }) => code === suivi)?.nom}
+                      </span>
+                    </span>
                   </Link>
                 </li>
               ))}

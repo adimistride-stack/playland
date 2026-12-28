@@ -12,7 +12,7 @@ import { enregistrer } from "./actions";
 import { ChampPhoto } from "./photo";
 
 const ZONE =
-  "w-full rounded-lg border border-input bg-card px-2.5 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+  "field-sizing-content max-h-48 min-h-12 w-full resize-none rounded-lg border border-input bg-card px-2.5 py-2.75 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
 export function Formulaire({ categories, modele }: { categories: Choix[]; modele?: Modele }) {
   const [photo, setPhoto] = useState<Blob>();
@@ -68,7 +68,7 @@ export function Formulaire({ categories, modele }: { categories: Choix[]; modele
             <textarea
               id="codes"
               name="codes"
-              rows={3}
+              rows={1}
               defaultValue={valeurs?.codes}
               spellCheck={false}
               autoCapitalize="none"
@@ -84,7 +84,7 @@ export function Formulaire({ categories, modele }: { categories: Choix[]; modele
             <textarea
               id="description"
               name="description"
-              rows={3}
+              rows={1}
               maxLength={500}
               defaultValue={valeurs?.description}
               className={ZONE}

@@ -2,6 +2,15 @@
 
 Le plus récent en haut. Une ligne par champ, deux au plus.
 
+## ADR-018 - Prix et taux de change
+
+- **Date** : 2026-12-28
+- **Statut** : Accepté
+- **Contexte** : F11 à F14, avec cinq devises et une devise de référence modifiable.
+- **Décision** : chaque taux dit ce que vaut 1 euro, et une conversion passe par l'euro ; changer la devise de référence ne demande donc aucune ressaisie. Prix et taux s'ajoutent sans se modifier. Un taux absent donne "Taux à saisir", jamais un montant. Les deux francs CFA partent à 655,957, leur parité fixe. Dates affichées à l'heure de Paris.
+- **Alternatives écartées** : un taux par paire de devises (dix à tenir à jour) ; des taux pris sur Internet (le cahier des charges demande une saisie).
+- **Impact** : métier. Les vendeurs ne lisent pas encore les prix : l'accès s'ouvrira avec la vente (Inc-12).
+
 ## ADR-017 - Mise en page du site
 
 - **Date** : 2026-12-28
