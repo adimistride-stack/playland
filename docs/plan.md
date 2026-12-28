@@ -1,7 +1,7 @@
 # Plan de réalisation - Stocam
 
 Source : cahier des charges v1.2 du 28 décembre 2026 (53 fonctionnalités : F01 à F50, F54 à F56).
-Statut : en attente de validation.
+Statut : validé le 28 décembre 2026.
 
 ## Profil du projet
 

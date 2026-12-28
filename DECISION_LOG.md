@@ -2,6 +2,14 @@
 
 Le plus récent en haut. Une ligne par champ, deux au plus.
 
+## ADR-007 - Dépôt et push
+
+- **Date** : 2026-12-28
+- **Statut** : Décidé par l'utilisateur
+- **Décision** : dépôt `adimistride-stack/stocam` ; Claude commite en local, l'utilisateur pousse, seul.
+- **Conséquences** : la CI et les pull requests n'avancent qu'après un push ; tous les contrôles passent d'abord en local.
+- **Impact** : organisation.
+
 ## ADR-006 - Prix de vente et devises
 
 - **Date** : 2026-12-28
@@ -14,7 +22,7 @@ Le plus récent en haut. Une ligne par champ, deux au plus.
 ## ADR-005 - Version de Flutter
 
 - **Date** : 2026-12-28
-- **Statut** : Proposé, attend la validation du plan
+- **Statut** : Accepté, plan validé
 - **Contexte** : la machine a Flutter 3.41.7 ; la version stable est 3.50.4. Riverpod 3.5.0 et go_router 18.2.1 demandent Dart 3.12, la machine a Dart 3.11.5.
 - **Décision** : installer Flutter 3.50.4 dans un dossier réservé au projet, sans toucher au SDK global.
 - **Alternatives écartées** : `flutter upgrade` global (peut casser d'autres projets), anciennes versions des paquets.
@@ -41,7 +49,7 @@ Le plus récent en haut. Une ligne par champ, deux au plus.
 ## ADR-002 - Espace administrateur en Flutter web
 
 - **Date** : 2026-12-28
-- **Statut** : Proposé, attend la validation du plan
+- **Statut** : Accepté, plan validé
 - **Contexte** : l'administrateur utilise un navigateur, le vendeur une application Android.
 - **Décision** : une base de code Flutter, deux points d'entrée séparés.
 - **Alternatives écartées** : site Next.js (deux langages, règles et modèles écrits deux fois).

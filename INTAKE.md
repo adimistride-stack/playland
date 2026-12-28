@@ -57,9 +57,10 @@
 - Sur les choix sans impact fort, Claude décide seul : OUI (défaut)
 - **Profil du projet** : STANDARD (choisi par Claude)
 - **Documentation publiable** : NON (défaut)
-- **Commits et push sur les branches de travail** : CLAUDE (défaut)
+- **Commits en local** : CLAUDE, un par lot vérifié
+- **Push** : MOI, toujours. Claude ne pousse jamais, sur aucune branche.
 - **Fusion des pull requests dans `main`** : MOI (défaut)
 
 ## 11. Existant
-- **Dépôt / code existant ?** : aucun
+- **Dépôt** : https://github.com/adimistride-stack/stocam.git (aucun code existant au départ)
 - **Maquettes / documents fournis** : cahier des charges v1.2 avec 6 schémas, signé par le prestataire, pas encore par le client
