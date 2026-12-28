@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/base_locale.dart';
 import 'compte.dart';
 import 'identifiant.dart';
 
@@ -19,8 +20,10 @@ class DepotComptes {
 
   final SupabaseClient _serveur;
 
-  /// Identifiant du compte connecté, ou null.
+  /// Identifiant du compte connecté, ou null. Un renouvellement manqué faute de réseau arrive ici
+  /// comme une erreur : la session reste ouverte.
   Stream<String?> suivreSession() => _serveur.auth.onAuthStateChange
+      .handleError((_) {})
       .map((etat) => etat.session?.user.id)
       .distinct();
 
@@ -105,8 +108,21 @@ final sessionProvider = StreamProvider(
 );
 
 /// Compte connecté ; l'enregistrement est vide sans session, son compte est null sans profil.
-final compteProvider = FutureProvider<({Compte? compte})?>((ref) async {
+/// Le dernier compte connu ouvre l'espace tout de suite, avec ou sans Internet.
+final compteProvider = StreamProvider<({Compte? compte})?>((ref) async* {
   final id = await ref.watch(sessionProvider.future);
-  if (id == null) return null;
-  return (compte: await ref.watch(depotComptesProvider).lireCompte(id));
+  if (id == null) {
+    yield null;
+    return;
+  }
+  final base = await ref.watch(baseLocaleProvider.future);
+  final garde = await base.lire(id, 'compte') as Map<String, dynamic>?;
+  if (garde != null) yield (compte: Compte.depuisLigne(garde));
+  try {
+    final compte = await ref.watch(depotComptesProvider).lireCompte(id);
+    await base.garder(id, 'compte', compte?.enLigne());
+    yield (compte: compte);
+  } on Exception {
+    if (garde == null) rethrow;
+  }
 }, retry: (_, _) => null);

@@ -18,6 +18,15 @@ class Compte {
         (ligne['point_de_vente'] as Map<String, dynamic>?)?['nom'] as String?,
   );
 
+  /// Au format de `depuisLigne`, pour ouvrir l'espace sans Internet.
+  Map<String, dynamic> enLigne() => {
+    'nom': nom,
+    'role': role.name,
+    'actif': actif,
+    'mot_de_passe_provisoire': motDePasseProvisoire,
+    'point_de_vente': pointDeVente == null ? null : {'nom': pointDeVente},
+  };
+
   final String nom;
   final RoleCompte role;
   final bool actif;

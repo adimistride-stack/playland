@@ -18,13 +18,15 @@ type Entete = { id: string; reference: string; date_envoi: string; statut: Statu
 export type ResumeEnvoi = Entete & { lignes: { quantite: number }[] };
 export type LigneEnvoi = {
   quantite: number;
+  recue: number;
   modele: { id: string; marque: string; nom: string; suivi: Suivi };
   cout: { prix_achat: number; devise: string } | null;
 };
 export type Frais = { nature: string; montant: number; devise: string };
 export type Envoi = Entete & { point_de_vente: string; parti_le: string | null; lignes: LigneEnvoi[]; frais: Frais[] };
 export type Cout = { modele: string; valeur: number | null; frais: number | null; cout_unitaire: number | null };
-export type Unite = { code: string; modele: string };
+export type Unite = { code: string; modele: string; statut: "en_transit" | "en_stock"; au_depart: boolean };
+export type Alerte = { id: string; faite_le: string; refus: string | null; auteur: { nom: string } };
 
 export type LigneSaisie = { modele: string; quantite: string; prix: string; devise: string };
 export type FraisSaisis = { nature: string; montant: string; devise: string };
@@ -68,7 +70,7 @@ export async function lireEnvoi(serveur: SupabaseClient, id: string): Promise<En
     .from("envoi")
     .select(
       "id, reference, date_envoi, statut, parti_le, point_de_vente, point:point_de_vente(nom, ville), " +
-        "lignes:ligne_envoi(quantite, modele(id, marque, nom, suivi), cout:cout_ligne(prix_achat, devise)), " +
+        "lignes:ligne_envoi(quantite, recue, modele(id, marque, nom, suivi), cout:cout_ligne(prix_achat, devise)), " +
         "frais:cout_frais(nature, montant, devise)",
     )
     .eq("id", id)
@@ -90,17 +92,34 @@ export async function lireCouts(serveur: SupabaseClient, envoi: string): Promise
   return data;
 }
 
-/** Les téléphones scannés au départ, le dernier d'abord. */
+/** Les téléphones scannés au départ ou à la réception, le dernier d'abord. */
 export async function lireUnites(serveur: SupabaseClient, envoi: string): Promise<Unite[]> {
   return lireTout((de, a) =>
     serveur
       .from("unite")
-      .select("code, modele")
+      .select("code, modele, statut, au_depart")
       .eq("envoi", envoi)
       .order("statut_le", { ascending: false })
       .order("code")
       .range(de, a)
-      .abortSignal(delai()),
+      .abortSignal(delai())
+      .overrideTypes<Unite[], { merge: false }>(),
+  );
+}
+
+/** Ce que la réception a de suspect : opérations refusées, ou téléphone dont l'heure est fausse. */
+export async function lireAlertes(serveur: SupabaseClient, envoi: string): Promise<Alerte[]> {
+  return lireTout((de, a) =>
+    serveur
+      .from("operation")
+      .select("id, faite_le, refus, auteur:profil(nom)")
+      .eq("contenu->>envoi", envoi)
+      .or("refus.not.is.null,horloge_decalee.is.true")
+      .order("recue_le", { ascending: false })
+      .order("id")
+      .range(de, a)
+      .abortSignal(delai())
+      .overrideTypes<Alerte[], { merge: false }>(),
   );
 }
 

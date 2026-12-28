@@ -20,7 +20,8 @@ Ce que toi seul peux faire. Aucun mot de passe ni clé ne s'écrit ici.
   consécutifs.
 
 ### 4. Obtenir du client
-- Le téléphone Android utilisé par un vendeur (marque et modèle), pour l'essai de scan.
+- Le téléphone Android utilisé par un vendeur (marque et modèle), pour l'essai de scan
+  (étiquette et boîte, avec la vraie caméra).
 - La devise de référence, les points de vente (ville, pays, devise) et un premier catalogue.
 - Le logo Playland en fichier d'origine (SVG ou PNG transparent) : l'image reçue est un JPEG.
 - Le format d'étiquettes acheté (feuilles A4 ou imprimante à étiquettes).

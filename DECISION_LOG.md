@@ -2,6 +2,27 @@
 
 Le plus récent en haut. Une ligne par champ, deux au plus.
 
+## ADR-022 - Réception par scan et IMEI
+
+- **Date** : 2026-12-28
+- **Statut** : Accepté
+- **Contexte** : F16, F17 et F56.
+- **Décision** : une étiquette connue suffit ; une étiquette préparée à l'avance prend le modèle choisi ou celui de la boîte scannée. Un surplus d'un modèle de l'envoi est accepté, un modèle absent de l'envoi est refusé jusqu'à Inc-11. L'IMEI a sa table, deux au plus par téléphone, clé de contrôle vérifiée, et n'est jamais demandé.
+- **Dépendance** : `mobile_scanner`, lecture sur le téléphone, sans Internet ; ajoute la permission caméra.
+- **Alternatives écartées** : IMEI en colonnes de `unite` (unicité difficile entre deux colonnes) ; bloquer le surplus (l'écart serait caché).
+- **Impact** : métier.
+
+## ADR-021 - Travail sans Internet
+
+- **Date** : 2026-12-28
+- **Statut** : Accepté
+- **Contexte** : F48 et F55.
+- **Décision** : chaque geste est écrit dans une base SQLite du téléphone avec un identifiant unique, puis envoyé par une seule fonction, `synchroniser`, qui rend aussi l'état à jour. Une opération connue n'est pas rejouée. Un refus est gardé des deux côtés, sans bloquer les suivantes.
+- **Dépendances** : `sqflite`, `uuid` ; `sqflite_common_ffi` pour les tests.
+- **Alternatives écartées** : Drift (génération de code pour deux tables), `connectivity_plus` (un réseau présent ne dit pas si le serveur répond ; un essai toutes les 15 s suffit), envoi en arrière-plan (inutile tant que l'application s'ouvre chaque jour).
+- **Conséquences** : rien ne part quand l'application est fermée ; les gestes attendent la prochaine ouverture par le même vendeur sur ce téléphone.
+- **Impact** : technique, fort.
+
 ## ADR-020 - Étiquettes et scan au départ
 
 - **Date** : 2026-12-28

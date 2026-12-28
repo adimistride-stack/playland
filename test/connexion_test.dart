@@ -4,11 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:playland/core/application.dart';
-import 'package:playland/features/accueil/devise.dart';
-import 'package:playland/features/accueil/devises_provider.dart';
 import 'package:playland/features/connexion/compte.dart';
 import 'package:playland/features/connexion/depot_comptes.dart';
 import 'package:playland/features/connexion/identifiant.dart';
+import 'package:playland/features/synchronisation/depot_synchronisation.dart';
+
+import 'faux.dart';
 
 const _vendeur = Compte(
   nom: 'Awa',
@@ -74,11 +75,8 @@ Future<void> _ouvrir(WidgetTester tester, _FauxDepot depot) async {
     ProviderScope(
       overrides: [
         depotComptesProvider.overrideWithValue(depot),
-        devisesProvider.overrideWith(
-          (ref) async => const [
-            Devise(code: 'EUR', libelle: 'Euro', decimales: 2),
-          ],
-        ),
+        baseEssai,
+        depotSynchronisationProvider.overrideWithValue(FauxServeur()),
       ],
       child: const Application(),
     ),
@@ -131,7 +129,7 @@ void main() {
     expect(depot.recu?.telephone, '237600000001');
     expect(find.text('Bonjour, Awa'), findsOneWidget);
     expect(find.text('Akwa'), findsOneWidget);
-    expect(find.text('EUR'), findsOneWidget);
+    expect(find.textContaining('Aucun envoi en attente'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Se déconnecter'));
     await tester.pumpAndSettle();

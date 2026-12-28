@@ -7,14 +7,17 @@ import { lireDevises } from "@/lib/devises";
 import {
   ecrireJour,
   FRAIS,
+  lireAlertes,
   lireCouts,
   lireEnvoi,
   lireUnites,
   nomDuModele,
   STATUTS,
+  type Alerte,
   type Cout,
   type Envoi,
   type Saisie,
+  type Unite,
 } from "@/lib/envois";
 import { lirePointsDeVente } from "@/lib/points-de-vente";
 import { ecrireDate, ecrireMontant, lireDeviseReference } from "@/lib/prix";
@@ -50,9 +53,10 @@ export default async function FicheEnvoi({ params }: PageProps<"/envois/[id]">) 
   const { id } = await params;
   const envoi = await lireEnvoi(client, id);
   if (!envoi) notFound();
-  const [couts, unites, devises, reference, points, modeles] = await Promise.all([
+  const [couts, unites, alertes, devises, reference, points, modeles] = await Promise.all([
     lireCouts(client, id),
     lireUnites(client, id),
+    lireAlertes(client, id),
     lireDevises(client),
     lireDeviseReference(client),
     lirePointsDeVente(client),
@@ -79,6 +83,7 @@ export default async function FicheEnvoi({ params }: PageProps<"/envois/[id]">) 
         {envoi.parti_le ? `Parti le ${ecrireDate(envoi.parti_le)}` : `Départ prévu le ${ecrireJour(envoi.date_envoi)}`}
       </p>
       <div className="mt-4 grid gap-4">
+        {!enPreparation && <Reception envoi={envoi} unites={unites} alertes={alertes} />}
         {enPreparation && (
           <FormulaireEnvoi
             {...formulaire}
@@ -109,7 +114,12 @@ export default async function FicheEnvoi({ params }: PageProps<"/envois/[id]">) 
           </Impression>
         </Panneau>
         {telephones.length > 0 && (
-          <Scans envoi={id} telephones={telephones} unites={unites} modifiable={enPreparation} />
+          <Scans
+            envoi={id}
+            telephones={telephones}
+            unites={unites.filter(({ au_depart }) => au_depart)}
+            modifiable={enPreparation}
+          />
         )}
         {enPreparation ? (
           <Depart
@@ -123,6 +133,52 @@ export default async function FicheEnvoi({ params }: PageProps<"/envois/[id]">) 
         )}
       </div>
     </>
+  );
+}
+
+function Reception({ envoi, unites, alertes }: { envoi: Envoi; unites: Unite[]; alertes: Alerte[] }) {
+  const lignes = envoi.lignes.map(({ modele, quantite, recue }) => ({
+    id: modele.id,
+    nom: nomDuModele(modele),
+    quantite,
+    recu:
+      modele.suivi === "quantite"
+        ? recue
+        : unites.filter((unite) => unite.modele === modele.id && unite.statut !== "en_transit").length,
+  }));
+  const somme = (champ: "recu" | "quantite") => lignes.reduce((total, ligne) => total + ligne[champ], 0);
+  return (
+    <Panneau titre="Réception">
+      <p className="mb-3 text-2xl font-bold">
+        {somme("recu")} reçus sur {somme("quantite")}
+      </p>
+      <ul className="divide-y border-t">
+        {lignes.map(({ id, nom, quantite, recu }) => (
+          <li key={id} className="flex flex-wrap justify-between gap-x-6 py-3 last:pb-0">
+            <span className="font-semibold break-words">{nom}</span>
+            <span>
+              {recu} sur {quantite}
+              {recu > quantite && `, ${recu - quantite} en surplus`}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {alertes.length > 0 && (
+        <>
+          <h3 className="mt-6 font-semibold">À vérifier</h3>
+          <ul className="mt-2 max-h-80 divide-y overflow-y-auto border-t">
+            {alertes.map(({ id, faite_le, refus, auteur }) => (
+              <li key={id} className="flex flex-wrap justify-between gap-x-6 py-3">
+                <span className="break-words">{refus ?? "L'heure du téléphone était fausse."}</span>
+                <span className="text-muted-foreground">
+                  {auteur.nom}, {ecrireDate(faite_le)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Panneau>
   );
 }
 

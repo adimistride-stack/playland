@@ -25,7 +25,6 @@ flowchart LR
 - Une seule description du serveur (`serveur/compose.yml`) pour le poste, la CI et la production.
 - Rien n'est accordé par défaut dans la base : chaque migration ouvre les droits de ce qu'elle crée,
   et un test refuse toute table sans RLS.
-- La base locale et la file hors ligne arrivent à l'incrément 9.
 
 ## Connexion
 
@@ -59,6 +58,16 @@ flowchart LR
 2. Un scan vient d'une douchette, du clavier ou de la caméra. Les trois appellent `scanner_depart`,
    qui accepte ou refuse avec la raison.
 3. La caméra ne s'ouvre qu'en HTTPS ou sur `localhost`. Son lecteur est servi par le site.
+
+## Travail sans Internet et réception
+
+1. `Synchronisation` écrit chaque geste dans la base du téléphone (`core/base_locale.dart`), puis
+   appelle `synchroniser`. Elle réessaie à l'ouverture, au retour au premier plan et toutes les 15 s.
+2. L'écran montre le dernier état du serveur, plus les gestes en attente (`Envoi.avec`).
+3. Un geste ne quitte la file qu'avec la réponse du serveur, dans une même transaction. Il est rangé
+   par compte : un autre vendeur ne l'envoie pas.
+4. Plus de 10 minutes de décalage d'horloge : l'opération est acceptée, et signalée des deux côtés.
+5. Une nouvelle sorte d'opération s'ajoute dans `Nature`, `Envoi.avec` et `prive.appliquer_operation`.
 
 ### À régler avec le vrai serveur (Inc-27)
 
