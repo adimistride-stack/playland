@@ -1,0 +1,239 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Suivi } from "./catalogue";
+import type { Devise } from "./devises";
+import { lireNombre } from "./prix";
+
+export type Statut = "preparation" | "attendu";
+export const STATUTS: Record<Statut, string> = {
+  preparation: "En préparation",
+  attendu: "En attente de réception",
+};
+export const FRAIS = [
+  { nature: "transport", nom: "Transport" },
+  { nature: "douane", nom: "Douane" },
+  { nature: "autres", nom: "Autres frais" },
+];
+
+type Entete = { id: string; reference: string; date_envoi: string; statut: Statut; point: { nom: string; ville: string } };
+export type ResumeEnvoi = Entete & { lignes: { quantite: number }[] };
+export type LigneEnvoi = {
+  quantite: number;
+  modele: { id: string; marque: string; nom: string; suivi: Suivi };
+  cout: { prix_achat: number; devise: string } | null;
+};
+export type Frais = { nature: string; montant: number; devise: string };
+export type Envoi = Entete & { point_de_vente: string; parti_le: string | null; lignes: LigneEnvoi[]; frais: Frais[] };
+export type Cout = { modele: string; valeur: number | null; frais: number | null; cout_unitaire: number | null };
+export type Unite = { code: string; modele: string };
+
+export type LigneSaisie = { modele: string; quantite: string; prix: string; devise: string };
+export type FraisSaisis = { nature: string; montant: string; devise: string };
+export type Saisie = { reference: string; point: string; date: string; lignes: LigneSaisie[]; frais: FraisSaisis[] };
+
+const PANNE = "L'envoi n'a pas pu être enregistré. Réessayez.";
+const PAGE = 1000;
+const delai = () => AbortSignal.timeout(10_000);
+/** P0001 : un refus de la base, écrit pour être affiché. */
+const motif = (error: { code: string; message: string }, defaut: string) =>
+  error.code === "P0001" ? error.message : defaut;
+
+/** Le serveur rend au plus 1000 lignes à la fois. */
+export async function lireTout<T>(
+  lire: (de: number, a: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
+): Promise<T[]> {
+  const tout: T[] = [];
+  for (;;) {
+    const { data, error } = await lire(tout.length, tout.length + PAGE - 1);
+    if (error) throw new Error(`Lecture d'une liste : ${error.message}`);
+    tout.push(...(data ?? []));
+    if (!data || data.length < PAGE) return tout;
+  }
+}
+
+export async function lireEnvois(serveur: SupabaseClient): Promise<ResumeEnvoi[]> {
+  return lireTout((de, a) =>
+    serveur
+      .from("envoi")
+      .select("id, reference, date_envoi, statut, point:point_de_vente(nom, ville), lignes:ligne_envoi(quantite)")
+      .order("date_envoi", { ascending: false })
+      .order("id")
+      .range(de, a)
+      .abortSignal(delai())
+      .overrideTypes<ResumeEnvoi[], { merge: false }>(),
+  );
+}
+
+export async function lireEnvoi(serveur: SupabaseClient, id: string): Promise<Envoi | null> {
+  const { data, error } = await serveur
+    .from("envoi")
+    .select(
+      "id, reference, date_envoi, statut, parti_le, point_de_vente, point:point_de_vente(nom, ville), " +
+        "lignes:ligne_envoi(quantite, modele(id, marque, nom, suivi), cout:cout_ligne(prix_achat, devise)), " +
+        "frais:cout_frais(nature, montant, devise)",
+    )
+    .eq("id", id)
+    .abortSignal(delai())
+    .maybeSingle()
+    .overrideTypes<Envoi, { merge: false }>();
+  // 22P02 : l'adresse ne contient pas un identifiant.
+  if (error && error.code !== "22P02") throw new Error(`Lecture de l'envoi : ${error.message}`);
+  if (!data) return null;
+  return { ...data, lignes: data.lignes.toSorted((a, b) => nomDuModele(a.modele).localeCompare(nomDuModele(b.modele))) };
+}
+
+export const nomDuModele = ({ marque, nom }: { marque: string; nom: string }) => `${marque} ${nom}`;
+
+/** Les montants sont dans la devise de référence, vides si un taux manque. */
+export async function lireCouts(serveur: SupabaseClient, envoi: string): Promise<Cout[]> {
+  const { data, error } = await serveur.rpc("couts_envoi", { envoi }).abortSignal(delai());
+  if (error) throw new Error(`Calcul des coûts : ${error.message}`);
+  return data;
+}
+
+/** Les téléphones scannés au départ, le dernier d'abord. */
+export async function lireUnites(serveur: SupabaseClient, envoi: string): Promise<Unite[]> {
+  return lireTout((de, a) =>
+    serveur
+      .from("unite")
+      .select("code, modele")
+      .eq("envoi", envoi)
+      .order("statut_le", { ascending: false })
+      .order("code")
+      .range(de, a)
+      .abortSignal(delai()),
+  );
+}
+
+export function ecrireJour(jour: string): string {
+  return new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(jour));
+}
+
+/** La date du jour pour l'administrateur, au format des champs de date. */
+export function aujourdhui(maintenant = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(maintenant);
+}
+
+export function lireSaisie(formulaire: FormData): Saisie {
+  const champ = (nom: string) => String(formulaire.get(nom) ?? "").trim();
+  const colonne = (nom: string) => formulaire.getAll(nom).map((valeur) => String(valeur).trim());
+  const [quantites, prix, devises] = ["quantite", "prix", "devise"].map(colonne);
+  return {
+    reference: champ("reference"),
+    point: champ("point"),
+    date: champ("date"),
+    lignes: colonne("modele").map((modele, rang) => ({
+      modele,
+      quantite: quantites[rang] ?? "",
+      prix: prix[rang] ?? "",
+      devise: devises[rang] ?? "",
+    })),
+    frais: FRAIS.map(({ nature }) => ({ nature, montant: champ(nature), devise: champ(`devise-${nature}`) })),
+  };
+}
+
+type Couts = {
+  lignes: { modele: string; prix: string; devise: string }[];
+  frais: { nature: string; montant: string; devise: string }[];
+};
+
+/** Rend un message à afficher, ou les coûts prêts pour la base. Un frais vide n'est pas enregistré. */
+function preparerCouts({ lignes, frais }: Saisie, devises: Devise[]): string | Couts {
+  const montant = (saisie: string, code: string) => {
+    const devise = devises.find((connue) => connue.code === code);
+    return devise ? lireNombre(saisie, devise.decimales) : null;
+  };
+  const couts: Couts = { lignes: [], frais: [] };
+  for (const [rang, { modele, prix, devise }] of lignes.entries()) {
+    const nombre = montant(prix, devise);
+    if (!nombre) return `Ligne ${rang + 1} : le prix d'achat n'est pas valable en ${devise || "devise inconnue"}.`;
+    couts.lignes.push({ modele, prix: nombre, devise });
+  }
+  for (const { nature, montant: saisi, devise } of frais) {
+    if (!saisi || /^0+([.,]0*)?$/.test(saisi)) continue;
+    const nombre = montant(saisi, devise);
+    const nom = FRAIS.find((connu) => connu.nature === nature)?.nom;
+    if (!nombre) return `${nom} : le montant n'est pas valable en ${devise || "devise inconnue"}.`;
+    couts.frais.push({ nature, montant: nombre, devise });
+  }
+  return couts;
+}
+
+/** Sans `id`, l'envoi est créé. */
+export async function enregistrerEnvoi(
+  serveur: SupabaseClient,
+  id: string | null,
+  saisie: Saisie,
+  devises: Devise[],
+): Promise<{ erreur: string } | { id: string }> {
+  const { reference, point, date, lignes } = saisie;
+  if (!point || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return { erreur: "Choisissez le point de vente et la date d'envoi." };
+  if (reference.length > 40) return { erreur: "La référence fait 40 caractères au plus." };
+  if (lignes.length === 0) return { erreur: "Ajoutez au moins un modèle." };
+  const modeles = lignes.map(({ modele }) => modele);
+  const incomplete = lignes.findIndex(({ modele, quantite }) => !modele || !/^\d{1,4}$/.test(quantite) || !Number(quantite));
+  if (incomplete >= 0) {
+    return { erreur: `Ligne ${incomplete + 1} : choisissez le modèle et une quantité de 1 à 9999.` };
+  }
+  const double = modeles.findIndex((modele, rang) => modeles.indexOf(modele) < rang);
+  if (double >= 0) return { erreur: `Ligne ${double + 1} : ce modèle est déjà dans l'envoi. Changez sa quantité.` };
+  const couts = preparerCouts(saisie, devises);
+  if (typeof couts === "string") return { erreur: couts };
+
+  const { data, error } = await serveur
+    .rpc("enregistrer_envoi", {
+      envoi: id,
+      reference,
+      point_de_vente: point,
+      date_envoi: date,
+      lignes: couts.lignes.map((ligne, rang) => ({ ...ligne, quantite: Number(lignes[rang].quantite) })),
+      frais: couts.frais,
+    })
+    .abortSignal(delai());
+  if (!error) return { id: data };
+  if (error.code === "23505") return { erreur: `Un envoi porte déjà la référence « ${reference} ».` };
+  return { erreur: motif(error, PANNE) };
+}
+
+/** Rend un message à afficher, ou null si les coûts sont corrigés. */
+export async function corrigerCouts(
+  serveur: SupabaseClient,
+  envoi: string,
+  saisie: Saisie,
+  devises: Devise[],
+): Promise<string | null> {
+  const couts = preparerCouts(saisie, devises);
+  if (typeof couts === "string") return couts;
+  const { error } = await serveur.rpc("corriger_couts", { envoi, ...couts }).abortSignal(delai());
+  return error && motif(error, "Les coûts n'ont pas pu être enregistrés. Réessayez.");
+}
+
+/** Rend un message à afficher, ou null si l'envoi est parti. */
+export async function fairePartir(serveur: SupabaseClient, envoi: string): Promise<string | null> {
+  const { error } = await serveur.rpc("faire_partir", { envoi }).abortSignal(delai());
+  return error && motif(error, "Le départ n'a pas pu être enregistré. Réessayez.");
+}
+
+export type Scan = { erreur: string } | { code: string; modele: string; deja: boolean };
+
+/** `modele` ne sert qu'aux étiquettes préparées à l'avance, qui n'en ont pas. */
+export async function scannerDepart(
+  serveur: SupabaseClient,
+  envoi: string,
+  saisie: string,
+  modele: string,
+): Promise<Scan> {
+  const code = saisie.trim().toUpperCase();
+  if (!code) return { erreur: "Scannez une étiquette ou tapez son code." };
+  const { data, error } = await serveur
+    .rpc("scanner_depart", { envoi, code, modele: modele || null })
+    .abortSignal(delai())
+    .single<{ modele_scanne: string; deja: boolean }>();
+  if (error) return { erreur: motif(error, `Le téléphone ${code} n'a pas pu être enregistré. Scannez-le à nouveau.`) };
+  return { code, modele: data.modele_scanne, deja: data.deja };
+}
+
+/** Rend un message à afficher, ou null si le téléphone est retiré. */
+export async function retirerDuDepart(serveur: SupabaseClient, envoi: string, code: string): Promise<string | null> {
+  const { error } = await serveur.rpc("retirer_du_depart", { envoi, code }).abortSignal(delai());
+  return error && motif(error, `Le téléphone ${code} n'a pas pu être retiré. Réessayez.`);
+}

@@ -1,48 +1,13 @@
 "use client";
 
-import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import type { Resultat } from "@/lib/vendeurs";
+import { Confirmer } from "../confirmer";
 import { activer, reinitialiser } from "./actions";
 import { MotDePasse } from "./mot-de-passe";
 
 const PANNE = "Le serveur ne répond pas. Vérifiez la connexion Internet, puis réessayez.";
-
-function Confirmer({
-  bouton,
-  titre,
-  explication,
-  desactive,
-  onConfirmer,
-}: {
-  bouton: string;
-  titre: string;
-  explication: string;
-  desactive: boolean;
-  onConfirmer: () => void;
-}) {
-  return (
-    <AlertDialog.Root>
-      <AlertDialog.Trigger render={<Button variant="outline" disabled={desactive} className="h-12 flex-auto px-3" />}>
-        {bouton}
-      </AlertDialog.Trigger>
-      <AlertDialog.Portal>
-        <AlertDialog.Backdrop className="fixed inset-0 z-50 bg-black/50" />
-        <AlertDialog.Popup className="fixed top-1/2 left-1/2 z-50 grid w-[calc(100%-2rem)] max-w-md -translate-1/2 gap-3 rounded-lg border bg-card p-6">
-          <AlertDialog.Title className="text-lg font-semibold break-words">{titre}</AlertDialog.Title>
-          <AlertDialog.Description>{explication}</AlertDialog.Description>
-          <div className="mt-2 flex flex-wrap justify-end gap-3">
-            <AlertDialog.Close render={<Button variant="outline" className="h-12 px-4" />}>Annuler</AlertDialog.Close>
-            <AlertDialog.Close render={<Button className="h-12 px-4" />} onClick={onConfirmer}>
-              {bouton}
-            </AlertDialog.Close>
-          </div>
-        </AlertDialog.Popup>
-      </AlertDialog.Portal>
-    </AlertDialog.Root>
-  );
-}
 
 export function Gestion({ id, nom, actif }: { id: string; nom: string; actif: boolean }) {
   const [resultat, setResultat] = useState<Resultat>();

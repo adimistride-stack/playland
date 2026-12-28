@@ -39,6 +39,7 @@ Trois règles commandent la conception :
 | F32 : bénéfice après retour | "corrigé" | la vente est neutralisée ; en défectueux, le coût du produit devient une perte |
 | F55 : décalage d'heure | "anormal" | plus de 10 minutes d'écart au moment de l'envoi |
 | F10 : arrivage incomplet | non précisé | les frais restent répartis sur les quantités envoyées ; les manquants déclarés perdus comptent en perte |
+| F10 : taux de l'arrivage | "du jour de l'arrivage" | ceux du départ de l'envoi, conservés avec lui |
 | Langue | non précisé | français seulement |
 | Android minimal | non précisé | Android 8 |
 

@@ -52,6 +52,14 @@ flowchart LR
    retirée ; quand elle en remplace une autre, l'ancienne est effacée.
 3. `/photos/<nom>` la rend avec les droits du compte connecté.
 
+## Étiquettes et scan au départ
+
+1. La base crée les codes ; `/etiquettes/pdf` les dessine aux mesures du papier choisi
+   (`lib/formats-etiquettes.ts`). Un papier de plus est une ligne dans ce fichier.
+2. Un scan vient d'une douchette, du clavier ou de la caméra. Les trois appellent `scanner_depart`,
+   qui accepte ou refuse avec la raison.
+3. La caméra ne s'ouvre qu'en HTTPS ou sur `localhost`. Son lecteur est servi par le site.
+
 ### À régler avec le vrai serveur (Inc-27)
 
 Les connexions du site partent de Next.js : le service `auth` voit une seule adresse IP pour tous les

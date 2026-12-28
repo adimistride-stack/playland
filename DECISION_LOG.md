@@ -2,6 +2,27 @@
 
 Le plus récent en haut. Une ligne par champ, deux au plus.
 
+## ADR-020 - Étiquettes et scan au départ
+
+- **Date** : 2026-12-28
+- **Statut** : Décidé pendant l'Inc-8
+- **Contexte** : F54 et F15, sans connaître encore le papier acheté par le client.
+- **Décision** : un code tiré au hasard par téléphone, `PL` et 8 caractères sans I, L, O ni U. Un accessoire garde le code de sa boîte, ou en reçoit un interne. Trois papiers proposés, en QR code ou en code-barres. Une étiquette préparée à l'avance reçoit son modèle au premier scan. Un envoi peut partir sans que tous ses téléphones soient scannés : l'écart se règle à la réception.
+- **Dépendances** : `jspdf` (PDF aux mesures exactes), `bwip-js` (dessin des codes), `zxing-wasm` (lecture par la caméra, servie par le site).
+- **Alternatives écartées** : numéros qui se suivent (devinables, faciles à confondre) ; impression par le navigateur (marges qui décalent les étiquettes) ; `BarcodeDetector` seul (absent de plusieurs navigateurs).
+- **Impact** : fonctionnel.
+
+## ADR-019 - Envois et coûts privés
+
+- **Date** : 2026-12-28
+- **Statut** : Décidé pendant l'Inc-7
+- **Contexte** : F10 et F15, avec des achats et des frais dans plusieurs devises.
+- **Décision** : coûts dans trois tables à part, fermées aux vendeurs. Frais répartis selon la valeur d'achat. Le jour de l'arrivage est celui du départ : les taux y sont conservés, et un taux absent bloque le départ.
+- **Après le départ** : les coûts se corrigent, aux taux conservés ; le contenu ne change plus. Chaque correction reste dans l'historique.
+- **Alternatives écartées** : répartir les frais par pièce (un câble paierait autant qu'un téléphone) ; convertir au taux du jour de lecture (un coût passé changerait tout seul).
+- **Conséquences** : un vendeur peut lire les envois partis vers sa boutique, sans leurs coûts. Le type de suivi d'un modèle ne change plus après son premier envoi.
+- **Impact** : métier et sécurité, fort.
+
 ## ADR-018 - Prix et taux de change
 
 - **Date** : 2026-12-28

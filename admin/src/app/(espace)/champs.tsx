@@ -5,12 +5,15 @@ export type Choix = { code: string; nom: string };
 
 export function Liste({
   nom,
+  id = nom,
   libelle,
   choix,
   valeur,
   vide,
 }: {
   nom: string;
+  /** À donner quand le même nom revient plusieurs fois dans la page. */
+  id?: string;
   libelle: string;
   choix: Choix[];
   valeur?: string;
@@ -18,10 +21,10 @@ export function Liste({
   vide?: string;
 }) {
   return (
-    <div className="grid gap-2">
-      <Label htmlFor={nom}>{libelle}</Label>
+    <div className="grid min-w-0 gap-2">
+      <Label htmlFor={id}>{libelle}</Label>
       <select
-        id={nom}
+        id={id}
         name={nom}
         // React vide le formulaire après l'envoi : la clé réapplique le choix rendu par le serveur.
         key={valeur}
@@ -44,15 +47,16 @@ export function Liste({
 
 export function Texte({
   nom,
+  id = nom,
   libelle,
   valeur,
   ...options
-}: { nom: string; libelle: string; valeur?: string } & Omit<React.ComponentProps<"input">, "id" | "name">) {
+}: { nom: string; libelle: string; valeur?: string } & Omit<React.ComponentProps<"input">, "name">) {
   return (
-    <div className="grid gap-2">
-      <Label htmlFor={nom}>{libelle}</Label>
+    <div className="grid min-w-0 gap-2">
+      <Label htmlFor={id}>{libelle}</Label>
       <Input
-        id={nom}
+        id={id}
         name={nom}
         defaultValue={valeur}
         maxLength={80}
