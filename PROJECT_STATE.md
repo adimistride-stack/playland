@@ -1,4 +1,4 @@
-# État du projet - stock
+# État du projet - Playland
 
 > Tableau de bord tenu par Claude à chaque événement (lot démarré, confié, terminé, blocage,
 > décision), pas seulement en fin de phase. Il montre où en est le projet et permet de reprendre
@@ -33,10 +33,31 @@ flowchart TB
   class t2,l5 afaire
 ```
 
-- **Prochaine action** : terminer les lots de l'incrément 1 (applications Flutter, serveur), puis
-  la CI et le contrôle. Commits en local seulement, l'utilisateur pousse.
+- **Prochaine action** : lire le résultat des builds et de l'essai de charge local, vérifier les
+  écrans sur le vrai serveur local, puis contrôle de l'incrément 1. Commits en local seulement, l'utilisateur pousse.
+- **Conversation en cours** : Inc-1 à Inc-3 (3 incréments au maximum par conversation). Inc-4 se
+  fait dans une conversation neuve.
 - **Profil** : STANDARD
 - **Mise à jour** : 2026-12-28
+
+## Les trois parties du produit
+
+```mermaid
+flowchart LR
+  W["Espace administrateur<br/>site web<br/>en cours : 0 sur 23"] --> S["Serveur commun<br/>base, droits, calculs<br/>en cours"]
+  A["Application vendeur<br/>Android, hors ligne<br/>en cours : 0 sur 19"] --> S
+  classDef fait fill:#0aac23,stroke:#067a18,color:#ffffff
+  classDef encours fill:#257de0,stroke:#0f4a96,color:#ffffff,stroke-width:3px
+  classDef toi fill:#fbb315,stroke:#8a5a00,color:#0b0b0b,stroke-width:3px
+  classDef bloque fill:#dc3c3d,stroke:#7a1414,color:#ffffff,stroke-width:3px
+  classDef afaire fill:none,stroke:#8c8c8c,stroke-dasharray:5 3
+  class W,A,S encours
+```
+
+- **Web, administrateur** : comptes, points de vente, catalogue, prix, coûts, envois, étiquettes,
+  confirmations, stock, bénéfices, analyses, exports, notifications.
+- **Android, vendeur** : réception, vente, retours, inventaire, versements, travail sans Internet.
+- Un incrément peut toucher les deux ; chaque case ci-dessous dit lesquels.
 
 ## Phases
 
@@ -71,12 +92,12 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-  c1["J1 Accès : 0 sur 4"] ~~~ I1["Inc-1 Squelette<br/>en cours : 2 lots"] --> I2["Inc-2 Connexion"] --> I3["Inc-3 Points de vente"] --> I4["Inc-4 Vendeurs"]
-  c2["J2 Entrée en stock : 0 sur 7"] ~~~ I5["Inc-5 Catalogue"] --> I6["Inc-6 Prix et devises"] --> I7["Inc-7 Envois"] --> I8["Inc-8 Étiquettes"] --> I9["Inc-9 Hors ligne"] --> I10["Inc-10 Réception"] --> I11["Inc-11 Écarts"]
-  c3["J3 Vente : 0 sur 4"] ~~~ I12["Inc-12 Vente par scan"] --> I13["Inc-13 Panier"] --> I14["Inc-14 Prix négocié"] --> I15["Inc-15 Double vente"]
-  c4["J4 Pilotage : 0 sur 4"] ~~~ I16["Inc-16 Stock"] --> I17["Inc-17 Tableau de bord"] --> I18["Inc-18 Analyses"] --> I19["Inc-19 Versements"]
-  c5["J5 Cas particuliers : 0 sur 7"] ~~~ I20["Inc-20 Retours"] --> I21["Inc-21 Inventaire"] --> I22["Inc-22 Pertes"] --> I23["Inc-23 Transferts"] --> I24["Inc-24 Stock de départ"] --> I25["Inc-25 Notifications"] --> I26["Inc-26 Historique, export"]
-  c6["J6 Production : 0 sur 3"] ~~~ I27["Inc-27 Serveur"] --> I28["Inc-28 Play Store"] --> I29["Inc-29 Prise en main"]
+  c1["J1 Accès : 0 sur 4"] ~~~ I1["Inc-1 Squelette<br/>Web + Android<br/>en cours : 2 lots"] --> I2["Inc-2 Connexion<br/>Web + Android"] --> I3["Inc-3 Points de vente<br/>Web"] --> I4["Inc-4 Vendeurs<br/>Web + Android"]
+  c2["J2 Entrée en stock : 0 sur 7"] ~~~ I5["Inc-5 Catalogue<br/>Web"] --> I6["Inc-6 Prix et devises<br/>Web"] --> I7["Inc-7 Envois<br/>Web"] --> I8["Inc-8 Étiquettes<br/>Web"] --> I9["Inc-9 Hors ligne<br/>Android"] --> I10["Inc-10 Réception<br/>Android"] --> I11["Inc-11 Écarts<br/>Web + Android"]
+  c3["J3 Vente : 0 sur 4"] ~~~ I12["Inc-12 Vente par scan<br/>Android"] --> I13["Inc-13 Panier<br/>Android"] --> I14["Inc-14 Prix négocié<br/>Web + Android"] --> I15["Inc-15 Double vente<br/>Web + Android"]
+  c4["J4 Pilotage : 0 sur 4"] ~~~ I16["Inc-16 Stock<br/>Web + Android"] --> I17["Inc-17 Tableau de bord<br/>Web"] --> I18["Inc-18 Analyses<br/>Web"] --> I19["Inc-19 Versements<br/>Web + Android"]
+  c5["J5 Cas particuliers : 0 sur 7"] ~~~ I20["Inc-20 Retours<br/>Web + Android"] --> I21["Inc-21 Inventaire<br/>Web + Android"] --> I22["Inc-22 Pertes<br/>Web"] --> I23["Inc-23 Transferts<br/>Web + Android"] --> I24["Inc-24 Stock de départ<br/>Web + Android"] --> I25["Inc-25 Notifications<br/>Web"] --> I26["Inc-26 Historique, export<br/>Web + Android"]
+  c6["J6 Production : 0 sur 3"] ~~~ I27["Inc-27 Serveur<br/>Serveur"] --> I28["Inc-28 Play Store<br/>Android"] --> I29["Inc-29 Prise en main<br/>Web + Android"]
   classDef fait fill:#0aac23,stroke:#067a18,color:#ffffff
   classDef encours fill:#257de0,stroke:#0f4a96,color:#ffffff,stroke-width:3px
   classDef toi fill:#fbb315,stroke:#8a5a00,color:#0b0b0b,stroke-width:3px
@@ -92,9 +113,9 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-  h1(["Inc-1 Squelette"]) --> L1["Applications Flutter<br/>session principale"]
-  h1 --> L2["Serveur, base, charge<br/>expert, opus"]
-  L1 --> L3["CI"]
+  h1(["Inc-1 Squelette"]) --> L1["Web admin et Android<br/>web et Android construits,<br/>rendu à vérifier"]
+  h1 --> L2["Serveur, base<br/>14 tests SQL verts,<br/>essai de charge à refaire"]
+  L1 --> L3["CI écrite<br/>tourne après ton push"]
   L2 --> L3
   L3 --> L4["Contrôle<br/>verificateur, sonnet"]
   classDef fait fill:#0aac23,stroke:#067a18,color:#ffffff
@@ -102,8 +123,8 @@ flowchart LR
   classDef toi fill:#fbb315,stroke:#8a5a00,color:#0b0b0b,stroke-width:3px
   classDef bloque fill:#dc3c3d,stroke:#7a1414,color:#ffffff,stroke-width:3px
   classDef afaire fill:none,stroke:#8c8c8c,stroke-dasharray:5 3
-  class h1,L1,L2 encours
-  class L3,L4 afaire
+  class h1,L1,L2,L3 encours
+  class L4 afaire
 ```
 
 ## À toi : décisions, blocages, PR à fusionner, tâches manuelles
@@ -127,7 +148,8 @@ flowchart TB
 
 ## Journal (10 entrées au plus, 3 lignes par entrée, la plus récente en haut)
 
-- 2026-12-28 : Plan validé, Inc-1 démarré. Dépôt adimistride-stack/stocam, push réservé à l'utilisateur.
+- 2026-12-28 : Nom et logo Playland. Essai de charge en local, production sur décision de l'utilisateur.
+- 2026-12-28 : Plan validé, Inc-1 démarré. Dépôt adimistride-stack/playland, push réservé à l'utilisateur.
 - 2026-12-28 : Choix de l'utilisateur : KVM 1 allégé, prix unique par modèle, nom Stocam. Compte Play à vérifier.
 - 2026-12-28 : Cadrage rédigé (INTAKE, plan de 29 incréments, 5 décisions). Suite : validation, puis lot 1.1.
 - 2026-12-28 : Initialisation du projet. Suite : cadrage.

@@ -4,7 +4,7 @@
 > fait foi. La mention (hypothèse) marque ce que ce document ne dit pas.
 
 ## 1. Vision & objectif
-- **Nom de l'app** : Stocam
+- **Nom de l'app** : Playland
 - **En une phrase, l'app sert à** : suivre depuis l'Europe le stock, les ventes et les bénéfices de vendeurs en Afrique, par scan.
 - **Problème résolu** : le client perd toute visibilité une fois les produits remis au vendeur.
 - **Indicateur de succès** : chaque vente visible en temps réel, stock exact, bénéfice calculé, prix d'achat jamais accessible au vendeur.
@@ -38,7 +38,7 @@
 - **API / services tiers** : aucun service payant
 
 ## 7. Design & marque
-- **Charte existante ?** : logo et couleurs Kelenix Tech (bleu, bleu nuit, jaune) présents dans le document
+- **Charte existante ?** : logo Playland Electronique&Multimedia fourni (violet et magenta)
 - **Style** : Material adapté à la charte (hypothèse)
 - **Langues** : français (hypothèse)
 
@@ -57,10 +57,12 @@
 - Sur les choix sans impact fort, Claude décide seul : OUI (défaut)
 - **Profil du projet** : STANDARD (choisi par Claude)
 - **Documentation publiable** : NON (défaut)
+- **Rythme** : 3 incréments au maximum par conversation, puis on repart d'une conversation neuve.
 - **Commits en local** : CLAUDE, un par lot vérifié
+- **Mise en production** : MOI, quand je le décide
 - **Push** : MOI, toujours. Claude ne pousse jamais, sur aucune branche.
 - **Fusion des pull requests dans `main`** : MOI (défaut)
 
 ## 11. Existant
-- **Dépôt** : https://github.com/adimistride-stack/stocam.git (aucun code existant au départ)
+- **Dépôt** : https://github.com/adimistride-stack/playland.git (aucun code existant au départ)
 - **Maquettes / documents fournis** : cahier des charges v1.2 avec 6 schémas, signé par le prestataire, pas encore par le client

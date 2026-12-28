@@ -2,11 +2,27 @@
 
 Le plus récent en haut. Une ligne par champ, deux au plus.
 
+## ADR-009 - Serveur allégé et droits fermés par défaut
+
+- **Date** : 2026-12-28
+- **Statut** : Décidé par Claude ; l'offre KVM 1 reste sous réserve de l'essai de charge
+- **Décision** : Postgres, GoTrue, PostgREST, Realtime, Storage et Caddy, versions figées, sans les autres services Supabase. Aucun droit par défaut dans `public` : chaque migration ouvre les siens.
+- **Conséquences** : une table oubliée reste fermée au lieu d'être exposée.
+- **Impact** : sécurité et coût du serveur.
+
+## ADR-008 - Identité Playland
+
+- **Date** : 2026-12-28
+- **Statut** : Décidé par l'utilisateur (nom et logo) ; police choisie par Claude
+- **Décision** : couleurs tirées du logo, violet pour les actions, magenta en accent ; police Manrope embarquée, licence libre OFL.
+- **Conséquences** : le violet, écarté par défaut par la règle 13, est ici la charte du client.
+- **Impact** : visuel ; l'identifiant Android devient irréversible à la publication.
+
 ## ADR-007 - Dépôt et push
 
 - **Date** : 2026-12-28
 - **Statut** : Décidé par l'utilisateur
-- **Décision** : dépôt `adimistride-stack/stocam` ; Claude commite en local, l'utilisateur pousse, seul.
+- **Décision** : dépôt `adimistride-stack/playland` ; Claude commite en local, l'utilisateur pousse, seul.
 - **Conséquences** : la CI et les pull requests n'avancent qu'après un push ; tous les contrôles passent d'abord en local.
 - **Impact** : organisation.
 

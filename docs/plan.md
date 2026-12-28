@@ -1,4 +1,4 @@
-# Plan de réalisation - Stocam
+# Plan de réalisation - Playland
 
 Source : cahier des charges v1.2 du 28 décembre 2026 (53 fonctionnalités : F01 à F50, F54 à F56).
 Statut : validé le 28 décembre 2026.
@@ -61,62 +61,62 @@ Le détail des lots des jalons 2 à 6 se fait quand leur tour approche.
 
 ### Jalon 1 - On se connecte, chacun dans son espace
 
-| Inc | On peut maintenant | Exigences |
-|---|---|---|
-| 1 | ouvrir les deux applications, qui lisent une donnée du serveur ; la CI est verte | socle |
-| 2 | se connecter par téléphone ou e-mail et arriver dans le bon espace | F01, F02 |
-| 3 | créer un point de vente avec sa devise | F06 |
-| 4 | créer un vendeur, le désactiver, réinitialiser son mot de passe | F03, F04, F05 |
+| Inc | Où | On peut maintenant | Exigences |
+|---|---|---|---|
+| 1 | Web + Android | ouvrir les deux applications, qui lisent une donnée du serveur ; la CI est verte | socle |
+| 2 | Web + Android | se connecter par téléphone ou e-mail et arriver dans le bon espace | F01, F02 |
+| 3 | Web | créer un point de vente avec sa devise | F06 |
+| 4 | Web + Android | créer un vendeur, le désactiver, réinitialiser son mot de passe | F03, F04, F05 |
 
 ### Jalon 2 - La marchandise entre en stock
 
-| Inc | On peut maintenant | Exigences |
-|---|---|---|
-| 5 | créer catégories et modèles, avec leur type de suivi | F07, F08, F09 |
-| 6 | fixer prix de vente, devises et taux, avec historique | F11, F12, F13, F14 |
-| 7 | préparer un envoi avec ses coûts privés | F10, F15 |
-| 8 | imprimer des étiquettes et scanner un envoi au départ | F54, F15 |
-| 9 | travailler sans Internet puis synchroniser sans doublon | F48, F55 |
-| 10 | réceptionner un envoi par scan, IMEI facultatif | F16, F17, F56 |
-| 11 | clôturer avec un rapport d'écarts et signaler un produit inconnu | F18, F19 |
+| Inc | Où | On peut maintenant | Exigences |
+|---|---|---|---|
+| 5 | Web | créer catégories et modèles, avec leur type de suivi | F07, F08, F09 |
+| 6 | Web | fixer prix de vente, devises et taux, avec historique | F11, F12, F13, F14 |
+| 7 | Web | préparer un envoi avec ses coûts privés | F10, F15 |
+| 8 | Web | imprimer des étiquettes et scanner un envoi au départ | F54, F15 |
+| 9 | Android | travailler sans Internet puis synchroniser sans doublon | F48, F55 |
+| 10 | Android | réceptionner un envoi par scan, IMEI facultatif | F16, F17, F56 |
+| 11 | Web + Android | clôturer avec un rapport d'écarts et signaler un produit inconnu | F18, F19 |
 
 ### Jalon 3 - Le vendeur vend
 
-| Inc | On peut maintenant | Exigences |
-|---|---|---|
-| 12 | vendre par scan, bénéfice figé côté serveur | F21, F22, F25, F37 |
-| 13 | vendre plusieurs articles, choisir le paiement, annuler | F23, F24, F26 |
-| 14 | vendre à un prix négocié, confirmé ou contesté ensuite | F27 |
-| 15 | utiliser une douchette et traiter une double vente | F28, F49 |
+| Inc | Où | On peut maintenant | Exigences |
+|---|---|---|---|
+| 12 | Android | vendre par scan, bénéfice figé côté serveur | F21, F22, F25, F37 |
+| 13 | Android | vendre plusieurs articles, choisir le paiement, annuler | F23, F24, F26 |
+| 14 | Web + Android | vendre à un prix négocié, confirmé ou contesté ensuite | F27 |
+| 15 | Web + Android | utiliser une douchette et traiter une double vente | F28, F49 |
 
 ### Jalon 4 - L'administrateur pilote
 
-| Inc | On peut maintenant | Exigences |
-|---|---|---|
-| 16 | consulter le stock et recevoir une alerte de stock faible | F29, F30, F31 |
-| 17 | suivre ventes et bénéfices en temps réel | F36 |
-| 18 | analyser par produit, vendeur, point de vente et période | F38, F40 |
-| 19 | déclarer un versement, le confirmer, voir le solde dû | F43, F44, F45 |
+| Inc | Où | On peut maintenant | Exigences |
+|---|---|---|---|
+| 16 | Web + Android | consulter le stock et recevoir une alerte de stock faible | F29, F30, F31 |
+| 17 | Web | suivre ventes et bénéfices en temps réel | F36 |
+| 18 | Web | analyser par produit, vendeur, point de vente et période | F38, F40 |
+| 19 | Web + Android | déclarer un versement, le confirmer, voir le solde dû | F43, F44, F45 |
 
 ### Jalon 5 - Les cas particuliers
 
-| Inc | On peut maintenant | Exigences |
-|---|---|---|
-| 20 | traiter un retour client et un produit défectueux | F32, F33 |
-| 21 | faire un inventaire et valider les écarts | F34 |
-| 22 | suivre les pertes et la valeur du stock | F39, F41 |
-| 23 | transférer entre points de vente | F35 |
-| 24 | saisir le stock de départ | F20 |
-| 25 | être prévenu par notification web | F46 |
-| 26 | consulter l'historique et exporter en PDF et Excel | F47, F42 |
+| Inc | Où | On peut maintenant | Exigences |
+|---|---|---|---|
+| 20 | Web + Android | traiter un retour client et un produit défectueux | F32, F33 |
+| 21 | Web + Android | faire un inventaire et valider les écarts | F34 |
+| 22 | Web | suivre les pertes et la valeur du stock | F39, F41 |
+| 23 | Web + Android | transférer entre points de vente | F35 |
+| 24 | Web + Android | saisir le stock de départ | F20 |
+| 25 | Web | être prévenu par notification web | F46 |
+| 26 | Web + Android | consulter l'historique et exporter en PDF et Excel | F47, F42 |
 
 ### Jalon 6 - En production
 
-| Inc | On peut maintenant | Exigences |
-|---|---|---|
-| 27 | utiliser le vrai serveur, sauvegardé chaque jour hors site, restauration testée | F50 |
-| 28 | installer l'application depuis le Play Store | publication |
-| 29 | former l'administrateur et les vendeurs avec un guide court | prise en main |
+| Inc | Où | On peut maintenant | Exigences |
+|---|---|---|---|
+| 27 | Serveur | utiliser le vrai serveur, sauvegardé chaque jour hors site, restauration testée | F50 |
+| 28 | Android | installer l'application depuis le Play Store | publication |
+| 29 | Web + Android | former l'administrateur et les vendeurs avec un guide court | prise en main |
 
 L'historique (F47) s'enregistre dès l'incrément 2 ; l'incrément 26 n'ajoute que son écran. Les
 statuts (F29) existent dès l'incrément 7.
@@ -157,7 +157,10 @@ Voir `docs/manual-tasks.md`.
 
 - Serveur : KVM 1 avec Supabase allégé, sous réserve de l'essai de charge de l'incrément 1.
 - Prix : un seul prix par modèle, converti dans la devise de chaque boutique.
-- Nom : Stocam, identifiant Android prévu `com.kelenix.stocam`, définitif à la publication.
+- Nom : Playland, d'après le logo fourni, identifiant Android prévu `com.kelenix.playland`,
+  définitif à la publication. Dépôt : `adimistride-stack/playland`.
+- Essai de charge : en local, dans Docker. Aucun accès au vrai serveur.
+- Mise en production : seulement quand l'utilisateur le décide.
 
 ## Question ouverte
 
