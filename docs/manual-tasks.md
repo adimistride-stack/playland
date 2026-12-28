@@ -7,11 +7,9 @@ Ce que toi seul peux faire. Aucun mot de passe ni clé ne s'écrit ici.
 ### 1. Faire signer le cahier des charges v1.2 par le client
 - Pourquoi : la case du client est vide, alors que le document fixe le périmètre et le montant.
 
-### 2. Préparer le dépôt GitHub avant le premier push
+### 2. Régler le dépôt GitHub
 - Dépôt : `adimistride-stack/playland`. Il est public : `INTAKE.md` contient le budget et les règles
-  du client. Le passer en privé (Settings, General, Danger Zone) avant de pousser.
-- Le compte `Kelenix`, connecté sur ce poste, n'a que la lecture. L'inviter avec le droit d'écriture
-  (Settings, Collaborators) ou pousser avec le compte `adimistride-stack`.
+  du client. Le passer en privé (Settings, General, Danger Zone).
 - Décider du sort de `Kelenix/stocam`, privé, créé par Claude avant de connaître ce dépôt.
 
 ## Avant le jalon 3

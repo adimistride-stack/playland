@@ -58,10 +58,10 @@
 - **Profil du projet** : STANDARD (choisi par Claude)
 - **Documentation publiable** : NON (défaut)
 - **Rythme** : 3 incréments au maximum par conversation, puis on repart d'une conversation neuve.
-- **Commits en local** : CLAUDE, un par lot vérifié
+- **Commits** : MOI. Claude prépare des fichiers vérifiés sur `main` et donne les commandes.
 - **Mise en production** : MOI, quand je le décide
 - **Push** : MOI, toujours. Claude ne pousse jamais, sur aucune branche.
-- **Fusion des pull requests dans `main`** : MOI (défaut)
+- **Pull requests** : aucune, tout arrive directement sur `main`
 
 ## 11. Existant
 - **Dépôt** : https://github.com/adimistride-stack/playland.git (aucun code existant au départ)

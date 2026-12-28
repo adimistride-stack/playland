@@ -2,6 +2,14 @@
 
 Le plus récent en haut. Une ligne par champ, deux au plus.
 
+## ADR-013 - Tout sur main, commits par l'utilisateur
+
+- **Date** : 2026-12-28
+- **Statut** : Décidé par l'utilisateur
+- **Décision** : travail directement sur `main`, sans pull request ; l'utilisateur commite et pousse, la CI démarre à chaque push. Le déploiement automatique s'ajoute à l'Inc-27, avec le vrai serveur.
+- **Conséquences** : la CI passe après l'arrivée sur `main` ; chaque lot est donc vérifié en local avant d'être remis.
+- **Impact** : organisation.
+
 ## ADR-012 - Interface sans violet
 
 - **Date** : 2026-12-28

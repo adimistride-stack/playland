@@ -9,7 +9,7 @@
 
 ```mermaid
 flowchart TB
-  t1["Phase<br/>4 Implémentation<br/>Inc-2 fait, Inc-3 suivant"]
+  t1["Phase<br/>4 Implémentation<br/>Inc-3 fait, Inc-4 suivant"]
   t2["Incréments faits<br/>0 sur 29"]
   t3["Santé<br/>bonne"]
   t4["Blocages<br/>aucun"]
@@ -33,9 +33,8 @@ flowchart TB
   class t2,l5 afaire
 ```
 
-- **Prochaine action** : commencer Inc-3 (créer un point de vente avec sa devise, sur le site). Commits en local seulement, l'utilisateur pousse.
-- **Conversation en cours** : Inc-1 à Inc-3 (3 incréments au maximum par conversation). Inc-4 se
-  fait dans une conversation neuve.
+- **Prochaine action** : l'utilisateur commite et pousse Inc-3 (`COMMANDE_GIT.md`), puis Inc-4 (vendeurs) dans une conversation neuve.
+- **Conversation en cours** : Inc-1 à Inc-3 faits, conversation terminée (3 incréments au maximum).
 - **Profil** : STANDARD
 - **Mise à jour** : 2026-12-28
 
@@ -68,7 +67,7 @@ flowchart LR
   end
   subgraph g2 ["Construire"]
     direction TB
-    P3["3 Architecture"] --> P4["4 Implémentation<br/>Inc-2 fait, Inc-3 suivant"] --> P5["5 Qualité<br/>et performance"]
+    P3["3 Architecture"] --> P4["4 Implémentation<br/>Inc-3 fait, Inc-4 suivant"] --> P5["5 Qualité<br/>et performance"]
   end
   subgraph g3 ["Livrer"]
     direction TB
@@ -91,7 +90,7 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-  c1["J1 Accès : 0 sur 4"] ~~~ I1["Inc-1 Squelette<br/>Web + Android<br/>fait, CI à lancer"] --> I2["Inc-2 Connexion<br/>Web + Android<br/>fait, CI à lancer"] --> I3["Inc-3 Points de vente<br/>Web"] --> I4["Inc-4 Vendeurs<br/>Web + Android"]
+  c1["J1 Accès : 0 sur 4"] ~~~ I1["Inc-1 Squelette<br/>Web + Android<br/>fait, CI en cours"] --> I2["Inc-2 Connexion<br/>Web + Android<br/>fait, CI en cours"] --> I3["Inc-3 Points de vente<br/>Web<br/>fait, à pousser"] --> I4["Inc-4 Vendeurs<br/>Web + Android"]
   c2["J2 Entrée en stock : 0 sur 7"] ~~~ I5["Inc-5 Catalogue<br/>Web"] --> I6["Inc-6 Prix et devises<br/>Web"] --> I7["Inc-7 Envois<br/>Web"] --> I8["Inc-8 Étiquettes<br/>Web"] --> I9["Inc-9 Hors ligne<br/>Android"] --> I10["Inc-10 Réception<br/>Android"] --> I11["Inc-11 Écarts<br/>Web + Android"]
   c3["J3 Vente : 0 sur 4"] ~~~ I12["Inc-12 Vente par scan<br/>Android"] --> I13["Inc-13 Panier<br/>Android"] --> I14["Inc-14 Prix négocié<br/>Web + Android"] --> I15["Inc-15 Double vente<br/>Web + Android"]
   c4["J4 Pilotage : 0 sur 4"] ~~~ I16["Inc-16 Stock<br/>Web + Android"] --> I17["Inc-17 Tableau de bord<br/>Web"] --> I18["Inc-18 Analyses<br/>Web"] --> I19["Inc-19 Versements<br/>Web + Android"]
@@ -105,24 +104,24 @@ flowchart TB
   classDef titre fill:none,stroke:none,font-weight:bold
   class c1,c2,c3,c4,c5,c6 titre
   class I1,I2 encours
-  class I3,I4,I5,I6,I7,I8,I9,I10,I11,I12,I13,I14,I15,I16,I17,I18,I19,I20,I21,I22,I23,I24,I25,I26,I27,I28,I29 afaire
+  class I3 toi
+  class I4,I5,I6,I7,I8,I9,I10,I11,I12,I13,I14,I15,I16,I17,I18,I19,I20,I21,I22,I23,I24,I25,I26,I27,I28,I29 afaire
 ```
 
 ## En cours : qui fait quoi
 
 ```mermaid
 flowchart LR
-  h1(["Inc-2 Connexion"]) --> L1["Web admin et Android<br/>connexion, refus,<br/>vus à l'écran"]
-  h1 --> L2["Profils et droits<br/>27 tests SQL verts"]
-  L1 --> L3["CI écrite<br/>tourne après ton push"]
+  h1(["Inc-3 Points de vente"]) --> L1["Page du site<br/>liste et création,<br/>vue à l'écran"]
+  h1 --> L2["Table et droits<br/>36 tests SQL verts"]
+  L1 --> L3["Commit et push<br/>COMMANDE_GIT.md"]
   L2 --> L3
-  L3 --> L4["Revue de sécurité<br/>rien de bloquant,<br/>1 point pour Inc-27"]
   classDef fait fill:#0aac23,stroke:#067a18,color:#ffffff
   classDef encours fill:#257de0,stroke:#0f4a96,color:#ffffff,stroke-width:3px
   classDef toi fill:#fbb315,stroke:#8a5a00,color:#0b0b0b,stroke-width:3px
   classDef bloque fill:#dc3c3d,stroke:#7a1414,color:#ffffff,stroke-width:3px
   classDef afaire fill:none,stroke:#8c8c8c,stroke-dasharray:5 3
-  class h1,L1,L2,L4 fait
+  class h1,L1,L2 fait
   class L3 toi
 ```
 
@@ -130,9 +129,9 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-  c1["Décisions à prendre"] ~~~ d1["Urgent, dépôt public :<br/>le passer en privé"] --> d2["Pousser l'historique<br/>nettoyé (push forcé)"]
+  c1["Décisions à prendre"] ~~~ d1["Urgent, dépôt public :<br/>le passer en privé"] --> d2["Commiter et pousser<br/>Inc-3"]
   c2["Blocages"] ~~~ b1["aucun"]
-  c3["PR à fusionner"] ~~~ p1["aucune pour l'instant"]
+  c3["PR à fusionner"] ~~~ p1["aucune, tout va<br/>sur main"]
   c4["Tâches manuelles"] ~~~ m2["Signature du client"] --> m3["Vérifier compte Play"] --> m4["3 autres<br/>docs/manual-tasks.md"]
   classDef fait fill:#0aac23,stroke:#067a18,color:#ffffff
   classDef encours fill:#257de0,stroke:#0f4a96,color:#ffffff,stroke-width:3px
@@ -147,6 +146,8 @@ flowchart TB
 
 ## Journal (10 entrées au plus, 3 lignes par entrée, la plus récente en haut)
 
+- 2026-12-28 : Inc-3 terminé en local, testé sur le site. Commandes Git dans `COMMANDE_GIT.md`, hors du dépôt.
+- 2026-12-28 : Tout passe sur `main` ; commits et push faits par l'utilisateur, CI à chaque push.
 - 2026-12-28 : Interface sans violet et `.claude` hors du dépôt ; historique refait sans Claude, push forcé par l'utilisateur.
 - 2026-12-28 : Inc-2 terminé en local (branche `feat/connexion`), testé sur le site et dans l'émulateur.
 - 2026-12-28 : Inc-1 terminé en local ; la CI tournera au premier push de l'utilisateur.
@@ -155,4 +156,3 @@ flowchart TB
 - 2026-12-28 : Plan validé, Inc-1 démarré. Dépôt adimistride-stack/playland, push réservé à l'utilisateur.
 - 2026-12-28 : Choix de l'utilisateur : KVM 1 allégé, prix unique par modèle, nom Stocam. Compte Play à vérifier.
 - 2026-12-28 : Cadrage rédigé (INTAKE, plan de 29 incréments, 5 décisions). Suite : validation, puis lot 1.1.
-- 2026-12-28 : Initialisation du projet. Suite : cadrage.
