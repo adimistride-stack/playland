@@ -1,0 +1,4 @@
+{
+  "URL_SERVEUR": "http://localhost:8421",
+  "CLE_PUBLIQUE": "valeur de ANON_KEY dans serveur/.env"
+}

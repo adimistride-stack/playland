@@ -15,7 +15,8 @@
 .env
 .env.*
 !.env.example
-/config/*.local.json
+/config/local.json
+/config/production.json
 /supabase/.temp/
 /supabase/.branches/
 .claude/settings.local.json
