@@ -33,8 +33,8 @@ flowchart TB
   class t2,l5 afaire
 ```
 
-- **Prochaine action** : vérifier le site Next.js et l'application vendeur à l'écran,
-  puis contrôle de l'incrément 1. Commits en local seulement, l'utilisateur pousse.
+- **Prochaine action** : lire le contrôle de l'incrément 1, corriger, puis commencer Inc-2
+  (connexion). Commits en local seulement, l'utilisateur pousse.
 - **Conversation en cours** : Inc-1 à Inc-3 (3 incréments au maximum par conversation). Inc-4 se
   fait dans une conversation neuve.
 - **Profil** : STANDARD
@@ -113,7 +113,7 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-  h1(["Inc-1 Squelette"]) --> L1["Web admin et Android<br/>Next.js et Flutter,<br/>rendu à vérifier"]
+  h1(["Inc-1 Squelette"]) --> L1["Web admin et Android<br/>Next.js et Flutter,<br/>vus à l'écran"]
   h1 --> L2["Serveur, base<br/>14 tests SQL verts,<br/>essai de charge fait"]
   L1 --> L3["CI écrite<br/>tourne après ton push"]
   L2 --> L3
@@ -123,8 +123,8 @@ flowchart LR
   classDef toi fill:#fbb315,stroke:#8a5a00,color:#0b0b0b,stroke-width:3px
   classDef bloque fill:#dc3c3d,stroke:#7a1414,color:#ffffff,stroke-width:3px
   classDef afaire fill:none,stroke:#8c8c8c,stroke-dasharray:5 3
-  class h1,L1,L2,L3 encours
-  class L4 afaire
+  class L1,L2 fait
+  class h1,L3,L4 encours
 ```
 
 ## À toi : décisions, blocages, PR à fusionner, tâches manuelles
