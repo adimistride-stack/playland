@@ -9,7 +9,7 @@ racine=$(cd .. && pwd)
 CPU=${CPU:-1}
 MEMOIRE=${MEMOIRE:-3g}
 DUREE=${DUREE:-60}
-machine=stocam-essai
+machine=playland-essai
 image_machine=docker:29.10.2-dind
 image_charge=node:24-alpine
 

@@ -1,6 +1,6 @@
 # Supabase réduit aux services utiles à Playland, d'après docker/docker-compose.yml du dépôt
 # supabase/supabase. Mêmes images et mêmes réglages en local, en CI et en production.
-name: stocam
+name: playland
 
 x-commun: &commun
   restart: unless-stopped
@@ -162,8 +162,8 @@ services:
       FILE_SIZE_LIMIT: 10485760
       STORAGE_BACKEND: file
       FILE_STORAGE_BACKEND_PATH: /var/lib/storage
-      GLOBAL_S3_BUCKET: stocam
-      TENANT_ID: stocam
+      GLOBAL_S3_BUCKET: playland
+      TENANT_ID: playland
       REGION: local
       S3_PROTOCOL_ENABLED: "false"
       ENABLE_IMAGE_TRANSFORMATION: "false"

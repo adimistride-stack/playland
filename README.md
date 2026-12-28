@@ -13,7 +13,7 @@ Le plan est dans `docs/plan.md`, l'avancement dans `PROJECT_STATE.md`.
 ## Prérequis
 
 - Node.js 24 ou plus récent
-- Flutter 3.50.4
+- Flutter 3.50.4, SDK Android avec `adb`, JDK 17
 - Docker avec Compose (sous Windows, dans WSL)
 
 ## Lancer

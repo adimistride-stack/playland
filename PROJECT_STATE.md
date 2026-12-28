@@ -9,7 +9,7 @@
 
 ```mermaid
 flowchart TB
-  t1["Phase<br/>4 Implémentation<br/>en cours : Inc-1"]
+  t1["Phase<br/>4 Implémentation<br/>Inc-1 fait, Inc-2 suivant"]
   t2["Incréments faits<br/>0 sur 29"]
   t3["Santé<br/>bonne"]
   t4["Blocages<br/>aucun"]
@@ -33,8 +33,7 @@ flowchart TB
   class t2,l5 afaire
 ```
 
-- **Prochaine action** : lire le contrôle de l'incrément 1, corriger, puis commencer Inc-2
-  (connexion). Commits en local seulement, l'utilisateur pousse.
+- **Prochaine action** : commencer Inc-2 (connexion par téléphone ou e-mail, un espace par profil). Commits en local seulement, l'utilisateur pousse.
 - **Conversation en cours** : Inc-1 à Inc-3 (3 incréments au maximum par conversation). Inc-4 se
   fait dans une conversation neuve.
 - **Profil** : STANDARD
@@ -69,7 +68,7 @@ flowchart LR
   end
   subgraph g2 ["Construire"]
     direction TB
-    P3["3 Architecture"] --> P4["4 Implémentation<br/>en cours : Inc-1"] --> P5["5 Qualité<br/>et performance"]
+    P3["3 Architecture"] --> P4["4 Implémentation<br/>Inc-1 fait, Inc-2 suivant"] --> P5["5 Qualité<br/>et performance"]
   end
   subgraph g3 ["Livrer"]
     direction TB
@@ -92,7 +91,7 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-  c1["J1 Accès : 0 sur 4"] ~~~ I1["Inc-1 Squelette<br/>Web + Android<br/>en cours : 2 lots"] --> I2["Inc-2 Connexion<br/>Web + Android"] --> I3["Inc-3 Points de vente<br/>Web"] --> I4["Inc-4 Vendeurs<br/>Web + Android"]
+  c1["J1 Accès : 0 sur 4"] ~~~ I1["Inc-1 Squelette<br/>Web + Android<br/>fait, CI à lancer"] --> I2["Inc-2 Connexion<br/>Web + Android"] --> I3["Inc-3 Points de vente<br/>Web"] --> I4["Inc-4 Vendeurs<br/>Web + Android"]
   c2["J2 Entrée en stock : 0 sur 7"] ~~~ I5["Inc-5 Catalogue<br/>Web"] --> I6["Inc-6 Prix et devises<br/>Web"] --> I7["Inc-7 Envois<br/>Web"] --> I8["Inc-8 Étiquettes<br/>Web"] --> I9["Inc-9 Hors ligne<br/>Android"] --> I10["Inc-10 Réception<br/>Android"] --> I11["Inc-11 Écarts<br/>Web + Android"]
   c3["J3 Vente : 0 sur 4"] ~~~ I12["Inc-12 Vente par scan<br/>Android"] --> I13["Inc-13 Panier<br/>Android"] --> I14["Inc-14 Prix négocié<br/>Web + Android"] --> I15["Inc-15 Double vente<br/>Web + Android"]
   c4["J4 Pilotage : 0 sur 4"] ~~~ I16["Inc-16 Stock<br/>Web + Android"] --> I17["Inc-17 Tableau de bord<br/>Web"] --> I18["Inc-18 Analyses<br/>Web"] --> I19["Inc-19 Versements<br/>Web + Android"]
@@ -117,14 +116,14 @@ flowchart LR
   h1 --> L2["Serveur, base<br/>14 tests SQL verts,<br/>essai de charge fait"]
   L1 --> L3["CI écrite<br/>tourne après ton push"]
   L2 --> L3
-  L3 --> L4["Contrôle<br/>verificateur, sonnet"]
+  L3 --> L4["Contrôle<br/>conforme, réserves levées"]
   classDef fait fill:#0aac23,stroke:#067a18,color:#ffffff
   classDef encours fill:#257de0,stroke:#0f4a96,color:#ffffff,stroke-width:3px
   classDef toi fill:#fbb315,stroke:#8a5a00,color:#0b0b0b,stroke-width:3px
   classDef bloque fill:#dc3c3d,stroke:#7a1414,color:#ffffff,stroke-width:3px
   classDef afaire fill:none,stroke:#8c8c8c,stroke-dasharray:5 3
-  class L1,L2 fait
-  class h1,L3,L4 encours
+  class h1,L1,L2,L4 fait
+  class L3 toi
 ```
 
 ## À toi : décisions, blocages, PR à fusionner, tâches manuelles
@@ -148,6 +147,7 @@ flowchart TB
 
 ## Journal (10 entrées au plus, 3 lignes par entrée, la plus récente en haut)
 
+- 2026-12-28 : Inc-1 terminé en local ; la CI tournera au premier push de l'utilisateur.
 - 2026-12-28 : Espace administrateur refait en Next.js, choix de l'utilisateur. Essai de charge local favorable.
 - 2026-12-28 : Nom et logo Playland. Essai de charge en local, production sur décision de l'utilisateur.
 - 2026-12-28 : Plan validé, Inc-1 démarré. Dépôt adimistride-stack/playland, push réservé à l'utilisateur.

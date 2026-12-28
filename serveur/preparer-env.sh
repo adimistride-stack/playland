@@ -14,7 +14,7 @@ jeton() {
   maintenant=$(date +%s)
   entete=$(printf '{"alg":"HS256","typ":"JWT"}' | b64url)
   # Dix ans : la clé anon est embarquée dans les applications installées.
-  contenu=$(printf '{"role":"%s","iss":"stocam","iat":%s,"exp":%s}' \
+  contenu=$(printf '{"role":"%s","iss":"playland","iat":%s,"exp":%s}' \
     "$1" "$maintenant" "$((maintenant + 315360000))" | b64url)
   signature=$(printf '%s.%s' "$entete" "$contenu" |
     openssl dgst -sha256 -hmac "$jwt_secret" -binary | b64url)
