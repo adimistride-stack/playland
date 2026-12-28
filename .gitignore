@@ -19,12 +19,13 @@
 /config/production.json
 /supabase/.temp/
 /supabase/.branches/
-.claude/settings.local.json
 
 # Document contractuel : signature et coordonnées
 *.docx
 
 # Outils
+/.claude/
+/CLAUDE.md
 .idea/
 *.iml
 .vscode/
