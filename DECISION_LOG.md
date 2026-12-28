@@ -2,6 +2,13 @@
 
 Le plus récent en haut. Une ligne par champ, deux au plus.
 
+## ADR-012 - Interface sans violet
+
+- **Date** : 2026-12-28
+- **Statut** : Décidé par l'utilisateur ; remplace les couleurs de l'ADR-008
+- **Décision** : aucun violet, en clair comme en sombre ; noir, blanc et gris, le logo restant seul en couleur.
+- **Impact** : visuel.
+
 ## ADR-011 - Connexion et sessions
 
 - **Date** : 2026-12-28

@@ -1,13 +1,12 @@
 # Direction visuelle
 
-Source : le logo Playland Electronique&Multimedia. Le violet foncé du nom porte les actions, le
-magenta reste un accent. Le dégradé appartient au logo, il ne s'emploie pas dans l'interface.
+Aucun violet dans l'interface, en clair comme en sombre (choix de l'utilisateur). Le noir, le blanc
+et les gris portent tout ; les couleurs du logo restent dans le logo.
 
 | Élément | Choix |
 |---|---|
-| Action principale | violet `#561990`, blanc dessus |
-| Accent | magenta assombri `#A3238F`, lisible sur blanc |
-| Neutres | gris légèrement violets, fond blanc |
+| Action principale | clair : noir `#1F1F1F`, blanc dessus ; sombre : `#EDEDED`, noir dessus |
+| Neutres | gris purs, fond `#FFFFFF` ou `#141414` |
 | Erreur | rouge `#B3261E`, toujours avec un texte |
 | Police | Manrope (400, 600, 700), embarquée : chiffres nets pour prix et quantités |
 | Rayons | 8 px |
@@ -15,7 +14,7 @@ magenta reste un accent. Le dégradé appartient au logo, il ne s'emploie pas da
 
 Les valeurs vivent dans `admin/src/app/globals.css` et `lib/core/theme.dart`, en clair et en
 sombre, à garder identiques. Le logo se pose toujours sur
-fond blanc : son violet disparaît sur un fond sombre.
+fond blanc : ses couleurs foncées disparaissent sur un fond sombre.
 
 L'espace administrateur suit la barre latérale de la règle 17 dès la connexion (incrément 2).
 L'application vendeur vise une seule main, en boutique : une action principale par écran, en bas.

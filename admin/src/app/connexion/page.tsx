@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Connexion" };
 export default function Connexion() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 p-6">
-      {/* Le violet du logo n'est lisible que sur fond blanc, même en thème sombre. */}
+      {/* Le logo n'est lisible que sur fond blanc, même en thème sombre. */}
       <div className="rounded-lg bg-white p-4">
         <Image src={logo} alt="Playland, électronique et multimédia" className="mx-auto h-32 w-auto" priority />
       </div>

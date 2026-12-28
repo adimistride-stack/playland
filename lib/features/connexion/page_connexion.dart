@@ -145,7 +145,7 @@ class _Logo extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      // Le violet du logo n'est lisible que sur fond blanc, même en thème sombre.
+      // Le logo n'est lisible que sur fond blanc, même en thème sombre.
       color: Colors.white,
       borderRadius: BorderRadius.circular(8),
     ),

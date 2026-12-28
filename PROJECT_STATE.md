@@ -130,10 +130,10 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-  c1["Décisions à prendre"] ~~~ d1["Dépôt public :<br/>le passer en privé"]
+  c1["Décisions à prendre"] ~~~ d1["Urgent, dépôt public :<br/>le passer en privé"] --> d2["Nettoyer l'historique<br/>déjà poussé ?"]
   c2["Blocages"] ~~~ b1["aucun"]
   c3["PR à fusionner"] ~~~ p1["aucune pour l'instant"]
-  c4["Tâches manuelles"] ~~~ m1["Accès en écriture<br/>au dépôt"] --> m2["Signature du client"] --> m3["Vérifier compte Play"] --> m4["3 autres<br/>docs/manual-tasks.md"]
+  c4["Tâches manuelles"] ~~~ m2["Signature du client"] --> m3["Vérifier compte Play"] --> m4["3 autres<br/>docs/manual-tasks.md"]
   classDef fait fill:#0aac23,stroke:#067a18,color:#ffffff
   classDef encours fill:#257de0,stroke:#0f4a96,color:#ffffff,stroke-width:3px
   classDef toi fill:#fbb315,stroke:#8a5a00,color:#0b0b0b,stroke-width:3px
@@ -142,11 +142,12 @@ flowchart TB
   classDef titre fill:none,stroke:none,font-weight:bold
   class c1,c2,c3,c4 titre
   class b1,p1 fait
-  class d1,m1,m2,m3,m4 toi
+  class d1,d2,m2,m3,m4 toi
 ```
 
 ## Journal (10 entrées au plus, 3 lignes par entrée, la plus récente en haut)
 
+- 2026-12-28 : Interface sans violet et `.claude` hors du dépôt, à la demande de l'utilisateur.
 - 2026-12-28 : Inc-2 terminé en local (branche `feat/connexion`), testé sur le site et dans l'émulateur.
 - 2026-12-28 : Inc-1 terminé en local ; la CI tournera au premier push de l'utilisateur.
 - 2026-12-28 : Espace administrateur refait en Next.js, choix de l'utilisateur. Essai de charge local favorable.
