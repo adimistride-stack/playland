@@ -1,0 +1,182 @@
+# Supabase réduit aux services utiles à Playland, d'après docker/docker-compose.yml du dépôt
+# supabase/supabase. Mêmes images et mêmes réglages en local, en CI et en production.
+name: stocam
+
+x-commun: &commun
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+x-attendre-db: &attendre-db
+  db:
+    condition: service_healthy
+
+services:
+  caddy:
+    <<: *commun
+    image: caddy:2.11.9-alpine
+    ports:
+      - 127.0.0.1:8421:8421
+    environment:
+      CORS_ORIGINE: ${CORS_ORIGINE:?}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      auth:
+        condition: service_healthy
+      rest:
+        condition: service_healthy
+      realtime:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:2019/config/"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  db:
+    <<: *commun
+    image: public.ecr.aws/supabase/postgres:17.11.0.006
+    # L'image journalise toute instruction DDL, donc les mots de passe des rôles en clair.
+    command: [postgres, -c, config_file=/etc/postgresql/postgresql.conf, -c, log_statement=none]
+    environment:
+      POSTGRES_HOST: /var/run/postgresql
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - db-donnees:/var/lib/postgresql/data
+      # Contient la clé de chiffrement de pgsodium, créée au premier démarrage.
+      - db-config:/etc/postgresql-custom
+      - ./initialisation/roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:ro
+      - ./initialisation/realtime.sql:/docker-entrypoint-initdb.d/migrations/99-realtime.sql:ro
+    healthcheck:
+      # Par TCP : le serveur temporaire de la première initialisation n'écoute que sur la socket.
+      test: [CMD, pg_isready, -U, postgres, -h, localhost]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+
+  auth:
+    <<: *commun
+    image: public.ecr.aws/supabase/gotrue:v2.197.0
+    depends_on: *attendre-db
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: ${URL_PUBLIQUE:?}/auth/v1
+      GOTRUE_SITE_URL: ${URL_PUBLIQUE:?}
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD:?}@db:5432/postgres
+      # Sans connexions gardées ouvertes, gotrue en ouvre une par requête.
+      GOTRUE_DB_MAX_POOL_SIZE: 10
+      GOTRUE_DB_MAX_IDLE_POOL_SIZE: 10
+      GOTRUE_DB_CONN_MAX_IDLE_TIME: 1s
+      GOTRUE_JWT_SECRET: ${JWT_SECRET:?}
+      GOTRUE_JWT_ISSUER: ${URL_PUBLIQUE:?}/auth/v1
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_EXP: 3600
+      # Les comptes sont créés par l'administrateur (F03), jamais depuis l'application.
+      GOTRUE_DISABLE_SIGNUP: "true"
+      GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "false"
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_EXTERNAL_PHONE_ENABLED: "true"
+    healthcheck:
+      test: [CMD, wget, -q, --spider, "http://127.0.0.1:9999/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  rest:
+    <<: *commun
+    image: public.ecr.aws/supabase/postgrest:v16.5
+    depends_on: *attendre-db
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD:?}@db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_EXTRA_SEARCH_PATH: public,extensions
+      PGRST_DB_MAX_ROWS: 1000
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${JWT_SECRET:?}
+      PGRST_OPENAPI_MODE: disabled
+      PGRST_ADMIN_SERVER_HOST: localhost
+      PGRST_ADMIN_SERVER_PORT: 3001
+    healthcheck:
+      test: [CMD, /bin/postgrest, --ready]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  realtime:
+    <<: *commun
+    image: public.ecr.aws/supabase/realtime:v2.147.1
+    depends_on: *attendre-db
+    environment:
+      PORT: 4000
+      APP_NAME: realtime
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: supabase_admin
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?}
+      DB_NAME: postgres
+      DB_AFTER_CONNECT_QUERY: SET search_path TO _realtime
+      DB_ENC_KEY: ${REALTIME_DB_ENC_KEY:?}
+      API_JWT_SECRET: ${JWT_SECRET:?}
+      METRICS_JWT_SECRET: ${JWT_SECRET:?}
+      SECRET_KEY_BASE: ${REALTIME_SECRET_KEY_BASE:?}
+      RELEASE_COOKIE: ${REALTIME_COOKIE:?}
+      ANON_KEY: ${ANON_KEY:?}
+      ERL_AFLAGS: -proto_dist inet_tcp
+      GEN_RPC_SOCKET_IP: 127.0.0.1
+      CLUSTER_STRATEGIES: ""
+      RLIMIT_NOFILE: "10000"
+      SEED_SELF_HOST: "true"
+      RUN_JANITOR: "true"
+      DISABLE_HEALTHCHECK_LOGGING: "true"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'curl -sSfL --head -o /dev/null -H "Authorization: Bearer $$ANON_KEY" http://localhost:4000/api/tenants/realtime-dev/health'
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  storage:
+    <<: *commun
+    image: public.ecr.aws/supabase/storage-api:v1.84.19
+    depends_on: *attendre-db
+    environment:
+      ANON_KEY: ${ANON_KEY:?}
+      SERVICE_KEY: ${SERVICE_ROLE_KEY:?}
+      AUTH_JWT_SECRET: ${JWT_SECRET:?}
+      DATABASE_URL: postgres://supabase_storage_admin:${POSTGRES_PASSWORD:?}@db:5432/postgres
+      STORAGE_PUBLIC_URL: ${URL_PUBLIQUE:?}
+      REQUEST_ALLOW_X_FORWARDED_PATH: "true"
+      FILE_SIZE_LIMIT: 10485760
+      STORAGE_BACKEND: file
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      GLOBAL_S3_BUCKET: stocam
+      TENANT_ID: stocam
+      REGION: local
+      S3_PROTOCOL_ENABLED: "false"
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+    volumes:
+      - fichiers:/var/lib/storage
+    healthcheck:
+      test: [CMD, wget, -q, --spider, "http://127.0.0.1:5000/status"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+volumes:
+  db-donnees:
+  db-config:
+  fichiers:

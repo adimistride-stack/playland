@@ -1,0 +1,67 @@
+(sans_cors_amont) {
+	header_down -Access-Control-*
+}
+
+:8421 {
+	header {
+		Access-Control-Allow-Origin {$CORS_ORIGINE}
+		Access-Control-Expose-Headers "Content-Range, Content-Location, Location, X-Supabase-Api-Version"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+
+	@prevol {
+		method OPTIONS
+		header Origin *
+		header Access-Control-Request-Method *
+	}
+	handle @prevol {
+		header {
+			Access-Control-Allow-Methods "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS"
+			Access-Control-Allow-Headers {header.Access-Control-Request-Headers}
+			Access-Control-Max-Age 3600
+		}
+		respond 204
+	}
+
+	handle_path /auth/v1/* {
+		reverse_proxy auth:9999 {
+			import sans_cors_amont
+		}
+	}
+
+	handle_path /rest/v1/* {
+		reverse_proxy rest:3000 {
+			import sans_cors_amont
+		}
+	}
+
+	# Le reste de l'API de realtime, dont /api/tenants, accepte la clé anon et reste fermé.
+	handle /realtime/v1/websocket {
+		rewrite /socket/websocket
+		reverse_proxy realtime:4000 {
+			header_up Host realtime-dev.localhost
+			import sans_cors_amont
+		}
+	}
+	handle /realtime/v1/api/broadcast {
+		rewrite /api/broadcast
+		reverse_proxy realtime:4000 {
+			header_up Host realtime-dev.localhost
+			import sans_cors_amont
+		}
+	}
+
+	handle_path /storage/v1/* {
+		# Un fichier déposé ne doit pas pouvoir exécuter de script sur ce domaine.
+		header Content-Security-Policy "default-src 'none'; media-src 'self'; style-src 'unsafe-inline'; sandbox"
+		reverse_proxy storage:5000 {
+			header_up X-Forwarded-Prefix /storage/v1
+			import sans_cors_amont
+		}
+	}
+
+	handle {
+		respond 404
+	}
+}
