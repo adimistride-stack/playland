@@ -26,3 +26,21 @@ flowchart LR
 - Rien n'est accordé par défaut dans la base : chaque migration ouvre les droits de ce qu'elle crée,
   et un test refuse toute table sans RLS.
 - La base locale et la file hors ligne arrivent à l'incrément 9.
+
+## Connexion
+
+1. Le compte est vérifié par le service `auth`, puis son rôle est lu dans `profil`.
+2. Site : le navigateur ne parle qu'à Next.js. `proxy.ts` renouvelle la session, puis chaque page et
+   chaque action appelle `exigerAdministrateur()`.
+3. Android : `Aiguillage` ouvre l'espace vendeur, la connexion ou un message de refus.
+4. Base : `prive.role_courant()` rend null pour un compte désactivé ou sans profil ; les règles RLS
+   s'appuient dessus.
+
+### À régler avec le vrai serveur (Inc-27)
+
+Les connexions du site partent de Next.js : le service `auth` voit une seule adresse IP pour tous les
+visiteurs. Trente essais d'un inconnu bloqueraient donc aussi l'administrateur. À faire :
+
+- transmettre le `X-Forwarded-For` reçu par Next.js dans `lib/serveur.ts` et `proxy.ts` ;
+- déclarer l'adresse fixe de Next.js, et elle seule, dans `trusted_proxies` de Caddy ;
+- ne pas publier le port de Next.js, et exposer Caddy directement.

@@ -1,16 +1,14 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+
 export default function Echec({ retry }: { error: unknown; retry: () => void }) {
   return (
-    <div role="alert">
-      <p className="mb-4">Le serveur ne répond pas. Vérifiez la connexion Internet, puis réessayez.</p>
-      <button
-        type="button"
-        onClick={() => retry()}
-        className="min-h-12 rounded-lg bg-action px-6 font-semibold text-sur-action"
-      >
+    <main role="alert" className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-4 p-6">
+      <p>Le serveur ne répond pas. Vérifiez la connexion Internet, puis réessayez.</p>
+      <Button onClick={() => retry()} className="h-12 text-base">
         Réessayer
-      </button>
-    </div>
+      </Button>
+    </main>
   );
 }

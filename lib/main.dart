@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/application.dart';
 import 'core/configuration.dart';
+import 'core/session_securisee.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -11,6 +12,10 @@ Future<void> main() async {
   await Supabase.initialize(
     url: Configuration.urlServeur,
     publishableKey: Configuration.clePublique,
+    authOptions: const FlutterAuthClientOptions(
+      localStorage: SessionSecurisee(),
+      detectSessionInUri: false,
+    ),
   );
   runApp(const ProviderScope(child: Application()));
 }

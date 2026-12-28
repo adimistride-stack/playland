@@ -24,7 +24,11 @@ Le plan est dans `docs/plan.md`, l'avancement dans `PROJECT_STATE.md`.
    sh serveur/preparer-env.sh
    (cd serveur && docker compose up -d --wait)
    sh serveur/migrer.sh
+   sh serveur/comptes-essai.sh
    ```
+
+   La dernière commande crée un administrateur et un vendeur d'essai, dont les identifiants sont
+   écrits dans `serveur/.env.essai`, hors de git. Pour un vrai compte : `serveur/creer-compte.sh`.
 
 2. Copier `admin/.env.example` vers `admin/.env.local` et `config/exemple.json` vers
    `config/local.json`, puis y mettre la valeur de `ANON_KEY` lue dans `serveur/.env`. Ces fichiers

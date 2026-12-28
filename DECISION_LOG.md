@@ -2,6 +2,15 @@
 
 Le plus récent en haut. Une ligne par champ, deux au plus.
 
+## ADR-011 - Connexion et sessions
+
+- **Date** : 2026-12-28
+- **Statut** : Décidé par Claude après revue de sécurité
+- **Décision** : rôle et état du compte dans la table `profil`, relus à chaque page et par chaque règle RLS ; un compte ne se supprime pas, il se désactive. Session fermée après 30 jours sans utilisation. Cookies illisibles en JavaScript sur le web, stockage chiffré sur Android. Numéro exigé avec l'indicatif du pays.
+- **Alternatives écartées** : rôle dans le jeton (un compte désactivé garderait ses droits jusqu'à une heure).
+- **Conséquences** : 30 essais de connexion d'affilée par adresse IP. Tous les visiteurs du site partagent encore la même adresse vue du serveur : à corriger à l'Inc-27, voir `docs/architecture.md`.
+- **Impact** : sécurité, fort.
+
 ## ADR-010 - Espace administrateur en Next.js
 
 - **Date** : 2026-12-28

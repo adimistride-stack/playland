@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../features/etat_serveur/page_etat_serveur.dart';
+import '../features/connexion/aiguillage.dart';
 import 'theme.dart';
 
 class Application extends StatelessWidget {
@@ -15,6 +15,6 @@ class Application extends StatelessWidget {
     locale: const Locale('fr'),
     supportedLocales: const [Locale('fr')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    home: const PageEtatServeur(),
+    home: const Aiguillage(),
   );
 }

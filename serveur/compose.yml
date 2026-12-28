@@ -82,6 +82,14 @@ services:
       GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
       GOTRUE_JWT_ADMIN_ROLES: service_role
       GOTRUE_JWT_EXP: 3600
+      GOTRUE_PASSWORD_MIN_LENGTH: 10
+      # F01 : la session reste ouverte, et se ferme après 30 jours sans utilisation.
+      GOTRUE_SESSIONS_INACTIVITY_TIMEOUT: 720h
+      # Un jeton volé ne suffit pas à prendre le compte.
+      GOTRUE_SECURITY_UPDATE_PASSWORD_REQUIRE_CURRENT_PASSWORD: "true"
+      # Limite par adresse IP, posée par Caddy : 30 connexions ou renouvellements en 5 minutes.
+      GOTRUE_RATE_LIMIT_HEADER: X-Forwarded-For
+      GOTRUE_RATE_LIMIT_TOKEN_REFRESH: 30
       # Les comptes sont créés par l'administrateur (F03), jamais depuis l'application.
       GOTRUE_DISABLE_SIGNUP: "true"
       GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "false"

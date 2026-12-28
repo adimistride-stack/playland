@@ -1,11 +1,22 @@
 import "server-only";
-import { createClient } from "@supabase/supabase-js";
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
+import { cookiesDeSession, reglages } from "./session";
 
-export function serveur() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const cle = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !cle) {
-    throw new Error("NEXT_PUBLIC_SUPABASE_URL et NEXT_PUBLIC_SUPABASE_ANON_KEY sont requis, voir .env.example.");
-  }
-  return createClient(url, cle, { auth: { persistSession: false } });
+/** Client du compte connecté : la RLS s'applique. Un nouveau client par requête. */
+export async function serveur() {
+  const magasin = await cookies();
+  return createServerClient(...reglages(), {
+    cookieOptions: cookiesDeSession,
+    cookies: {
+      getAll: () => magasin.getAll(),
+      setAll: (aPoser) => {
+        try {
+          aPoser.forEach(({ name, value, options }) => magasin.set(name, value, options));
+        } catch {
+          // Une page ne peut pas écrire de cookie : proxy.ts a déjà renouvelé la session.
+        }
+      },
+    },
+  });
 }
