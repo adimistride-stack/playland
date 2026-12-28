@@ -33,7 +33,7 @@ flowchart TB
   class t2,l5 afaire
 ```
 
-- **Prochaine action** : lire l'essai de charge local, ouvrir l'application vendeur sur Android,
+- **Prochaine action** : vérifier le site Next.js et l'application vendeur à l'écran,
   puis contrôle de l'incrément 1. Commits en local seulement, l'utilisateur pousse.
 - **Conversation en cours** : Inc-1 à Inc-3 (3 incréments au maximum par conversation). Inc-4 se
   fait dans une conversation neuve.
@@ -44,8 +44,8 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-  W["Espace administrateur<br/>site web<br/>en cours : 0 sur 23"] --> S["Serveur commun<br/>base, droits, calculs<br/>en cours"]
-  A["Application vendeur<br/>Android, hors ligne<br/>en cours : 0 sur 19"] --> S
+  W["Espace administrateur<br/>site Next.js<br/>en cours : 0 sur 23"] --> S["Serveur commun<br/>base, droits, calculs<br/>en cours"]
+  A["Application vendeur<br/>Flutter Android<br/>en cours : 0 sur 19"] --> S
   classDef fait fill:#0aac23,stroke:#067a18,color:#ffffff
   classDef encours fill:#257de0,stroke:#0f4a96,color:#ffffff,stroke-width:3px
   classDef toi fill:#fbb315,stroke:#8a5a00,color:#0b0b0b,stroke-width:3px
@@ -113,8 +113,8 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-  h1(["Inc-1 Squelette"]) --> L1["Web admin et Android<br/>site vérifié à l'écran,<br/>Android construit"]
-  h1 --> L2["Serveur, base<br/>14 tests SQL verts,<br/>essai de charge lancé seul"]
+  h1(["Inc-1 Squelette"]) --> L1["Web admin et Android<br/>Next.js et Flutter,<br/>rendu à vérifier"]
+  h1 --> L2["Serveur, base<br/>14 tests SQL verts,<br/>essai de charge fait"]
   L1 --> L3["CI écrite<br/>tourne après ton push"]
   L2 --> L3
   L3 --> L4["Contrôle<br/>verificateur, sonnet"]
@@ -148,6 +148,7 @@ flowchart TB
 
 ## Journal (10 entrées au plus, 3 lignes par entrée, la plus récente en haut)
 
+- 2026-12-28 : Espace administrateur refait en Next.js, choix de l'utilisateur. Essai de charge local favorable.
 - 2026-12-28 : Nom et logo Playland. Essai de charge en local, production sur décision de l'utilisateur.
 - 2026-12-28 : Plan validé, Inc-1 démarré. Dépôt adimistride-stack/playland, push réservé à l'utilisateur.
 - 2026-12-28 : Choix de l'utilisateur : KVM 1 allégé, prix unique par modèle, nom Stocam. Compte Play à vérifier.

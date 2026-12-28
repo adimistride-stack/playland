@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Caractères interdits
         run: |
-          if git grep -InP '[\x{2013}\x{2014}\x{2018}\x{2019}\x{201C}\x{201D}\x{2022}\x{2190}-\x{21FF}\x{2600}-\x{27BF}\x{2B00}-\x{2BFF}\x{1F000}-\x{1FAFF}]' -- . ':!INTAKE.md' ':!CLAUDE.md' ':!.claude' ':!*.lock' ':!*.svg'; then exit 1; fi
+          if git grep -InP '[\x{2013}\x{2014}\x{2018}\x{2019}\x{201C}\x{201D}\x{2022}\x{2190}-\x{21FF}\x{2600}-\x{27BF}\x{2B00}-\x{2BFF}\x{1F000}-\x{1FAFF}]' -- . ':!INTAKE.md' ':!CLAUDE.md' ':!.claude' ':!*.lock' ':!admin/package-lock.json' ':!*.svg'; then exit 1; fi
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -33,16 +33,27 @@ jobs:
       - run: flutter analyze
       - run: flutter test
 
-  web:
+  admin:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: admin
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://localhost:8421
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: cle-de-test
     steps:
       - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@v2
+      - uses: actions/setup-node@v6
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          cache: true
-      - run: flutter build web -t lib/main_admin.dart --dart-define-from-file=config/exemple.json
+          node-version: 24
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
 
   android:
     runs-on: ubuntu-latest
@@ -58,7 +69,7 @@ jobs:
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
-      - run: flutter build apk --debug -t lib/main_vendeur.dart --dart-define-from-file=config/exemple.json
+      - run: flutter build apk --debug --dart-define-from-file=config/exemple.json
 
   serveur:
     runs-on: ubuntu-latest

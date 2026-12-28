@@ -1,14 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/espace.dart';
 import 'devise.dart';
 import 'devises_provider.dart';
 
 class PageEtatServeur extends ConsumerWidget {
-  const PageEtatServeur({required this.espace, super.key});
-
-  final Espace espace;
+  const PageEtatServeur({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -25,7 +22,7 @@ class PageEtatServeur extends ConsumerWidget {
                 children: [
                   const _Logo(),
                   const SizedBox(height: 32),
-                  Text(espace.titre, style: textes.headlineSmall),
+                  Text('Espace vendeur', style: textes.headlineSmall),
                   const SizedBox(height: 16),
                   switch (ref.watch(devisesProvider)) {
                     AsyncValue(isLoading: true) => const _Chargement(),

@@ -30,8 +30,8 @@ Ce que toi seul peux faire. Aucun mot de passe ni clé ne s'écrit ici.
 ## Avant le jalon 6
 
 ### 5. Ouvrir les services au nom du client
-- Serveur Hostinger, centre de données en Europe. Attendre l'essai de charge de l'incrément 1 avant
-  de payer 24 mois.
+- Serveur Hostinger KVM 1, centre de données en Europe. L'essai local est favorable ; refaire le
+  même essai sur le vrai serveur avant de s'engager sur 24 mois.
 - Nom de domaine.
 - Stockage de sauvegarde externe (12 à 60 € par an selon le cahier des charges).
 

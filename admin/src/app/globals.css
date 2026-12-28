@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--police-manrope);
+  --color-fond: var(--fond);
+  --color-texte: var(--texte);
+  --color-discret: var(--discret);
+  --color-trait: var(--trait);
+  --color-action: var(--action);
+  --color-sur-action: var(--sur-action);
+}
+
+:root {
+  color-scheme: light dark;
+  --fond: #ffffff;
+  --texte: #1f1726;
+  --discret: #5c5266;
+  --trait: #ddd6e3;
+  --action: #561990;
+  --sur-action: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond: #18121e;
+    --texte: #ece6f0;
+    --discret: #c4b9cd;
+    --trait: #43384d;
+    --action: #d3b0f5;
+    --sur-action: #35095f;
+  }
+}
+
+body {
+  background: var(--fond);
+  color: var(--texte);
+}
+
+:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}

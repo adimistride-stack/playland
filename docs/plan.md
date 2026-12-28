@@ -44,11 +44,10 @@ Trois règles commandent la conception :
 
 ## Architecture cible (résumé)
 
-- Un dépôt, une base de code Flutter et Riverpod, deux points d'entrée : `admin` (web) et
-  `vendeur` (Android). Le code de l'administration n'est pas inclus dans l'application vendeur.
+- Un dépôt, deux applications : `admin/` en Next.js pour le web, Flutter et Riverpod pour Android.
 - Serveur : Supabase auto-hébergé en version allégée sur le VPS (Postgres, authentification, API,
   temps réel, fichiers), derrière HTTPS. Studio, analytics et traitement d'images sont retirés.
-- Un petit service côté serveur pour ce que le client ne doit pas faire : créer les comptes et
+- Le côté serveur de Next.js fait ce que le navigateur ne doit pas faire : créer les comptes et
   envoyer les notifications web.
 - Coûts et bénéfices dans des tables séparées, fermées aux vendeurs par RLS. Les écritures passent
   par des fonctions Postgres qui contrôlent, calculent et journalisent dans une seule transaction.
@@ -125,7 +124,7 @@ statuts (F29) existent dès l'incrément 7.
 
 | Lot | Périmètre | Confié à | Modèle | Dépend de |
 |---|---|---|---|---|
-| 1.1 | dépôt, projet Flutter, deux points d'entrée, lints | session principale | - | rien |
+| 1.1 | dépôt, site Next.js, projet Flutter, lints | session principale | - | rien |
 | 1.2 | `supabase/` : première migration, RLS et test qui la prouve | executant | sonnet | 1.1 |
 | 1.3 | thème, navigation et écran d'accueil des deux espaces | executant | sonnet | 1.1 |
 | 1.4 | `.github/workflows/` : analyse, tests, builds web et Android | executant | sonnet | 1.1 |
@@ -155,10 +154,11 @@ Voir `docs/manual-tasks.md`.
 
 ## Réponses du 28 décembre 2026
 
-- Serveur : KVM 1 avec Supabase allégé, sous réserve de l'essai de charge de l'incrément 1.
+- Serveur : KVM 1 avec Supabase allégé, essai local favorable, à confirmer sur le vrai serveur.
 - Prix : un seul prix par modèle, converti dans la devise de chaque boutique.
 - Nom : Playland, d'après le logo fourni, identifiant Android prévu `com.kelenix.playland`,
   définitif à la publication. Dépôt : `adimistride-stack/playland`.
+- Espace administrateur : Next.js, choix de l'utilisateur du 2026-12-28 (ADR-010).
 - Essai de charge : en local, dans Docker. Aucun accès au vrai serveur.
 - Mise en production : seulement quand l'utilisateur le décide.
 

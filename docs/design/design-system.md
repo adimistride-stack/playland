@@ -13,7 +13,8 @@ magenta reste un accent. Le dégradé appartient au logo, il ne s'emploie pas da
 | Rayons | 8 px |
 | Zones tactiles | 48 px au moins |
 
-Les valeurs vivent dans `lib/core/theme.dart`, en clair et en sombre. Le logo se pose toujours sur
+Les valeurs vivent dans `admin/src/app/globals.css` et `lib/core/theme.dart`, en clair et en
+sombre, à garder identiques. Le logo se pose toujours sur
 fond blanc : son violet disparaît sur un fond sombre.
 
 L'espace administrateur suit la barre latérale de la règle 17 dès la connexion (incrément 2).

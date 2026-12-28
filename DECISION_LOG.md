@@ -2,6 +2,15 @@
 
 Le plus récent en haut. Une ligne par champ, deux au plus.
 
+## ADR-010 - Espace administrateur en Next.js
+
+- **Date** : 2026-12-28
+- **Statut** : Décidé par l'utilisateur, habitué à Next.js
+- **Décision** : site Next.js 16, TypeScript et Tailwind dans `admin/`, comme son projet précédent. L'application vendeur reste en Flutter, sans version web.
+- **Alternatives écartées** : Flutter web (un seul langage, mais premier chargement lourd et outil moins connu de l'utilisateur).
+- **Conséquences** : deux langages ; les règles métier et les droits restent dans Postgres pour ne pas être écrits deux fois. Un processus Node de plus sur le serveur, à mesurer.
+- **Impact** : visuel et maintenance, mémoire du serveur.
+
 ## ADR-009 - Serveur allégé et droits fermés par défaut
 
 - **Date** : 2026-12-28
@@ -56,20 +65,17 @@ Le plus récent en haut. Une ligne par champ, deux au plus.
 ## ADR-003 - Serveur
 
 - **Date** : 2026-12-28
-- **Statut** : Accepté par l'utilisateur le 2026-12-28, sous réserve de l'essai de charge
+- **Statut** : Accepté par l'utilisateur le 2026-12-28, essai local favorable
 - **Contexte** : le cahier des charges impose un VPS KVM 1 (1 processeur, 4 Go) ; Supabase complet demande au moins 2 processeurs et 4 Go.
 - **Décision** : Supabase auto-hébergé réduit aux services utiles, confirmé par un essai de charge à l'incrément 1.
 - **Alternatives écartées** : Supabase hébergé (contraire au cahier des charges), serveur écrit sur mesure (droits, temps réel et fichiers à refaire).
-- **Conséquences** : si l'essai échoue, passage au KVM 2 et budget à revoir avec le client.
+- **Essai local du 2026-12-28**, 20 vendeurs et 1 administrateur, sans l'espace Next.js : avec 1 processeur et 3 Go, seuils respectés, 899 Mo au plus ; avec un demi-processeur, aucune erreur, 904 Mo, deux seuils dépassés de peu (vente 572 ms pour 500, 21 connexions simultanées 5,01 s pour 5).
+- **Conséquences** : le KVM 1 est retenu, à confirmer par le même essai sur le vrai serveur ; sinon KVM 2 et budget à revoir avec le client.
 
 ## ADR-002 - Espace administrateur en Flutter web
 
 - **Date** : 2026-12-28
-- **Statut** : Accepté, plan validé
-- **Contexte** : l'administrateur utilise un navigateur, le vendeur une application Android.
-- **Décision** : une base de code Flutter, deux points d'entrée séparés.
-- **Alternatives écartées** : site Next.js (deux langages, règles et modèles écrits deux fois).
-- **Conséquences** : premier chargement web plus lourd ; notifications web à relier par un service worker écrit à la main.
+- **Statut** : Remplacé par ADR-010
 
 ## ADR-001 - Gestion d'état : Riverpod
 

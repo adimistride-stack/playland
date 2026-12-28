@@ -43,7 +43,7 @@
 - **Langues** : français (hypothèse)
 
 ## 8. Contraintes techniques
-- **Stack imposée ?** : non, Flutter + Riverpod + Supabase
+- **Stack imposée ?** : oui pour le web, Next.js (choix du 2026-12-28) ; Flutter + Riverpod pour Android ; Supabase
 - **Backend imposé ?** : base et application sur un VPS Hostinger KVM 1 (1 processeur, 4 Go, 50 Go)
 - **Intégrations obligatoires** : aucune
 
