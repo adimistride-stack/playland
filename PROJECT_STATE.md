@@ -130,7 +130,7 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-  c1["Décisions à prendre"] ~~~ d1["Urgent, dépôt public :<br/>le passer en privé"] --> d2["Nettoyer l'historique<br/>déjà poussé ?"]
+  c1["Décisions à prendre"] ~~~ d1["Urgent, dépôt public :<br/>le passer en privé"] --> d2["Pousser l'historique<br/>nettoyé (push forcé)"]
   c2["Blocages"] ~~~ b1["aucun"]
   c3["PR à fusionner"] ~~~ p1["aucune pour l'instant"]
   c4["Tâches manuelles"] ~~~ m2["Signature du client"] --> m3["Vérifier compte Play"] --> m4["3 autres<br/>docs/manual-tasks.md"]
@@ -147,7 +147,7 @@ flowchart TB
 
 ## Journal (10 entrées au plus, 3 lignes par entrée, la plus récente en haut)
 
-- 2026-12-28 : Interface sans violet et `.claude` hors du dépôt, à la demande de l'utilisateur.
+- 2026-12-28 : Interface sans violet et `.claude` hors du dépôt ; historique refait sans Claude, push forcé par l'utilisateur.
 - 2026-12-28 : Inc-2 terminé en local (branche `feat/connexion`), testé sur le site et dans l'émulateur.
 - 2026-12-28 : Inc-1 terminé en local ; la CI tournera au premier push de l'utilisateur.
 - 2026-12-28 : Espace administrateur refait en Next.js, choix de l'utilisateur. Essai de charge local favorable.
