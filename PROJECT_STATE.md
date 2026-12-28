@@ -1,0 +1,125 @@
+# État du projet - stock
+
+> Tableau de bord tenu par Claude à chaque événement (lot démarré, confié, terminé, blocage,
+> décision), pas seulement en fin de phase. Il montre où en est le projet et permet de reprendre
+> le travail dans une nouvelle session. Toujours lire ce fichier avant d'agir.
+> Règles de tenue et code couleur : `.claude/skills/common/14-live-tracking.md`.
+
+## En un coup d'oeil
+
+```mermaid
+flowchart TB
+  t1["Phase<br/>0 Cadrage<br/>à toi : valider"]
+  t2["Incréments faits<br/>0 sur 29"]
+  t3["Santé<br/>bonne"]
+  t4["Blocages<br/>aucun"]
+  t5["À toi<br/>plan à valider"]
+  t3 ~~~ leg
+  subgraph leg ["Code couleur"]
+    direction LR
+    l1["fait"] ~~~ l2["en cours"] ~~~ l3["à toi"] ~~~ l4["bloqué"] ~~~ l5["à faire"]
+  end
+  classDef fait fill:#0aac23,stroke:#067a18,color:#ffffff
+  classDef encours fill:#257de0,stroke:#0f4a96,color:#ffffff,stroke-width:3px
+  classDef toi fill:#fbb315,stroke:#8a5a00,color:#0b0b0b,stroke-width:3px
+  classDef bloque fill:#dc3c3d,stroke:#7a1414,color:#ffffff,stroke-width:3px
+  classDef afaire fill:none,stroke:#8c8c8c,stroke-dasharray:5 3
+  classDef groupe fill:none,stroke:#8c8c8c
+  class leg groupe
+  class t3,t4,l1 fait
+  class l2 encours
+  class t1,t5,l3 toi
+  class l4 bloque
+  class t2,l5 afaire
+```
+
+- **Prochaine action** : après validation de `docs/plan.md`, lancer le lot 1.1 (dépôt, projet
+  Flutter, deux points d'entrée).
+- **Profil** : STANDARD
+- **Mise à jour** : 2026-12-28
+
+## Phases
+
+```mermaid
+flowchart LR
+  subgraph g1 ["Préparer"]
+    direction TB
+    P0["0 Cadrage<br/>à toi : valider"] --> P1["1 Produit"] --> P2["2 Plan"]
+  end
+  subgraph g2 ["Construire"]
+    direction TB
+    P3["3 Architecture"] --> P4["4 Implémentation"] --> P5["5 Qualité<br/>et performance"]
+  end
+  subgraph g3 ["Livrer"]
+    direction TB
+    P6["6 Publication<br/>stores"] --> P7["7 Documentation"] --> P8["8 Maintenance"]
+  end
+  g1 --> g2 --> g3
+  classDef fait fill:#0aac23,stroke:#067a18,color:#ffffff
+  classDef encours fill:#257de0,stroke:#0f4a96,color:#ffffff,stroke-width:3px
+  classDef toi fill:#fbb315,stroke:#8a5a00,color:#0b0b0b,stroke-width:3px
+  classDef bloque fill:#dc3c3d,stroke:#7a1414,color:#ffffff,stroke-width:3px
+  classDef afaire fill:none,stroke:#8c8c8c,stroke-dasharray:5 3
+  classDef groupe fill:none,stroke:#8c8c8c
+  class g1,g2,g3 groupe
+  class P0 toi
+  class P1,P2,P3,P4,P5,P6,P7,P8 afaire
+```
+
+## Incréments
+
+```mermaid
+flowchart TB
+  c1["J1 Accès : 0 sur 4"] ~~~ I1["Inc-1 Squelette"] --> I2["Inc-2 Connexion"] --> I3["Inc-3 Points de vente"] --> I4["Inc-4 Vendeurs"]
+  c2["J2 Entrée en stock : 0 sur 7"] ~~~ I5["Inc-5 Catalogue"] --> I6["Inc-6 Prix et devises"] --> I7["Inc-7 Envois"] --> I8["Inc-8 Étiquettes"] --> I9["Inc-9 Hors ligne"] --> I10["Inc-10 Réception"] --> I11["Inc-11 Écarts"]
+  c3["J3 Vente : 0 sur 4"] ~~~ I12["Inc-12 Vente par scan"] --> I13["Inc-13 Panier"] --> I14["Inc-14 Prix négocié"] --> I15["Inc-15 Double vente"]
+  c4["J4 Pilotage : 0 sur 4"] ~~~ I16["Inc-16 Stock"] --> I17["Inc-17 Tableau de bord"] --> I18["Inc-18 Analyses"] --> I19["Inc-19 Versements"]
+  c5["J5 Cas particuliers : 0 sur 7"] ~~~ I20["Inc-20 Retours"] --> I21["Inc-21 Inventaire"] --> I22["Inc-22 Pertes"] --> I23["Inc-23 Transferts"] --> I24["Inc-24 Stock de départ"] --> I25["Inc-25 Notifications"] --> I26["Inc-26 Historique, export"]
+  c6["J6 Production : 0 sur 3"] ~~~ I27["Inc-27 Serveur"] --> I28["Inc-28 Play Store"] --> I29["Inc-29 Prise en main"]
+  classDef fait fill:#0aac23,stroke:#067a18,color:#ffffff
+  classDef encours fill:#257de0,stroke:#0f4a96,color:#ffffff,stroke-width:3px
+  classDef toi fill:#fbb315,stroke:#8a5a00,color:#0b0b0b,stroke-width:3px
+  classDef bloque fill:#dc3c3d,stroke:#7a1414,color:#ffffff,stroke-width:3px
+  classDef afaire fill:none,stroke:#8c8c8c,stroke-dasharray:5 3
+  classDef titre fill:none,stroke:none,font-weight:bold
+  class c1,c2,c3,c4,c5,c6 titre
+  class I1,I2,I3,I4,I5,I6,I7,I8,I9,I10,I11,I12,I13,I14,I15,I16,I17,I18,I19,I20,I21,I22,I23,I24,I25,I26,I27,I28,I29 afaire
+```
+
+## En cours : qui fait quoi
+
+```mermaid
+flowchart LR
+  h1(["Phase 0 Cadrage"]) --> L1["Plan rédigé<br/>à toi : valider"]
+  classDef fait fill:#0aac23,stroke:#067a18,color:#ffffff
+  classDef encours fill:#257de0,stroke:#0f4a96,color:#ffffff,stroke-width:3px
+  classDef toi fill:#fbb315,stroke:#8a5a00,color:#0b0b0b,stroke-width:3px
+  classDef bloque fill:#dc3c3d,stroke:#7a1414,color:#ffffff,stroke-width:3px
+  classDef afaire fill:none,stroke:#8c8c8c,stroke-dasharray:5 3
+  class h1,L1 toi
+```
+
+## À toi : décisions, blocages, PR à fusionner, tâches manuelles
+
+```mermaid
+flowchart TB
+  c1["Décisions à prendre"] ~~~ d1["Valider le plan"]
+  c2["Blocages"] ~~~ b1["aucun"]
+  c3["PR à fusionner"] ~~~ p1["aucune pour l'instant"]
+  c4["Tâches manuelles"] ~~~ m2["Signature du client"] --> m3["Vérifier compte Play"] --> m4["3 autres<br/>docs/manual-tasks.md"]
+  classDef fait fill:#0aac23,stroke:#067a18,color:#ffffff
+  classDef encours fill:#257de0,stroke:#0f4a96,color:#ffffff,stroke-width:3px
+  classDef toi fill:#fbb315,stroke:#8a5a00,color:#0b0b0b,stroke-width:3px
+  classDef bloque fill:#dc3c3d,stroke:#7a1414,color:#ffffff,stroke-width:3px
+  classDef afaire fill:none,stroke:#8c8c8c,stroke-dasharray:5 3
+  classDef titre fill:none,stroke:none,font-weight:bold
+  class c1,c2,c3,c4 titre
+  class b1,p1 fait
+  class d1,m2,m3,m4 toi
+```
+
+## Journal (10 entrées au plus, 3 lignes par entrée, la plus récente en haut)
+
+- 2026-12-28 : Choix de l'utilisateur : KVM 1 allégé, prix unique par modèle, nom Stocam. Compte Play à vérifier.
+- 2026-12-28 : Cadrage rédigé (INTAKE, plan de 29 incréments, 5 décisions). Suite : validation, puis lot 1.1.
+- 2026-12-28 : Initialisation du projet. Suite : cadrage.

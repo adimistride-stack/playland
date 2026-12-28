@@ -1,0 +1,31 @@
+# Flutter et Dart
+.dart_tool/
+.flutter-plugins-dependencies
+/build/
+/coverage/
+
+# Android
+/android/.gradle/
+/android/local.properties
+/android/key.properties
+*.jks
+*.keystore
+
+# Secrets et configuration locale
+.env
+.env.*
+!.env.example
+/config/*.local.json
+/supabase/.temp/
+/supabase/.branches/
+.claude/settings.local.json
+
+# Document contractuel : signature et coordonnées
+*.docx
+
+# Outils
+.idea/
+*.iml
+.vscode/
+node_modules/
+*.log

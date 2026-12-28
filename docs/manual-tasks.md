@@ -1,0 +1,36 @@
+# Tâches manuelles
+
+Ce que toi seul peux faire. Aucun mot de passe ni clé ne s'écrit ici.
+
+## Avant l'incrément 1
+
+### 1. Faire signer le cahier des charges v1.2 par le client
+- Pourquoi : la case du client est vide, alors que le document fixe le périmètre et le montant.
+
+## Avant le jalon 3
+
+### 2. Vérifier le compte Google Play de Kelenix Tech
+- À relever : type (personnel ou organisation) et date de création.
+- Si personnel et créé après le 13 novembre 2023 : trouver 12 testeurs Android pour 14 jours
+  consécutifs.
+
+### 3. Obtenir du client
+- Le téléphone Android utilisé par un vendeur (marque et modèle), pour l'essai de scan.
+- La devise de référence, les points de vente (ville, pays, devise) et un premier catalogue.
+- Le format d'étiquettes acheté (feuilles A4 ou imprimante à étiquettes).
+
+## Avant le jalon 6
+
+### 4. Ouvrir les services au nom du client
+- Serveur Hostinger, centre de données en Europe. Attendre l'essai de charge de l'incrément 1 avant
+  de payer 24 mois.
+- Nom de domaine.
+- Stockage de sauvegarde externe (12 à 60 € par an selon le cahier des charges).
+
+### 5. Publication Android
+- Créer la clé de signature et la conserver en double. La procédure sera fournie.
+- Publier la politique de confidentialité, dont le texte sera préparé.
+
+## Faites
+
+- 2026-12-28 : Docker, déjà installé dans la distribution WSL `Ubuntu-26.04`.
