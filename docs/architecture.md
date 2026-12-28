@@ -34,7 +34,16 @@ flowchart LR
    chaque action appelle `exigerAdministrateur()`.
 3. Android : `Aiguillage` ouvre l'espace vendeur, la connexion ou un message de refus.
 4. Base : `prive.role_courant()` rend null pour un compte désactivé ou sans profil ; les règles RLS
-   s'appuient dessus.
+   s'appuient dessus. Il rend null aussi tant que le mot de passe est provisoire.
+
+## Comptes vendeurs
+
+1. Le site crée le compte auprès du service `auth` avec `SERVICE_ROLE_KEY` (`lib/administration.ts`),
+   puis `creer_vendeur` écrit le profil. Si cette seconde étape échoue, le compte est retiré.
+2. À la première connexion, l'application n'ouvre que le changement de mot de passe. C'est la base
+   qui lève l'obligation, quand elle voit le mot de passe changer.
+3. Désactiver coupe les lectures tout de suite, même avec un jeton encore valide. L'application
+   relit le compte à chaque retour au premier plan et ferme alors l'espace.
 
 ### À régler avec le vrai serveur (Inc-27)
 

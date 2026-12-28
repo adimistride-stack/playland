@@ -10,16 +10,29 @@ import 'package:playland/features/connexion/compte.dart';
 import 'package:playland/features/connexion/depot_comptes.dart';
 import 'package:playland/features/connexion/identifiant.dart';
 
-const _vendeur = Compte(nom: 'Awa', role: RoleCompte.vendeur, actif: true);
+const _vendeur = Compte(
+  nom: 'Awa',
+  role: RoleCompte.vendeur,
+  actif: true,
+  pointDeVente: 'Akwa',
+);
+const _provisoire = Compte(
+  nom: 'Awa',
+  role: RoleCompte.vendeur,
+  actif: true,
+  motDePasseProvisoire: true,
+);
 
 class _FauxDepot implements DepotComptes {
   _FauxDepot({this.compte = _vendeur, this.echec, this.connecte = false});
 
-  final Compte? compte;
+  Compte? compte;
   final EchecConnexion? echec;
   final bool connecte;
   bool panne = false;
   Identifiant? recu;
+  EchecChangement? echecChangement;
+  (String, String)? changement;
   final _sessions = StreamController<String?>();
 
   @override
@@ -36,6 +49,16 @@ class _FauxDepot implements DepotComptes {
     recu = identifiant;
     if (echec == null) _sessions.add('id');
     return echec;
+  }
+
+  @override
+  Future<EchecChangement?> changerMotDePasse(
+    String actuel,
+    String nouveau,
+  ) async {
+    changement = (actuel, nouveau);
+    if (echecChangement == null) compte = _vendeur;
+    return echecChangement;
   }
 
   @override
@@ -60,6 +83,24 @@ Future<void> _ouvrir(WidgetTester tester, _FauxDepot depot) async {
       child: const Application(),
     ),
   );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _changer(
+  WidgetTester tester, {
+  String actuel = 'provisoire',
+  String nouveau = 'monsecret12',
+}) async {
+  await tester.enterText(find.byType(TextField).first, actuel);
+  await tester.enterText(find.byType(TextField).last, nouveau);
+  await tester.tap(find.text('Enregistrer'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _revenir(WidgetTester tester) async {
+  tester.binding
+    ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+    ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   await tester.pumpAndSettle();
 }
 
@@ -89,6 +130,7 @@ void main() {
 
     expect(depot.recu?.telephone, '237600000001');
     expect(find.text('Bonjour, Awa'), findsOneWidget);
+    expect(find.text('Akwa'), findsOneWidget);
     expect(find.text('EUR'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Se déconnecter'));
@@ -113,6 +155,7 @@ void main() {
 
   for (final (echec, message) in [
     (EchecConnexion.refus, 'mot de passe incorrect'),
+    (EchecConnexion.desactive, 'Ce compte est désactivé'),
     (EchecConnexion.tropDeTentatives, 'Trop de tentatives'),
     (EchecConnexion.panne, 'Le serveur ne répond pas'),
   ]) {
@@ -159,6 +202,87 @@ void main() {
     depot.panne = false;
     await tester.tap(find.text('Réessayer'));
     await tester.pumpAndSettle();
+    expect(find.text('Bonjour, Awa'), findsOneWidget);
+  });
+
+  testWidgets('un mot de passe provisoire se change avant d\'entrer', (
+    tester,
+  ) async {
+    final depot = _FauxDepot(compte: _provisoire, connecte: true);
+    await _ouvrir(tester, depot);
+    expect(find.text('Bonjour, Awa'), findsNothing);
+
+    await tester.showKeyboard(find.byType(TextField).first);
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pump();
+    final suivant = find.descendant(
+      of: find.byType(TextField).last,
+      matching: find.byType(EditableText),
+    );
+    expect(
+      tester.widget<EditableText>(suivant).focusNode.hasFocus,
+      isTrue,
+      reason: 'la touche Suivant passe au champ d\'après',
+    );
+
+    await _changer(tester);
+    expect(depot.changement, ('provisoire', 'monsecret12'));
+    expect(find.text('Bonjour, Awa'), findsOneWidget);
+  });
+
+  testWidgets('un nouveau mot de passe trop court n\'est pas envoyé', (
+    tester,
+  ) async {
+    final depot = _FauxDepot(compte: _provisoire, connecte: true);
+    await _ouvrir(tester, depot);
+    await _changer(tester, nouveau: 'court');
+
+    expect(find.textContaining('au moins.'), findsOneWidget);
+    expect(depot.changement, isNull);
+  });
+
+  for (final (echec, message) in [
+    (EchecChangement.actuelIncorrect, 'provisoire est incorrect'),
+    (EchecChangement.identique, 'différent du provisoire'),
+    (EchecChangement.refuse, 'est refusé'),
+    (EchecChangement.sessionFermee, 'Reconnectez-vous'),
+    (EchecChangement.panne, 'Le serveur ne répond pas'),
+  ]) {
+    testWidgets('changement ${echec.name} : message clair', (tester) async {
+      await _ouvrir(
+        tester,
+        _FauxDepot(compte: _provisoire, connecte: true)
+          ..echecChangement = echec,
+      );
+      await _changer(tester);
+
+      expect(find.textContaining(message), findsOneWidget);
+    });
+  }
+
+  testWidgets(
+    'désactivé pendant l\'utilisation : l\'accès se ferme au retour',
+    (tester) async {
+      final depot = _FauxDepot(connecte: true);
+      await _ouvrir(tester, depot);
+      depot.compte = const Compte(
+        nom: 'Awa',
+        role: RoleCompte.vendeur,
+        actif: false,
+      );
+      await _revenir(tester);
+
+      expect(find.textContaining('désactivé'), findsOneWidget);
+      expect(find.text('Bonjour, Awa'), findsNothing);
+    },
+  );
+
+  testWidgets('un retour sans réseau garde l\'espace ouvert', (tester) async {
+    final depot = _FauxDepot(connecte: true);
+    await _ouvrir(tester, depot);
+    depot.panne = true;
+    await _revenir(tester);
+
     expect(find.text('Bonjour, Awa'), findsOneWidget);
   });
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { LayoutDashboard, LogOut, Store } from "lucide-react";
+import { LayoutDashboard, LogOut, Store, Users } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -21,6 +21,7 @@ import symbole from "../symbole.png";
 const ENTREES = [
   { chemin: "/", libelle: "Tableau de bord", Icone: LayoutDashboard },
   { chemin: "/points-de-vente", libelle: "Points de vente", Icone: Store },
+  { chemin: "/vendeurs", libelle: "Vendeurs", Icone: Users },
 ];
 
 export function Barre({ nom }: { nom: string }) {

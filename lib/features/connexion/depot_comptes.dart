@@ -4,7 +4,15 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'compte.dart';
 import 'identifiant.dart';
 
-enum EchecConnexion { refus, tropDeTentatives, panne }
+enum EchecConnexion { refus, desactive, tropDeTentatives, panne }
+
+enum EchecChangement {
+  actuelIncorrect,
+  identique,
+  refuse,
+  sessionFermee,
+  panne,
+}
 
 class DepotComptes {
   const DepotComptes(this._serveur);
@@ -33,11 +41,42 @@ class DepotComptes {
     } on AuthRetryableFetchException {
       return EchecConnexion.panne;
     } on AuthException catch (erreur) {
-      return erreur.statusCode == '429'
-          ? EchecConnexion.tropDeTentatives
+      if (erreur.statusCode == '429') return EchecConnexion.tropDeTentatives;
+      return erreur.code == 'user_banned'
+          ? EchecConnexion.desactive
           : EchecConnexion.refus;
     } on Exception {
       return EchecConnexion.panne;
+    }
+  }
+
+  /// Rend null si le mot de passe a changé.
+  Future<EchecChangement?> changerMotDePasse(
+    String actuel,
+    String nouveau,
+  ) async {
+    try {
+      await _serveur.auth
+          .updateUser(
+            UserAttributes(password: nouveau, currentPassword: actuel),
+          )
+          .timeout(const Duration(seconds: 15));
+      return null;
+    } on AuthRetryableFetchException {
+      return EchecChangement.panne;
+    } on AuthException catch (erreur) {
+      if (erreur.code == 'session_not_found') {
+        // Réinitialisé par l'administrateur depuis la connexion : il faut se reconnecter.
+        await seDeconnecter();
+        return EchecChangement.sessionFermee;
+      }
+      return switch (erreur.code) {
+        'current_password_invalid' => EchecChangement.actuelIncorrect,
+        'same_password' => EchecChangement.identique,
+        _ => EchecChangement.refuse,
+      };
+    } on Exception {
+      return EchecChangement.panne;
     }
   }
 
@@ -47,7 +86,9 @@ class DepotComptes {
   Future<Compte?> lireCompte(String id) async {
     final ligne = await _serveur
         .from('profil')
-        .select('nom, role, actif')
+        .select(
+          'nom, role, actif, mot_de_passe_provisoire, point_de_vente(nom)',
+        )
         .eq('id', id)
         .maybeSingle()
         .timeout(const Duration(seconds: 10));

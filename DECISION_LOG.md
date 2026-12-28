@@ -2,6 +2,15 @@
 
 Le plus récent en haut. Une ligne par champ, deux au plus.
 
+## ADR-014 - Comptes vendeurs
+
+- **Date** : 2026-12-28
+- **Statut** : Décidé pendant l'Inc-4
+- **Décision** : mot de passe provisoire tiré au hasard par le site et affiché une seule fois. Tant qu'il n'est pas changé, la base n'ouvre aucune donnée. Désactiver ferme les sessions et bloque la connexion ; réactiver est possible, pour corriger une erreur.
+- **Alternatives écartées** : mot de passe choisi par l'administrateur (souvent faible et réutilisé) ; changement contrôlé par le téléphone seul (contournable).
+- **Conséquences** : le site a besoin de `SERVICE_ROLE_KEY`, côté serveur seulement, pour créer un compte et changer un mot de passe. Tout le reste passe par des fonctions de la base qui revérifient l'administrateur.
+- **Impact** : sécurité, fort.
+
 ## ADR-013 - Tout sur main, commits par l'utilisateur
 
 - **Date** : 2026-12-28

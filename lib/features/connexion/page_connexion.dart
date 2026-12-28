@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/echec.dart';
+import 'champ_mot_de_passe.dart';
 import 'depot_comptes.dart';
 import 'identifiant.dart';
 
@@ -16,7 +17,6 @@ class PageConnexion extends ConsumerStatefulWidget {
 class _PageConnexionState extends ConsumerState<PageConnexion> {
   final _identifiant = TextEditingController();
   final _motDePasse = TextEditingController();
-  bool _masque = true;
   bool _enCours = false;
   String? _erreur;
 
@@ -52,6 +52,8 @@ class _PageConnexionState extends ConsumerState<PageConnexion> {
       _erreur = switch (echec) {
         null => null,
         EchecConnexion.refus => 'Identifiant ou mot de passe incorrect.',
+        EchecConnexion.desactive =>
+          'Ce compte est désactivé. Contactez votre administrateur.',
         EchecConnexion.tropDeTentatives =>
           'Trop de tentatives. Réessayez dans quelques minutes.',
         EchecConnexion.panne => messagePanne,
@@ -92,24 +94,11 @@ class _PageConnexionState extends ConsumerState<PageConnexion> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    TextField(
-                      controller: _motDePasse,
-                      obscureText: _masque,
-                      autofillHints: const [AutofillHints.password],
-                      onSubmitted: (_) => _seConnecter(),
-                      decoration: InputDecoration(
-                        labelText: 'Mot de passe',
-                        border: const OutlineInputBorder(),
-                        suffixIcon: IconButton(
-                          onPressed: () => setState(() => _masque = !_masque),
-                          tooltip: _masque
-                              ? 'Afficher le mot de passe'
-                              : 'Masquer le mot de passe',
-                          icon: Icon(
-                            _masque ? Icons.visibility : Icons.visibility_off,
-                          ),
-                        ),
-                      ),
+                    ChampMotDePasse(
+                      controleur: _motDePasse,
+                      libelle: 'Mot de passe',
+                      remplissage: AutofillHints.password,
+                      valider: _seConnecter,
                     ),
                     if (_erreur case final erreur?) ...[
                       const SizedBox(height: 16),

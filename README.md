@@ -31,8 +31,8 @@ Le plan est dans `docs/plan.md`, l'avancement dans `PROJECT_STATE.md`.
    écrits dans `serveur/.env.essai`, hors de git. Pour un vrai compte : `serveur/creer-compte.sh`.
 
 2. Copier `admin/.env.example` vers `admin/.env.local` et `config/exemple.json` vers
-   `config/local.json`, puis y mettre la valeur de `ANON_KEY` lue dans `serveur/.env`. Ces fichiers
-   restent hors de git.
+   `config/local.json`, puis y mettre les valeurs lues dans `serveur/.env` : `ANON_KEY` dans les deux,
+   `SERVICE_ROLE_KEY` dans `admin/.env.local` seulement. Ces fichiers restent hors de git.
 
 3. Espace administrateur, sur http://localhost:3100 :
 

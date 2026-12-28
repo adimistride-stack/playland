@@ -27,6 +27,7 @@ export async function seConnecter(_: EtatConnexion, formulaire: FormData): Promi
   });
   if (isAuthRetryableFetchError(error)) return refuser(PANNE);
   if (error?.status === 429) return refuser("Trop de tentatives. Réessayez dans quelques minutes.");
+  if (error?.code === "user_banned") return refuser("Ce compte est désactivé.");
   if (error) return refuser("Identifiant ou mot de passe incorrect.");
 
   const compte = await lireCompte(client, data.user.id).catch(() => undefined);

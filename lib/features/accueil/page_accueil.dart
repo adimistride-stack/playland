@@ -30,6 +30,7 @@ class PageAccueil extends ConsumerWidget {
           padding: const EdgeInsets.all(24),
           children: [
             Text('Bonjour, ${compte.nom}', style: textes.headlineSmall),
+            if (compte.pointDeVente case final nom?) Text(nom),
             const SizedBox(height: 24),
             Text('Devises disponibles', style: textes.titleMedium),
             const SizedBox(height: 8),
