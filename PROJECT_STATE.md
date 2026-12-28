@@ -33,8 +33,8 @@ flowchart TB
   class t2,l5 afaire
 ```
 
-- **Prochaine action** : lire le résultat des builds et de l'essai de charge local, vérifier les
-  écrans sur le vrai serveur local, puis contrôle de l'incrément 1. Commits en local seulement, l'utilisateur pousse.
+- **Prochaine action** : lire l'essai de charge local, ouvrir l'application vendeur sur Android,
+  puis contrôle de l'incrément 1. Commits en local seulement, l'utilisateur pousse.
 - **Conversation en cours** : Inc-1 à Inc-3 (3 incréments au maximum par conversation). Inc-4 se
   fait dans une conversation neuve.
 - **Profil** : STANDARD
@@ -113,8 +113,8 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-  h1(["Inc-1 Squelette"]) --> L1["Web admin et Android<br/>web et Android construits,<br/>rendu à vérifier"]
-  h1 --> L2["Serveur, base<br/>14 tests SQL verts,<br/>essai de charge à refaire"]
+  h1(["Inc-1 Squelette"]) --> L1["Web admin et Android<br/>site vérifié à l'écran,<br/>Android construit"]
+  h1 --> L2["Serveur, base<br/>14 tests SQL verts,<br/>essai de charge lancé seul"]
   L1 --> L3["CI écrite<br/>tourne après ton push"]
   L2 --> L3
   L3 --> L4["Contrôle<br/>verificateur, sonnet"]
