@@ -8,11 +8,14 @@ export function Liste({
   libelle,
   choix,
   valeur,
+  vide,
 }: {
   nom: string;
   libelle: string;
   choix: Choix[];
   valeur?: string;
+  /** Libellé du choix vide ; sans lui, un choix est obligatoire. */
+  vide?: string;
 }) {
   return (
     <div className="grid gap-2">
@@ -23,11 +26,11 @@ export function Liste({
         // React vide le formulaire après l'envoi : la clé réapplique le choix rendu par le serveur.
         key={valeur}
         defaultValue={valeur ?? ""}
-        required
-        className="h-12 w-full rounded-lg border border-input bg-background px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+        required={!vide}
+        className="h-12 w-full rounded-lg border border-input bg-card px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
       >
-        <option value="" disabled>
-          Choisir
+        <option value="" disabled={!vide}>
+          {vide ?? "Choisir"}
         </option>
         {choix.map(({ code, nom: texte }) => (
           <option key={code} value={code}>

@@ -41,7 +41,7 @@ services:
 
   db:
     <<: *commun
-    image: public.ecr.aws/supabase/postgres:17.11.0.006
+    image: ghcr.io/supabase/postgres:17.11.0.006
     # L'image journalise toute instruction DDL, donc les mots de passe des rôles en clair.
     command: [postgres, -c, config_file=/etc/postgresql/postgresql.conf, -c, log_statement=none]
     environment:
@@ -63,7 +63,7 @@ services:
 
   auth:
     <<: *commun
-    image: public.ecr.aws/supabase/gotrue:v2.197.0
+    image: ghcr.io/supabase/gotrue:v2.197.0
     depends_on: *attendre-db
     environment:
       GOTRUE_API_HOST: 0.0.0.0
@@ -103,7 +103,7 @@ services:
 
   rest:
     <<: *commun
-    image: public.ecr.aws/supabase/postgrest:v16.5
+    image: ghcr.io/supabase/postgrest:v16.5
     depends_on: *attendre-db
     environment:
       PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD:?}@db:5432/postgres
@@ -123,7 +123,7 @@ services:
 
   realtime:
     <<: *commun
-    image: public.ecr.aws/supabase/realtime:v2.147.1
+    image: ghcr.io/supabase/realtime:v2.147.1
     depends_on: *attendre-db
     environment:
       PORT: 4000
@@ -158,7 +158,7 @@ services:
 
   storage:
     <<: *commun
-    image: public.ecr.aws/supabase/storage-api:v1.84.19
+    image: ghcr.io/supabase/storage-api:v1.84.19
     depends_on: *attendre-db
     environment:
       ANON_KEY: ${ANON_KEY:?}

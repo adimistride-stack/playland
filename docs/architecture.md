@@ -45,6 +45,13 @@ flowchart LR
 3. Désactiver coupe les lectures tout de suite, même avec un jeton encore valide. L'application
    relit le compte à chaque retour au premier plan et ferme alors l'espace.
 
+## Photos des modèles
+
+1. Le navigateur réduit la photo à 1024 pixels, en JPEG, avant l'envoi.
+2. Le site la dépose sous un nom nouveau, puis enregistre le modèle. En cas de refus elle est
+   retirée ; quand elle en remplace une autre, l'ancienne est effacée.
+3. `/photos/<nom>` la rend avec les droits du compte connecté.
+
 ### À régler avec le vrai serveur (Inc-27)
 
 Les connexions du site partent de Next.js : le service `auth` voit une seule adresse IP pour tous les

@@ -8,26 +8,24 @@ import { creer } from "./actions";
 export function Formulaire({ pays, devises }: { pays: Choix[]; devises: Choix[] }) {
   const [etat, action, enCours] = useActionState(creer, {});
   return (
-    <form action={action} className="grid max-w-2xl gap-5 sm:grid-cols-2">
+    <form action={action} className="grid items-end gap-4 @xl:grid-cols-2 @4xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
       <Texte nom="nom" libelle="Nom" valeur={etat.saisie?.nom} />
       <Texte nom="ville" libelle="Ville" valeur={etat.saisie?.ville} />
       <Liste nom="pays" libelle="Pays" choix={pays} valeur={etat.saisie?.pays} />
       <Liste nom="devise" libelle="Devise locale" choix={devises} valeur={etat.saisie?.devise} />
-      <div className="grid gap-3 sm:col-span-2 sm:justify-items-start">
-        {etat.erreur && (
-          <p role="alert" className="text-sm font-semibold text-destructive">
-            {etat.erreur}
-          </p>
-        )}
-        {etat.cree && (
-          <p role="status" className="text-sm font-semibold">
-            {etat.cree} est créé.
-          </p>
-        )}
-        <Button type="submit" disabled={enCours} className="h-12 px-6 text-base">
-          {enCours ? "Création en cours" : "Créer le point de vente"}
-        </Button>
-      </div>
+      <Button type="submit" disabled={enCours} className="h-12 px-6 text-base @xl:col-span-full @4xl:col-span-1">
+        {enCours ? "Création en cours" : "Créer le point de vente"}
+      </Button>
+      {etat.erreur && (
+        <p role="alert" className="col-span-full text-sm font-semibold text-destructive">
+          {etat.erreur}
+        </p>
+      )}
+      {etat.cree && (
+        <p role="status" className="col-span-full text-sm font-semibold">
+          {etat.cree} est créé.
+        </p>
+      )}
     </form>
   );
 }

@@ -1,0 +1,35 @@
+"use client";
+
+import { useActionState } from "react";
+import { Button } from "@/components/ui/button";
+import { Liste, Texte, type Choix } from "../../champs";
+import { ajouterCategorie } from "../actions";
+
+export function Formulaire({ principales }: { principales: Choix[] }) {
+  const [etat, action, enCours] = useActionState(ajouterCategorie, {});
+  return (
+    <form action={action} className="grid items-end gap-4 @xl:grid-cols-2 @4xl:grid-cols-[repeat(2,minmax(0,1fr))_auto]">
+      <Texte nom="nom" libelle="Nom" valeur={etat.nom} />
+      <Liste
+        nom="parent"
+        libelle="Placée dans"
+        choix={principales}
+        valeur={etat.parent}
+        vide="Aucune : catégorie principale"
+      />
+      <Button type="submit" disabled={enCours} className="h-12 px-6 text-base @xl:col-span-full @4xl:col-span-1">
+        {enCours ? "Création en cours" : "Créer la catégorie"}
+      </Button>
+      {etat.erreur && (
+        <p role="alert" className="col-span-full text-sm font-semibold text-destructive">
+          {etat.erreur}
+        </p>
+      )}
+      {etat.cree && (
+        <p role="status" className="col-span-full text-sm font-semibold">
+          La catégorie « {etat.cree} » est créée.
+        </p>
+      )}
+    </form>
+  );
+}

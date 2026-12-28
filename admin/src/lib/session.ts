@@ -18,3 +18,6 @@ export function reglages(): [url: string, cle: string] {
   }
   return [url, cle];
 }
+
+/** Cookie du thème choisi : « sombre », ou rien pour le thème clair. */
+export const THEME = "theme";

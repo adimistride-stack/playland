@@ -11,7 +11,7 @@ export function Formulaire({ points }: { points: Choix[] }) {
   const refus = resultat && "erreur" in resultat ? resultat.erreur : undefined;
   const aCorriger = refus ? saisie : undefined;
   return (
-    <form action={action} className="grid max-w-2xl gap-5 sm:grid-cols-2">
+    <form action={action} className="grid items-end gap-4 @xl:grid-cols-2 @4xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
       <Texte nom="nom" libelle="Nom" valeur={aCorriger?.nom} autoComplete="off" />
       <Texte
         nom="telephone"
@@ -31,17 +31,19 @@ export function Formulaire({ points }: { points: Choix[] }) {
         required={false}
       />
       <Liste nom="point-de-vente" libelle="Point de vente" choix={points} valeur={aCorriger?.pointDeVente} />
-      <div className="grid gap-3 sm:col-span-2 sm:justify-items-start">
-        {refus && (
-          <p role="alert" className="text-sm font-semibold text-destructive">
-            {refus}
-          </p>
-        )}
-        {saisie && resultat && "motDePasse" in resultat && <MotDePasse nom={saisie.nom} valeur={resultat.motDePasse} />}
-        <Button type="submit" disabled={enCours} className="h-12 px-6 text-base">
-          {enCours ? "Création en cours" : "Créer le vendeur"}
-        </Button>
-      </div>
+      <Button type="submit" disabled={enCours} className="h-12 px-6 text-base @xl:col-span-full @4xl:col-span-1">
+        {enCours ? "Création en cours" : "Créer le vendeur"}
+      </Button>
+      {refus && (
+        <p role="alert" className="col-span-full text-sm font-semibold text-destructive">
+          {refus}
+        </p>
+      )}
+      {saisie && resultat && "motDePasse" in resultat && (
+        <div className="col-span-full">
+          <MotDePasse nom={saisie.nom} valeur={resultat.motDePasse} />
+        </div>
+      )}
     </form>
   );
 }

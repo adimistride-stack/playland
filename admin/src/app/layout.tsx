@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { cookies } from "next/headers";
+import { THEME } from "@/lib/session";
+import { cn } from "cn";
 import "./globals.css";
 
 const manrope = localFont({ src: "./manrope.woff2", weight: "200 800", variable: "--police-manrope" });
@@ -10,9 +13,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const sombre = (await cookies()).get(THEME)?.value === "sombre";
   return (
-    <html lang="fr" className={manrope.variable}>
+    <html lang="fr" className={cn(manrope.variable, sombre && "sombre")}>
       <body>{children}</body>
     </html>
   );

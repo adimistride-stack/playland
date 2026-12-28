@@ -24,12 +24,12 @@ function Confirmer({
 }) {
   return (
     <AlertDialog.Root>
-      <AlertDialog.Trigger render={<Button variant="outline" disabled={desactive} className="h-12 px-4" />}>
+      <AlertDialog.Trigger render={<Button variant="outline" disabled={desactive} className="h-12 flex-auto px-3" />}>
         {bouton}
       </AlertDialog.Trigger>
       <AlertDialog.Portal>
         <AlertDialog.Backdrop className="fixed inset-0 z-50 bg-black/50" />
-        <AlertDialog.Popup className="fixed top-1/2 left-1/2 z-50 grid w-[calc(100%-2rem)] max-w-md -translate-1/2 gap-3 rounded-lg border bg-background p-6">
+        <AlertDialog.Popup className="fixed top-1/2 left-1/2 z-50 grid w-[calc(100%-2rem)] max-w-md -translate-1/2 gap-3 rounded-lg border bg-card p-6">
           <AlertDialog.Title className="text-lg font-semibold break-words">{titre}</AlertDialog.Title>
           <AlertDialog.Description>{explication}</AlertDialog.Description>
           <div className="mt-2 flex flex-wrap justify-end gap-3">
@@ -62,11 +62,11 @@ export function Gestion({ id, nom, actif }: { id: string; nom: string; actif: bo
 
   return (
     <>
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap gap-2">
         {actif ? (
           <>
             <Confirmer
-              bouton="Réinitialiser le mot de passe"
+              bouton="Nouveau mot de passe"
               titre={`Réinitialiser le mot de passe de ${nom} ?`}
               explication="Son mot de passe actuel ne marchera plus et son téléphone sera déconnecté. Vous recevrez un mot de passe provisoire à lui transmettre."
               desactive={enCours}
@@ -81,13 +81,13 @@ export function Gestion({ id, nom, actif }: { id: string; nom: string; actif: bo
             />
           </>
         ) : (
-          <Button variant="outline" disabled={enCours} onClick={changerEtat} className="h-12 px-4">
+          <Button variant="outline" disabled={enCours} onClick={changerEtat} className="h-12 flex-auto px-3">
             Réactiver
           </Button>
         )}
       </div>
       {resultat && (
-        <div className="sm:col-span-2">
+        <div>
           {"erreur" in resultat ? (
             <p role="alert" className="text-sm font-semibold text-destructive">
               {resultat.erreur}

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { exigerAdministrateur } from "@/lib/compte";
 import { lirePointsDeVente } from "@/lib/points-de-vente";
 import { listerVendeurs } from "@/lib/vendeurs";
+import { Carte, Cartes, Panneau } from "../panneau";
 import { Formulaire } from "./formulaire";
 import { Gestion } from "./gestion";
 
@@ -14,42 +15,51 @@ export default async function Vendeurs() {
   return (
     <>
       <h1 className="text-2xl font-bold">Vendeurs</h1>
-      {vendeurs.length === 0 ? (
-        <p className="mt-4 text-muted-foreground">Aucun vendeur. Créez le premier ci-dessous.</p>
-      ) : (
-        <ul className="mt-4 max-w-3xl border-b">
-          {vendeurs.map((vendeur) => (
-            <li key={vendeur.id} className="grid gap-3 border-t py-4 sm:grid-cols-[1fr_auto] sm:items-start">
-              <div className="min-w-0">
-                <p className="font-semibold break-words">{vendeur.nom}</p>
-                <p className="text-sm break-words text-muted-foreground">
-                  {vendeur.point_de_vente ?? "Sans point de vente"}
-                </p>
-                <p className="text-sm break-words text-muted-foreground">
-                  {[vendeur.telephone && `+${vendeur.telephone}`, vendeur.email].filter(Boolean).join(", ")}
-                </p>
-                {!vendeur.actif && <p className="mt-1 text-sm font-semibold">Compte désactivé</p>}
-                {vendeur.actif && vendeur.mot_de_passe_provisoire && (
-                  <p className="mt-1 text-sm">Mot de passe provisoire, pas encore changé</p>
-                )}
-              </div>
-              <Gestion id={vendeur.id} nom={vendeur.nom} actif={vendeur.actif} />
-            </li>
-          ))}
-        </ul>
-      )}
-      <h2 className="mt-10 mb-4 text-lg font-semibold">Nouveau vendeur</h2>
-      {points.length === 0 ? (
-        <p>
-          Un vendeur travaille dans un point de vente.{" "}
-          <Link href="/points-de-vente" className="font-semibold underline underline-offset-4">
-            Créez d&apos;abord un point de vente
-          </Link>
-          .
-        </p>
-      ) : (
-        <Formulaire points={points.map(({ id, nom, ville }) => ({ code: id, nom: `${nom}, ${ville}` }))} />
-      )}
+      <div className="mt-4 grid gap-4">
+        {vendeurs.length === 0 ? (
+          <p className="text-muted-foreground">Aucun vendeur. Créez le premier avec le formulaire.</p>
+        ) : (
+          <Cartes>
+            {vendeurs.map((vendeur) => (
+              <Carte key={vendeur.id}>
+                <div className="flex justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="font-semibold break-words">{vendeur.nom}</p>
+                    <p className="text-sm break-words text-muted-foreground">
+                      {vendeur.point_de_vente ?? "Sans point de vente"}
+                    </p>
+                  </div>
+                  <div className="min-w-0 text-right text-sm">
+                    {vendeur.telephone && <p>+{vendeur.telephone}</p>}
+                    {vendeur.email && <p className="break-all">{vendeur.email}</p>}
+                    <p className={vendeur.actif ? "text-muted-foreground" : "font-semibold"}>
+                      {!vendeur.actif
+                        ? "Compte désactivé"
+                        : vendeur.mot_de_passe_provisoire
+                          ? "Mot de passe provisoire"
+                          : "Compte actif"}
+                    </p>
+                  </div>
+                </div>
+                <Gestion id={vendeur.id} nom={vendeur.nom} actif={vendeur.actif} />
+              </Carte>
+            ))}
+          </Cartes>
+        )}
+        <Panneau titre="Nouveau vendeur">
+          {points.length === 0 ? (
+            <p>
+              Un vendeur travaille dans un point de vente.{" "}
+              <Link href="/points-de-vente" className="font-semibold underline underline-offset-4">
+                Créez d&apos;abord un point de vente
+              </Link>
+              .
+            </p>
+          ) : (
+            <Formulaire points={points.map(({ id, nom, ville }) => ({ code: id, nom: `${nom}, ${ville}` }))} />
+          )}
+        </Panneau>
+      </div>
     </>
   );
 }

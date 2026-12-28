@@ -2,6 +2,33 @@
 
 Le plus récent en haut. Une ligne par champ, deux au plus.
 
+## ADR-017 - Mise en page du site
+
+- **Date** : 2026-12-28
+- **Statut** : Demandé par l'utilisateur
+- **Décision** : profil et déconnexion en haut à droite ; pages sur toute la largeur, sans zone vide : cartes qui se partagent la ligne, formulaire de création dessous, sur une ligne. Thème clair par défaut, thème sombre par un bouton, choix gardé dans un cookie.
+- **Alternatives écartées** : suivre le thème de Windows (écran noir sans l'avoir choisi).
+- **Impact** : visuel.
+
+## ADR-016 - Images du serveur prises sur ghcr.io
+
+- **Date** : 2026-12-28
+- **Statut** : Décidé après un échec de la CI
+- **Contexte** : le registre `public.ecr.aws` a refusé un téléchargement, « Data limit exceeded », avant tout test.
+- **Décision** : images Supabase prises sur `ghcr.io`, mêmes versions et mêmes empreintes vérifiées pour les cinq.
+- **Alternatives écartées** : Docker Hub (la version de PostgREST y manque) ; relancer à la main à chaque refus.
+- **Impact** : technique, réversible.
+
+## ADR-015 - Catalogue
+
+- **Date** : 2026-12-28
+- **Statut** : Décidé pendant l'Inc-5
+- **Décision** : deux niveaux de catégories. Un code-barres désigne un seul modèle. Le modèle et ses codes s'enregistrent ensemble ou pas du tout, et l'historique garde la fiche d'avant.
+- **Photos** : réduites à 1024 pixels par le navigateur, rangées dans un dépôt privé, servies par le site avec les droits du compte.
+- **Alternatives écartées** : photos publiques (visibles par toute personne qui a l'adresse) ; envoi de la photo d'origine (plusieurs Mo pour les vendeurs).
+- **Conséquences** : un vendeur ne lit pas encore le catalogue ; ses droits s'ouvriront avec l'incrément qui en a besoin.
+- **Impact** : fonctionnel.
+
 ## ADR-014 - Comptes vendeurs
 
 - **Date** : 2026-12-28

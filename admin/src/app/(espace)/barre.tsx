@@ -1,13 +1,12 @@
 "use client";
 
-import { LayoutDashboard, LogOut, Store, Users } from "lucide-react";
+import { LayoutDashboard, Package, Store, Users } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarGroup,
   SidebarHeader,
   SidebarMenu,
@@ -15,18 +14,19 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { seDeconnecter } from "../connexion/actions";
 import symbole from "../symbole.png";
 
 const ENTREES = [
   { chemin: "/", libelle: "Tableau de bord", Icone: LayoutDashboard },
+  { chemin: "/catalogue", libelle: "Catalogue", Icone: Package },
   { chemin: "/points-de-vente", libelle: "Points de vente", Icone: Store },
   { chemin: "/vendeurs", libelle: "Vendeurs", Icone: Users },
 ];
 
-export function Barre({ nom }: { nom: string }) {
+export function Barre() {
   const chemin = usePathname();
   const { setOpenMobile } = useSidebar();
+  const ouverte = (cible: string) => chemin === cible || (cible !== "/" && chemin.startsWith(`${cible}/`));
   const fermer = () => setOpenMobile(false);
   return (
     <Sidebar collapsible="icon">
@@ -50,9 +50,9 @@ export function Barre({ nom }: { nom: string }) {
                 <SidebarMenuItem key={cible}>
                   <SidebarMenuButton
                     render={
-                      <Link href={cible} onClick={fermer} aria-current={chemin === cible ? "page" : undefined} />
+                      <Link href={cible} onClick={fermer} aria-current={ouverte(cible) ? "page" : undefined} />
                     }
-                    isActive={chemin === cible}
+                    isActive={ouverte(cible)}
                     tooltip={libelle}
                     className="h-11"
                   >
@@ -65,22 +65,6 @@ export function Barre({ nom }: { nom: string }) {
           </SidebarGroup>
         </nav>
       </SidebarContent>
-      <SidebarFooter>
-        <div className="grid px-2 text-sm group-data-[collapsible=icon]:hidden">
-          <span className="truncate font-semibold">{nom}</span>
-          <span className="text-muted-foreground">Administrateur</span>
-        </div>
-        <form action={seDeconnecter}>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton type="submit" tooltip="Se déconnecter" className="h-11">
-                <LogOut aria-hidden />
-                <span>Se déconnecter</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </form>
-      </SidebarFooter>
     </Sidebar>
   );
 }
