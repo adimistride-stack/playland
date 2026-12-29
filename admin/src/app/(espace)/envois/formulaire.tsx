@@ -26,7 +26,7 @@ export function FormulaireEnvoi({ id, saisie, modeles, devises, points }: Props 
   };
   return (
     <Formulaire action={action}>
-      <div className="grid min-w-0 gap-4">
+      <div className="flex min-w-0 flex-col gap-4 *:last:grow">
         <Panneau titre="Destination">
           <div className="grid gap-4 @xl:grid-cols-3">
             <Liste nom="point" libelle="Point de vente" choix={points} valeur={saisie.point || undefined} />
@@ -91,7 +91,7 @@ export function FormulaireEnvoi({ id, saisie, modeles, devises, points }: Props 
           </Button>
         </Panneau>
       </div>
-      <div className="grid min-w-0 gap-4">
+      <div className="flex min-w-0 flex-col gap-4 *:first:grow">
         <Frais saisie={saisie} devises={devises} />
         <Envoyer etat={etat} fait="L'envoi est enregistré." enCours={enCours} libelle={id ? "Enregistrer" : "Créer l'envoi"} />
       </div>
@@ -103,7 +103,7 @@ export function FormulaireEnvoi({ id, saisie, modeles, devises, points }: Props 
 export function FormulaireCouts({ id, saisie, modeles, devises }: Props & { id: string }) {
   const [etat, action, enCours] = useActionState(corriger.bind(null, id), {});
   return (
-    <Formulaire action={action}>
+    <Formulaire action={action} empile>
       <Panneau titre="Prix d'achat">
         <ul className="grid gap-4">
           {saisie.lignes.map(({ modele, quantite, prix, devise }) => (
@@ -125,7 +125,16 @@ export function FormulaireCouts({ id, saisie, modeles, devises }: Props & { id: 
 }
 
 // Envoi par onSubmit : avec l'attribut action, React viderait les champs après chaque refus.
-function Formulaire({ action, children }: { action: (formulaire: FormData) => void; children: React.ReactNode }) {
+function Formulaire({
+  action,
+  empile,
+  children,
+}: {
+  action: (formulaire: FormData) => void;
+  /** Blocs l'un sous l'autre : côte à côte, un prix d'achat seul laisserait un vide sous lui. */
+  empile?: boolean;
+  children: React.ReactNode;
+}) {
   return (
     <div className="@container">
       <form
@@ -134,7 +143,7 @@ function Formulaire({ action, children }: { action: (formulaire: FormData) => vo
           const formulaire = new FormData(evenement.currentTarget);
           startTransition(() => action(formulaire));
         }}
-        className="grid items-start gap-4 @6xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+        className={empile ? "grid gap-4" : "grid gap-4 @6xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"}
       >
         {children}
       </form>

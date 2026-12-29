@@ -23,7 +23,7 @@ import {
 import { lirePointsDeVente } from "@/lib/points-de-vente";
 import { ecrireDate, ecrireMontant, lireDeviseReference } from "@/lib/prix";
 import { Impression } from "../../etiquettes/impression";
-import { Carte, Cartes, Colonnes, Panneau } from "../../panneau";
+import { Carte, Cartes, Colonne, Panneau, Rangee } from "../../panneau";
 import { FormulaireCouts, FormulaireEnvoi } from "../formulaire";
 import { Depart, Scans } from "./depart";
 import { Manquants, Rouvrir, Signalements } from "./ecarts";
@@ -75,6 +75,14 @@ export default async function FicheEnvoi({ params }: PageProps<"/envois/[id]">) 
     modeles: modeles.map((modele) => ({ code: modele.id, nom: nomDuModele(modele) })),
     devises: devises.map(({ code, libelle }) => ({ code, nom: `${libelle} (${code})` })),
   };
+  const scans = telephones.length > 0 && (
+    <Scans
+      envoi={id}
+      telephones={telephones}
+      unites={unites.filter(({ au_depart }) => au_depart)}
+      modifiable={enPreparation}
+    />
+  );
   return (
     <>
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
@@ -85,74 +93,74 @@ export default async function FicheEnvoi({ params }: PageProps<"/envois/[id]">) 
         {envoi.point.nom}, {envoi.point.ville}.{" "}
         {envoi.parti_le ? `Parti le ${ecrireDate(envoi.parti_le)}` : `Départ prévu le ${ecrireJour(envoi.date_envoi)}`}
       </p>
-      <Colonnes>
-        <div className="grid min-w-0 gap-4">
-          {!enPreparation && <Reception envoi={envoi} unites={unites} alertes={alertes} />}
-          {signalements.length > 0 && (
-            <Signalements
-              envoi={id}
-              signalements={signalements.map(({ cree_le, ...signale }) => ({ ...signale, date: ecrireDate(cree_le) }))}
-              modeles={modeles.map((modele) => ({
-                code: modele.id,
-                nom: nomDuModele(modele),
-                codes: modele.codes.map((code) => code.toUpperCase()),
-                present: envoi.lignes.some((ligne) => ligne.modele.id === modele.id),
-              }))}
-              devises={formulaire.devises}
-              reference={reference}
-            />
-          )}
-          {enPreparation && (
+      {signalements.length > 0 && (
+        <div className="mt-4">
+          <Signalements
+            envoi={id}
+            signalements={signalements.map(({ cree_le, ...signale }) => ({ ...signale, date: ecrireDate(cree_le) }))}
+            modeles={modeles.map((modele) => ({
+              code: modele.id,
+              nom: nomDuModele(modele),
+              codes: modele.codes.map((code) => code.toUpperCase()),
+              present: envoi.lignes.some((ligne) => ligne.modele.id === modele.id),
+            }))}
+            devises={formulaire.devises}
+            reference={reference}
+          />
+        </div>
+      )}
+      <Rangee>
+        {!enPreparation && (
+          <Colonne>
+            <Reception envoi={envoi} unites={unites} alertes={alertes} />
+            {scans}
+          </Colonne>
+        )}
+        <CoutDeRevient
+          envoi={envoi}
+          couts={couts}
+          ecrire={(montant) => ecrireMontant(montant, reference, devises)}
+          reference={reference}
+        />
+        <Panneau titre="Étiquettes">
+          <Impression cachees={{ envoi: id }}>
+            {envoi.lignes.some(({ modele }) => modele.suivi === "quantite") && (
+              <label className="col-span-full flex min-h-9 cursor-pointer items-center gap-3">
+                <input
+                  type="checkbox"
+                  name="accessoires"
+                  value="1"
+                  // Sans téléphone, il n'y a que les accessoires à imprimer.
+                  defaultChecked={telephones.length === 0}
+                  className="size-5 shrink-0 accent-foreground"
+                />
+                Ajouter une étiquette par accessoire
+              </label>
+            )}
+          </Impression>
+        </Panneau>
+        {enPreparation && (
+          <Depart
+            envoi={id}
+            reference={envoi.reference}
+            attendus={telephones.reduce((total, { quantite }) => total + quantite, 0)}
+            scannes={unites.length}
+          />
+        )}
+      </Rangee>
+      <div className="mt-4 grid gap-4">
+        {enPreparation ? (
+          <>
             <FormulaireEnvoi
               {...formulaire}
               points={points.map(({ id: code, nom, ville }) => ({ code, nom: `${nom}, ${ville}` }))}
             />
-          )}
-          {telephones.length > 0 && (
-            <Scans
-              envoi={id}
-              telephones={telephones}
-              unites={unites.filter(({ au_depart }) => au_depart)}
-              modifiable={enPreparation}
-            />
-          )}
-        </div>
-        <div className="grid min-w-0 gap-4">
-          <CoutDeRevient
-            envoi={envoi}
-            couts={couts}
-            ecrire={(montant) => ecrireMontant(montant, reference, devises)}
-            reference={reference}
-          />
-          <Panneau titre="Étiquettes">
-            <Impression cachees={{ envoi: id }}>
-              {envoi.lignes.some(({ modele }) => modele.suivi === "quantite") && (
-                <label className="col-span-full flex min-h-9 cursor-pointer items-center gap-3">
-                  <input
-                    type="checkbox"
-                    name="accessoires"
-                    value="1"
-                    // Sans téléphone, il n'y a que les accessoires à imprimer.
-                    defaultChecked={telephones.length === 0}
-                    className="size-5 shrink-0 accent-foreground"
-                  />
-                  Ajouter une étiquette par accessoire
-                </label>
-              )}
-            </Impression>
-          </Panneau>
-          {enPreparation ? (
-            <Depart
-              envoi={id}
-              reference={envoi.reference}
-              attendus={telephones.reduce((total, { quantite }) => total + quantite, 0)}
-              scannes={unites.length}
-            />
-          ) : (
-            <FormulaireCouts {...formulaire} />
-          )}
-        </div>
-      </Colonnes>
+            {scans}
+          </>
+        ) : (
+          <FormulaireCouts {...formulaire} />
+        )}
+      </div>
     </>
   );
 }

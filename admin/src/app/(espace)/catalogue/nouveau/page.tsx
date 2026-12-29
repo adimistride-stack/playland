@@ -23,11 +23,13 @@ export default async function NouveauModele({ searchParams }: PageProps<"/catalo
           .
         </p>
       ) : (
-        <Formulaire
-          categories={categories.map(({ id, libelle }) => ({ code: id, nom: libelle }))}
-          codes={typeof code === "string" ? code : undefined}
-          envoi={typeof envoi === "string" ? envoi : undefined}
-        />
+        <div className="mt-4">
+          <Formulaire
+            categories={categories.map(({ id, libelle }) => ({ code: id, nom: libelle }))}
+            codes={typeof code === "string" ? code : undefined}
+            envoi={typeof envoi === "string" ? envoi : undefined}
+          />
+        </div>
       )}
     </>
   );

@@ -86,6 +86,12 @@ flowchart LR
 3. Une vente refusée reste dans `operation`. La page « Ventes » la lit par `ventes_refusees` et la règle par `traiter_vente_refusee`.
 4. Une vente annulée garde sa ligne de `cout_vente` : les calculs à venir écartent `vente.annulee_le`.
 
+## Stock
+
+1. La base compte ce que chaque boutique a reçu (`prive.stock_point`) ; une ligne à zéro reste, pour alerter.
+2. Site : `consulter_stock` et `chercher_telephone`, relus toutes les 30 s sur la page « Stock ».
+3. Android : le stock reçu par `synchroniser`, plus les gestes en attente (`Stock.avec`), sert à la consultation et à l'alerte.
+
 ### À régler avec le vrai serveur (Inc-27)
 
 Les connexions du site partent de Next.js : le service `auth` voit une seule adresse IP pour tous les

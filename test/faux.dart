@@ -98,6 +98,8 @@ Map<String, dynamic> stockServeur({
       'prix': 6500,
       'codes': ['CHARGEUR'],
       'quantite': accessoires,
+      'categorie': 'Accessoires / Chargeurs',
+      'seuil': 3,
       'telephones': <Object>[],
     },
   ],

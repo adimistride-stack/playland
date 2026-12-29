@@ -3,7 +3,7 @@ import Link from "next/link";
 import { exigerAdministrateur } from "@/lib/compte";
 import { lirePointsDeVente } from "@/lib/points-de-vente";
 import { listerVendeurs } from "@/lib/vendeurs";
-import { AvecFormulaire, Carte, Cartes, Panneau } from "../panneau";
+import { Carte, Cartes, Panneau } from "../panneau";
 import { Formulaire } from "./formulaire";
 import { Gestion } from "./gestion";
 
@@ -15,9 +15,22 @@ export default async function Vendeurs() {
   return (
     <>
       <h1 className="text-2xl font-bold">Vendeurs</h1>
-      <AvecFormulaire>
+      <Panneau titre="Nouveau vendeur" className="mt-4">
+        {points.length === 0 ? (
+          <p>
+            Un vendeur travaille dans un point de vente.{" "}
+            <Link href="/points-de-vente" className="font-semibold underline underline-offset-4">
+              Créez d&apos;abord un point de vente
+            </Link>
+            .
+          </p>
+        ) : (
+          <Formulaire points={points.map(({ id, nom, ville }) => ({ code: id, nom: `${nom}, ${ville}` }))} />
+        )}
+      </Panneau>
+      <div className="mt-4">
         {vendeurs.length === 0 ? (
-          <p className="text-muted-foreground">Aucun vendeur. Créez le premier avec le formulaire.</p>
+          <p className="text-muted-foreground">Aucun vendeur. Créez le premier avec le formulaire ci-dessus.</p>
         ) : (
           <Cartes>
             {vendeurs.map((vendeur) => (
@@ -46,20 +59,7 @@ export default async function Vendeurs() {
             ))}
           </Cartes>
         )}
-        <Panneau titre="Nouveau vendeur">
-          {points.length === 0 ? (
-            <p>
-              Un vendeur travaille dans un point de vente.{" "}
-              <Link href="/points-de-vente" className="font-semibold underline underline-offset-4">
-                Créez d&apos;abord un point de vente
-              </Link>
-              .
-            </p>
-          ) : (
-            <Formulaire points={points.map(({ id, nom, ville }) => ({ code: id, nom: `${nom}, ${ville}` }))} />
-          )}
-        </Panneau>
-      </AvecFormulaire>
+      </div>
     </>
   );
 }

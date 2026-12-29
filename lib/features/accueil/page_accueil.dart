@@ -8,6 +8,7 @@ import '../reception/envoi.dart';
 import '../reception/page_envoi.dart';
 import '../synchronisation/bandeau.dart';
 import '../synchronisation/synchronisation.dart';
+import '../vente/page_mon_stock.dart';
 import '../vente/page_vente.dart';
 import '../vente/page_ventes.dart';
 
@@ -34,6 +35,9 @@ class _PageAccueilState extends ConsumerState<PageAccueil> {
     _retour.dispose();
     super.dispose();
   }
+
+  void _ouvrir(Widget page) =>
+      Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => page));
 
   Future<void> _actualiser() =>
       ref.read(synchronisationProvider.notifier).synchroniser();
@@ -109,19 +113,44 @@ class _PageAccueilState extends ConsumerState<PageAccueil> {
                       style: textes.headlineSmall,
                     ),
                     if (widget.compte.pointDeVente case final nom?) Text(nom),
-                    if (etat?.stock != null)
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          onPressed: () => Navigator.of(context).push<void>(
-                            MaterialPageRoute(
-                              builder: (_) => const PageVentes(),
-                            ),
+                    if (etat?.stock case final stock?) ...[
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          TextButton.icon(
+                            onPressed: () => _ouvrir(const PageMonStock()),
+                            icon: const Icon(Icons.inventory_2_outlined),
+                            label: const Text('Mon stock'),
                           ),
-                          icon: const Icon(Icons.receipt_long),
-                          label: const Text('Mes ventes'),
-                        ),
+                          TextButton.icon(
+                            onPressed: () => _ouvrir(const PageVentes()),
+                            icon: const Icon(Icons.receipt_long),
+                            label: const Text('Mes ventes'),
+                          ),
+                        ],
                       ),
+                      if (stock.faibles.length case final nombre
+                          when nombre > 0)
+                        Card.filled(
+                          color: Theme.of(context).colorScheme.errorContainer,
+                          child: ListTile(
+                            textColor: Theme.of(context)
+                                .colorScheme
+                                .onErrorContainer,
+                            iconColor: Theme.of(context)
+                                .colorScheme
+                                .onErrorContainer,
+                            leading: const Icon(Icons.warning_amber),
+                            title: Text(
+                              nombre == 1
+                                  ? 'Stock faible : 1 modèle'
+                                  : 'Stock faible : $nombre modèles',
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => _ouvrir(const PageMonStock()),
+                          ),
+                        ),
+                    ],
                     const SizedBox(height: 16),
                     Text('Envois à recevoir', style: textes.titleMedium),
                     const SizedBox(height: 8),

@@ -8,7 +8,7 @@ Une ligne par table, ajoutée par l'incrément qui la crée. Le détail est dans
 | `profil` | rôle, nom, état, point de vente et mot de passe provisoire d'un compte de `auth.users` | son propre profil ; tous pour l'administrateur | fonctions de la base |
 | `point_de_vente` | nom unique, ville, pays, devise locale | administrateur ; le sien pour un vendeur | administrateur, création seulement |
 | `categorie` | nom et catégorie principale, deux niveaux au plus (F07) | administrateur | administrateur, création seulement |
-| `modele` | marque, nom, catégorie, type de suivi, description, photo (F08, F09) | administrateur | `enregistrer_modele` |
+| `modele` | marque, nom, catégorie, type de suivi, description, photo (F08, F09), seuil d'alerte (F31) | administrateur | `enregistrer_modele`, `choisir_seuil` |
 | `code_barres` | codes de boîte d'un modèle, chacun unique | administrateur | `enregistrer_modele` |
 | `prix_vente` | prix d'un modèle, devise, date de début, auteur (F11, F13) ; le dernier est en vigueur | administrateur | `fixer_prix`, ajout seulement |
 | `taux_change` | ce que vaut 1 euro dans une devise, date de début, auteur (F14) | administrateur | `fixer_taux`, ajout seulement |
@@ -21,6 +21,7 @@ Une ligne par table, ajoutée par l'incrément qui la crée. Le détail est dans
 | `planche` | étiquettes préparées ensemble, pour un envoi ou à l'avance (F54) | administrateur | `preparer_etiquettes`, `preparer_etiquettes_libres` |
 | `etiquette` | code unique d'un téléphone ; sans modèle si préparée à l'avance | administrateur | comme `planche` |
 | `unite` | un téléphone réel, créé à son premier scan, son statut et sa date de réception | administrateur | `scanner_depart`, `retirer_du_depart`, `synchroniser`, `declarer_manquant` |
+| `statut_telephone` | chaque statut pris par un téléphone et sa date (F29) | administrateur | déclencheur de la base, ajout seulement |
 | `imei` | un IMEI et son téléphone, deux au plus par téléphone (F56) | administrateur | `synchroniser` |
 | `stock_accessoire` | quantité d'un accessoire dans un point de vente | administrateur | `synchroniser` |
 | `signalement` | code inconnu, commentaire et réponse de l'administrateur (F18) ; la photo porte son identifiant | administrateur | `synchroniser`, `traiter_signalement` |
@@ -35,7 +36,8 @@ Fonctions réservées à l'administrateur : `lister_vendeurs`, `creer_vendeur`, 
 `choisir_devise_reference`, `prix_convertis`, `enregistrer_envoi`, `faire_partir`, `corriger_couts`,
 `couts_envoi`, `preparer_etiquettes`, `preparer_etiquettes_libres`, `code_accessoire`,
 `scanner_depart`, `retirer_du_depart`, `rouvrir_reception`, `declarer_manquant`,
-`traiter_signalement`. Chaque écriture ajoute une ligne à `historique`,
+`traiter_signalement`, `choisir_seuil`, `consulter_stock` (le stock par modèle et par boutique) et
+`chercher_telephone` (par code ou IMEI, avec ses statuts). Chaque écriture ajoute une ligne à `historique`,
 création d'un point de vente ou d'une catégorie comprise.
 
 Fonction réservée au vendeur : `synchroniser`. Elle applique ses opérations dans l'ordre et rend les

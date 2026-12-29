@@ -14,6 +14,7 @@ export type Modele = {
   suivi: Suivi;
   description: string;
   photo: string | null;
+  seuil_alerte: number | null;
   codes: string[];
 };
 export type Saisie = {
@@ -27,7 +28,7 @@ export type Saisie = {
 
 const PHOTOS = "modeles";
 const PHOTO_MAX = 1_000_000;
-const MODELE = "id, marque, nom, categorie, suivi, description, photo, codes:code_barres(code)";
+const MODELE = "id, marque, nom, categorie, suivi, description, photo, seuil_alerte, codes:code_barres(code)";
 const delai = () => AbortSignal.timeout(10_000);
 
 type Ligne = Omit<Modele, "codes"> & { codes: { code: string }[] };

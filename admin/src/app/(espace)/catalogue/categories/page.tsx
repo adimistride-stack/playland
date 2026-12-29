@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { lireCategories } from "@/lib/catalogue";
 import { exigerAdministrateur } from "@/lib/compte";
-import { AvecFormulaire, Carte, Cartes, Panneau } from "../../panneau";
+import { Carte, Cartes, Panneau } from "../../panneau";
 import { Formulaire } from "./formulaire";
 
 export const metadata: Metadata = { title: "Catégories" };
@@ -17,9 +17,12 @@ export default async function Categories() {
         Retour au catalogue
       </Link>
       <h1 className="mt-2 text-2xl font-bold">Catégories</h1>
-      <AvecFormulaire>
+      <Panneau titre="Nouvelle catégorie" className="mt-4 max-w-4xl">
+        <Formulaire principales={principales.map(({ id, nom }) => ({ code: id, nom }))} />
+      </Panneau>
+      <div className="mt-4">
         {categories.length === 0 ? (
-          <p className="text-muted-foreground">Aucune catégorie. Créez la première avec le formulaire.</p>
+          <p className="text-muted-foreground">Aucune catégorie. Créez la première avec le formulaire ci-dessus.</p>
         ) : (
           <Cartes>
             {principales.map(({ id, nom }) => {
@@ -37,10 +40,7 @@ export default async function Categories() {
             })}
           </Cartes>
         )}
-        <Panneau titre="Nouvelle catégorie">
-          <Formulaire principales={principales.map(({ id, nom }) => ({ code: id, nom }))} />
-        </Panneau>
-      </AvecFormulaire>
+      </div>
     </>
   );
 }

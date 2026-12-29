@@ -3,7 +3,7 @@ import { exigerAdministrateur } from "@/lib/compte";
 import { lireDevises } from "@/lib/devises";
 import { nomDuPays, PAYS } from "@/lib/pays";
 import { lirePointsDeVente } from "@/lib/points-de-vente";
-import { AvecFormulaire, Carte, Cartes, Panneau } from "../panneau";
+import { Carte, Cartes, Panneau } from "../panneau";
 import { Formulaire } from "./formulaire";
 
 export const metadata: Metadata = { title: "Points de vente" };
@@ -14,9 +14,15 @@ export default async function PointsDeVente() {
   return (
     <>
       <h1 className="text-2xl font-bold">Points de vente</h1>
-      <AvecFormulaire>
+      <Panneau titre="Nouveau point de vente" className="mt-4">
+        <Formulaire
+          pays={PAYS}
+          devises={devises.map(({ code, libelle }) => ({ code, nom: `${libelle} (${code})` }))}
+        />
+      </Panneau>
+      <div className="mt-4">
         {points.length === 0 ? (
-          <p className="text-muted-foreground">Aucun point de vente. Créez le premier avec le formulaire.</p>
+          <p className="text-muted-foreground">Aucun point de vente. Créez le premier avec le formulaire ci-dessus.</p>
         ) : (
           <Cartes>
             {points.map(({ id, nom, ville, pays, devise }) => (
@@ -34,13 +40,7 @@ export default async function PointsDeVente() {
             ))}
           </Cartes>
         )}
-        <Panneau titre="Nouveau point de vente">
-          <Formulaire
-            pays={PAYS}
-            devises={devises.map(({ code, libelle }) => ({ code, nom: `${libelle} (${code})` }))}
-          />
-        </Panneau>
-      </AvecFormulaire>
+      </div>
     </>
   );
 }

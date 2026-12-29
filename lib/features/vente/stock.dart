@@ -13,6 +13,8 @@ class Produit {
     required this.codes,
     required this.quantite,
     required this.telephones,
+    this.categorie = '',
+    this.seuil,
   });
 
   factory Produit.depuisLigne(Map<String, dynamic> ligne) => Produit(
@@ -23,6 +25,8 @@ class Produit {
     prix: ligne['prix'] as num?,
     codes: (ligne['codes'] as List).cast(),
     quantite: ligne['quantite'] as int,
+    categorie: ligne['categorie'] as String? ?? '',
+    seuil: ligne['seuil'] as int?,
     telephones: {
       for (final t in ligne['telephones'] as List)
         (t as Map)['code'] as String: (t['imeis'] as List).cast(),
@@ -42,7 +46,15 @@ class Produit {
   /// Les IMEI de chaque téléphone en stock, par code d'étiquette.
   final Map<String, List<String>> telephones;
 
+  /// « Téléphones / Smartphones ».
+  final String categorie;
+
+  /// Réglé par l'administrateur (F31) ; null sans alerte.
+  final int? seuil;
+
   int get disponible => parUnite ? telephones.length : quantite;
+
+  bool get faible => seuil != null && disponible < seuil!;
 
   Produit _avec({int? quantite, Map<String, List<String>>? telephones}) =>
       Produit(
@@ -52,6 +64,8 @@ class Produit {
         photo: photo,
         prix: prix,
         codes: codes,
+        categorie: categorie,
+        seuil: seuil,
         quantite: quantite ?? this.quantite,
         telephones: telephones ?? this.telephones,
       );
@@ -90,6 +104,60 @@ class Stock {
 
   Produit? porteur(String code) =>
       produits.where((p) => p.telephones.containsKey(code)).firstOrNull;
+
+  Iterable<Produit> get faibles => produits.where((p) => p.faible);
+
+  /// Les catégories présentes, chaque principale comprise.
+  List<String> get categories => {
+    for (final Produit(:categorie) in produits)
+      if (categorie.isNotEmpty) ...[categorie.split(' / ').first, categorie],
+  }.toList()..sort();
+
+  /// F30 : le stock d'une catégorie, filtré par le nom d'un modèle, un code ou un IMEI. Seuls les
+  /// téléphones qui répondent à la recherche restent listés.
+  List<({Produit produit, Map<String, List<String>> telephones})> consulter(
+    String recherche, [
+    String? categorie,
+  ]) {
+    final cherche = recherche.trim().toUpperCase();
+    return [
+      for (final produit in produits)
+        if (categorie == null ||
+            produit.categorie == categorie ||
+            produit.categorie.startsWith('$categorie / '))
+          if (produit.nom.toUpperCase().contains(cherche) ||
+              produit.codes.any((boite) => memeBoite(boite, cherche)))
+            (produit: produit, telephones: produit.telephones)
+          else if ({
+                for (final MapEntry(key: code, value: imeis)
+                    in produit.telephones.entries)
+                  if ([code, ...imeis].any((texte) => texte.contains(cherche)))
+                    code: imeis,
+              }
+              case final trouves when trouves.isNotEmpty)
+            (produit: produit, telephones: trouves),
+    ];
+  }
+
+  /// Ce qu'il est advenu d'un téléphone cherché qui n'est pas en rayon (F29).
+  List<String> ailleurs(String recherche, List<Envoi> envois) {
+    final cherche = recherche.trim().toUpperCase();
+    if (cherche.length < 4) return const [];
+    return [
+      for (final code in vendus)
+        if (code.contains(cherche)) '$code : vendu',
+      for (final envoi in envois)
+        for (final telephone in envoi.telephones.values)
+          if (!telephone.recu &&
+              porteur(telephone.code) == null &&
+              !vendus.contains(telephone.code) &&
+              [
+                telephone.code,
+                ...telephone.imeis,
+              ].any((texte) => texte.contains(cherche)))
+            '${telephone.code} : en transit, envoi ${envoi.reference}',
+    ];
+  }
 
   /// Le stock tel que le serveur le rendra une fois ces opérations appliquées. `ventes` : celles
   /// qu'il a déjà, pour remettre en rayon ce qu'une annulation en attente rend.

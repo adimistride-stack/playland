@@ -6,6 +6,7 @@ import { creerCategorie, enregistrerModele, lireSaisie, type Saisie } from "@/li
 import { exigerAdministrateur } from "@/lib/compte";
 import { lireDevises } from "@/lib/devises";
 import { fixerPrix } from "@/lib/prix";
+import { choisirSeuil } from "@/lib/stock";
 
 export type EtatModele = { erreur?: string; saisie?: Saisie };
 export type EtatPrix = { erreur?: string; fait?: boolean; montant?: string; devise?: string };
@@ -31,6 +32,17 @@ export async function changerPrix(modele: string, _: EtatPrix, formulaire: FormD
   if (erreur) return { erreur, montant, devise };
   revalidatePath("/catalogue", "layout");
   return { fait: true, devise };
+}
+
+export type EtatSeuil = { erreur?: string; fait?: boolean; valeur?: string };
+
+export async function changerSeuil(modele: string, _: EtatSeuil, formulaire: FormData): Promise<EtatSeuil> {
+  const { client } = await exigerAdministrateur();
+  const saisie = String(formulaire.get("seuil") ?? "");
+  const erreur = await choisirSeuil(client, modele, saisie);
+  if (erreur) return { erreur, valeur: saisie };
+  revalidatePath("/", "layout");
+  return { fait: true };
 }
 
 export async function ajouterCategorie(_: EtatCategorie, formulaire: FormData): Promise<EtatCategorie> {

@@ -22,12 +22,21 @@ export function Carte({ children }: { children: React.ReactNode }) {
   return <li className="grid min-w-0 content-between gap-3 rounded-lg border bg-card p-3">{children}</li>;
 }
 
-/** La liste, et à sa droite sur grand écran le formulaire qui l'alimente. */
-export function AvecFormulaire({ children }: { children: React.ReactNode }) {
-  return <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">{children}</div>;
+/*
+ * Aucun trou entre les blocs (ADR-030) : côte à côte, ils finissent à la même hauteur, et le
+ * dernier de chaque colonne prend la place qui reste.
+ */
+
+/** Deux colonnes sur grand écran, une seule sinon. */
+export function Colonnes({ children }: { children: React.ReactNode }) {
+  return <div className="mt-4 grid gap-4 xl:grid-cols-2">{children}</div>;
 }
 
-/** Deux colonnes de panneaux sur grand écran, une seule sinon. */
-export function Colonnes({ children }: { children: React.ReactNode }) {
-  return <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">{children}</div>;
+export function Colonne({ children }: { children: React.ReactNode }) {
+  return <div className="flex min-w-0 flex-col gap-4 *:last:grow">{children}</div>;
+}
+
+/** Autant de blocs par ligne que l'écran en contient ; chaque ligne remplit toute la largeur. */
+export function Rangee({ children }: { children: React.ReactNode }) {
+  return <div className="mt-4 flex flex-wrap gap-4 *:min-w-0 *:grow *:basis-88">{children}</div>;
 }

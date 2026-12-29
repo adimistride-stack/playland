@@ -29,6 +29,9 @@ export default async function Ventes() {
   return (
     <>
       <h1 className="text-2xl font-bold">Ventes</h1>
+      <div className="mt-4 max-w-sm">
+        <FormulaireDelai minutes={minutes} />
+      </div>
       {refusees.length > 0 && (
         <Panneau titre="Ventes refusées, argent à vérifier" className="mt-4">
           <p className="mb-3">
@@ -151,9 +154,6 @@ export default async function Ventes() {
           <p className="mt-3 text-sm text-muted-foreground">Les {VENTES_MAX} dernières ventes.</p>
         )}
       </div>
-      <Panneau titre="Annulation par le vendeur" className="mt-4 max-w-md">
-        <FormulaireDelai minutes={minutes} />
-      </Panneau>
     </>
   );
 }

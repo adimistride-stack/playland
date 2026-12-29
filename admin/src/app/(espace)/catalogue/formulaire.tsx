@@ -35,11 +35,11 @@ export function Formulaire({
         if (photo) formulaire.set("photo", photo);
         action(formulaire);
       }}
-      className="mt-4"
+      className="flex flex-col *:last:grow"
     >
       {envoi && <input type="hidden" name="envoi" value={envoi} />}
       <Panneau>
-        <div className="grid gap-5 @xl:grid-cols-2 @4xl:grid-cols-3 @6xl:grid-cols-4">
+        <div className="grid gap-5 @md:grid-cols-2 @4xl:grid-cols-3 @6xl:grid-cols-4">
           <Texte nom="marque" libelle="Marque" valeur={valeurs?.marque} />
           <Texte
             nom="nom"
@@ -48,13 +48,13 @@ export function Formulaire({
             maxLength={120}
             placeholder="iPhone 15 128 Go Noir"
           />
-          <div className="@xl:col-span-2 @4xl:col-span-1">
+          <div className="@md:col-span-2 @4xl:col-span-1">
             <Liste nom="categorie" libelle="Catégorie" choix={categories} valeur={valeurs?.categorie} />
           </div>
           <div className="col-span-full @6xl:col-span-1">
             <ChampPhoto actuelle={modele?.photo ?? null} onPhoto={setPhoto} />
           </div>
-          <fieldset className="col-span-full grid gap-3 @xl:grid-cols-2 @6xl:col-span-2">
+          <fieldset className="col-span-full grid gap-3 @md:grid-cols-2 @6xl:col-span-2">
             <legend className="mb-2 text-sm font-medium">Type de suivi</legend>
             {SUIVIS.map(({ code, nom, explication }) => (
               <label

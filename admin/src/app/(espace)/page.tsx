@@ -5,15 +5,17 @@ import { exigerAdministrateur } from "@/lib/compte";
 import { lireDevises } from "@/lib/devises";
 import { lireATraiter } from "@/lib/envois";
 import { lirePointsDeVente } from "@/lib/points-de-vente";
+import { consulterStock, stockFaible } from "@/lib/stock";
 import { listerVendeurs } from "@/lib/vendeurs";
 import { lirePrixAConfirmer, lireVentesRefusees } from "@/lib/ventes";
 import { Cartes, CASE, Panneau } from "./panneau";
+import { StockFaible } from "./stock/faible";
 
 export const metadata: Metadata = { title: "Tableau de bord" };
 
 export default async function TableauDeBord() {
   const { client, compte } = await exigerAdministrateur();
-  const [aTraiter, devises, modeles, points, vendeurs, refusees, aConfirmer] = await Promise.all([
+  const [aTraiter, devises, modeles, points, vendeurs, refusees, aConfirmer, stock] = await Promise.all([
     lireATraiter(client),
     lireDevises(client),
     lireModeles(client),
@@ -21,6 +23,7 @@ export default async function TableauDeBord() {
     listerVendeurs(client),
     lireVentesRefusees(client),
     lirePrixAConfirmer(client),
+    consulterStock(client),
   ]);
   const ventesATraiter = [
     { libelle: "Ventes refusées, argent à vérifier", nombre: refusees.length },
@@ -61,6 +64,7 @@ export default async function TableauDeBord() {
           </Cartes>
         </Panneau>
       )}
+      <StockFaible alertes={stockFaible(stock)} />
       {aTraiter.length > 0 && (
         <Panneau titre="Réceptions à traiter" className="mt-4">
           <Cartes>

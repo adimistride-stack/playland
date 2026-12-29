@@ -82,7 +82,7 @@ select is(pg_temp.envoyer(2, 'telephone_recu', '{"code": "PL00000001"}'), null, 
 select is(pg_temp.envoyer(3, 'accessoires_recus', '{"modele": "00000000-0000-0000-0000-0000000000d2", "quantite": 20}'), null,
   'avec vingt chargeurs');
 select is(synchroniser('[]', now()) #> '{stock,modeles,1}', '{"modele": "00000000-0000-0000-0000-0000000000d1",
-  "nom": "pgTAP Téléphone", "par_unite": true, "photo": null, "prix": 393600, "codes": ["PGTAP-BOITE"], "quantite": 0,
+  "nom": "pgTAP Téléphone", "par_unite": true, "photo": null, "prix": 393600, "seuil": null, "categorie": "Essai pgTAP", "codes": ["PGTAP-BOITE"], "quantite": 0,
   "telephones": [{"code": "PL00000001", "imeis": []}]}', 'le vendeur voit son stock au prix de sa boutique');
 select ok(synchroniser('[]', now())::text !~ '431|495|cout|achat|benefice', 'sans aucun coût');
 select is((select count(*)::int from vente) + (select count(*)::int from ligne_vente) + (select count(*)::int from cout_vente), 0,

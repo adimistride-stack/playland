@@ -47,7 +47,7 @@ export function FormulaireTaux({ devise, taux }: { devise: string; taux?: string
 export function FormulaireReference({ devises, reference }: { devises: Choix[]; reference: string }) {
   const [etat, action, enCours] = useActionState(changerReference, {});
   return (
-    <form action={action} className="grid items-end gap-4 @xl:grid-cols-[minmax(0,1fr)_auto]">
+    <form action={action} className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3">
       <Liste
         nom="reference"
         libelle="Les bénéfices se calculent en"

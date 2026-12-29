@@ -2,6 +2,28 @@
 
 Le plus récent en haut. Une ligne par champ, deux au plus.
 
+## ADR-030 - Aucun vide entre les blocs d'une page
+
+- **Date** : 2026-12-29
+- **Statut** : Accepté, demandé par l'utilisateur ; remplace ADR-025 sur la colonne de droite
+- **Décision** : le formulaire de création passe au-dessus de sa liste, sur toute la largeur ; des
+  blocs côte à côte finissent à la même hauteur et le dernier de chaque colonne prend la place qui
+  reste ; un bloc renvoyé à la ligne occupe toute la largeur (`Colonnes`, `Colonne`, `Rangee`) ;
+  le titre d'une page reste seul sur la première ligne, ses réglages dessous.
+- **Alternatives écartées** : colonne de formulaire à droite et grilles alignées en haut (trous sous
+  les blocs courts) ; mise en colonnes automatique du CSS (bas toujours inégaux).
+- **Impact** : interface du site.
+
+## ADR-029 - Stock et alerte de stock faible
+
+- **Date** : 2026-12-29
+- **Statut** : Décidé pendant l'Inc-16
+- **Contexte** : F29, F30 et F31.
+- **Décision** : un seuil par modèle, appliqué à chaque boutique qui a déjà reçu ce modèle ; l'alerte part quand la quantité est strictement en dessous. L'administrateur la voit sur le tableau de bord et la page « Stock » ; le vendeur voit la sienne dans l'application, calculée sur le téléphone, donc juste sans Internet. Chaque changement de statut d'un téléphone est daté dans `statut_telephone`.
+- **Limite** : pas de notification poussée avant l'Inc-25. La marchandise en transit n'est pas déduite de l'alerte.
+- **Alternatives écartées** : un seuil par modèle et par boutique (non demandé) ; un seuil sur le total des boutiques (une boutique vide passerait inaperçue).
+- **Impact** : métier.
+
 ## ADR-028 - Double vente et douchette
 
 - **Date** : 2026-12-29
