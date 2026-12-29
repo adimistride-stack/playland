@@ -46,7 +46,7 @@ export function Gestion({ id, nom, actif }: { id: string; nom: string; actif: bo
             />
           </>
         ) : (
-          <Button variant="outline" disabled={enCours} onClick={changerEtat} className="h-12 flex-auto px-3">
+          <Button variant="outline" disabled={enCours} onClick={changerEtat} className="h-10 md:h-9 flex-auto px-3 md:flex-none">
             Réactiver
           </Button>
         )}

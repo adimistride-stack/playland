@@ -8,6 +8,7 @@ import '../reception/envoi.dart';
 import '../reception/page_envoi.dart';
 import '../synchronisation/bandeau.dart';
 import '../synchronisation/synchronisation.dart';
+import '../vente/page_vente.dart';
 
 class PageAccueil extends ConsumerStatefulWidget {
   const PageAccueil({required this.compte, super.key});
@@ -79,6 +80,18 @@ class _PageAccueilState extends ConsumerState<PageAccueil> {
           ),
         ],
       ),
+      bottomNavigationBar: etat?.stock == null
+          ? null
+          : SafeArea(
+              minimum: const EdgeInsets.all(16),
+              child: FilledButton.icon(
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(builder: (_) => const PageVente()),
+                ),
+                icon: const Icon(Icons.point_of_sale),
+                label: const Text('Vendre'),
+              ),
+            ),
       body: SafeArea(
         child: Column(
           children: [

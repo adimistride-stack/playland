@@ -64,7 +64,7 @@ select throws_ok($$ select synchroniser('[]', now()) $$, '42501', 'Réservé aux
 select pg_temp.agir('b');
 select is(synchroniser('[]', now()) -> 'receptions' -> 0 ->> 'reference', 'pgTAP 1', 'le vendeur reçoit son envoi');
 select is(jsonb_array_length(synchroniser('[]', now()) -> 'receptions'), 1, 'et pas celui d''une autre boutique');
-select ok(synchroniser('[]', now())::text !~ '431|prix|cout', 'sans aucun coût');
+select ok(synchroniser('[]', now())::text !~ '431|cout|achat|benefice', 'sans aucun coût');
 select is(synchroniser('[]', now()) #> '{receptions,0,lignes,1,codes}', '["PGTAP-BOITE"]', 'avec les codes des boîtes');
 select is(jsonb_array_length(synchroniser('[]', now()) #> '{receptions,0,telephones}'), 2, 'et les téléphones attendus');
 select is((select count(*)::int from unite) + (select count(*)::int from operation) + (select count(*)::int from imei)

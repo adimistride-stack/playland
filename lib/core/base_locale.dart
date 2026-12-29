@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sqflite/sqflite.dart';
@@ -18,7 +19,7 @@ class BaseLocale {
     await moteur.openDatabase(
       chemin,
       options: OpenDatabaseOptions(
-        version: 1,
+        version: 2,
         onCreate: (base, _) async {
           await base.execute('''
                 create table operation (
@@ -37,17 +38,51 @@ class BaseLocale {
                   contenu text not null,
                   primary key (compte, nom)
                 )''');
+          await _creerFichier(base);
         },
+        onUpgrade: (base, _, _) => _creerFichier(base),
       ),
     ),
   );
 
-  Future<void> ajouter(String compte, Operation operation) =>
-      _base.insert('operation', {
-        'compte': compte,
-        ...operation.enLigne(),
-        'contenu': jsonEncode(operation.contenu),
-      });
+  static Future<void> _creerFichier(Database base) => base.execute(
+    'create table fichier (nom text primary key, contenu blob not null)',
+  );
+
+  /// La photo porte l'identifiant de son opération, et disparaît avec elle.
+  Future<void> ajouter(
+    String compte,
+    Operation operation, {
+    Uint8List? photo,
+  }) => _base.transaction((lot) async {
+    await lot.insert('operation', {
+      'compte': compte,
+      ...operation.enLigne(),
+      'contenu': jsonEncode(operation.contenu),
+    });
+    if (photo != null) await _garderFichier(lot, operation.id, photo);
+  });
+
+  Future<Uint8List?> lireFichier(String nom) async {
+    final lignes = await _base.query(
+      'fichier',
+      where: 'nom = ?',
+      whereArgs: [nom],
+    );
+    return lignes.firstOrNull?['contenu'] as Uint8List?;
+  }
+
+  Future<void> garderFichier(String nom, Uint8List contenu) =>
+      _garderFichier(_base, nom, contenu);
+
+  static Future<void> _garderFichier(
+    DatabaseExecutor base,
+    String nom,
+    Uint8List contenu,
+  ) => base.insert('fichier', {
+    'nom': nom,
+    'contenu': contenu,
+  }, conflictAlgorithm: ConflictAlgorithm.replace);
 
   /// Dans l'ordre où elles ont été faites, refusées comprises.
   Future<List<Operation>> lireOperations(String compte) async {
@@ -92,9 +127,10 @@ class BaseLocale {
   Future<void> recevoir(
     String compte,
     Map<String, String?> refusParOperation,
-    Object? receptions,
+    Map<String, Object?> instantanes,
   ) => _base.transaction((lot) async {
     for (final MapEntry(key: id, value: refus) in refusParOperation.entries) {
+      await lot.delete('fichier', where: 'nom = ?', whereArgs: [id]);
       if (refus == null) {
         await lot.delete('operation', where: 'id = ?', whereArgs: [id]);
       } else {
@@ -106,7 +142,9 @@ class BaseLocale {
         );
       }
     }
-    await _garder(lot, compte, 'receptions', receptions);
+    for (final MapEntry(key: nom, value: contenu) in instantanes.entries) {
+      await _garder(lot, compte, nom, contenu);
+    }
   });
 
   Future<void> fermer() => _base.close();

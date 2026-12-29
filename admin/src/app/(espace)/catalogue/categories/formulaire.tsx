@@ -17,7 +17,7 @@ export function Formulaire({ principales }: { principales: Choix[] }) {
         valeur={etat.parent}
         vide="Aucune : catégorie principale"
       />
-      <Button type="submit" disabled={enCours} className="h-12 px-6 text-base @xl:col-span-full @4xl:col-span-1">
+      <Button type="submit" disabled={enCours} className="h-10 md:h-9 px-4 md:justify-self-start @xl:col-span-full @4xl:col-span-1">
         {enCours ? "Création en cours" : "Créer la catégorie"}
       </Button>
       {etat.erreur && (

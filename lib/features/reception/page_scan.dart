@@ -1,15 +1,14 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/operation.dart';
-import '../synchronisation/bandeau.dart';
 import '../synchronisation/synchronisation.dart';
+import 'ecran_scan.dart';
 import 'envoi.dart';
 import 'lecture.dart';
 import 'page_envoi.dart';
+import 'page_signalement.dart';
 import 'quantite.dart';
-import 'viseur.dart';
 
 /// Un scan après l'autre, sans quitter la caméra (F16).
 class PageScan extends ConsumerStatefulWidget {
@@ -22,31 +21,25 @@ class PageScan extends ConsumerStatefulWidget {
 }
 
 class _PageScanState extends ConsumerState<PageScan> {
-  final _saisie = TextEditingController();
-  bool _occupe = false;
   String _message = 'Scannez l\'étiquette d\'un téléphone ou une boîte.';
   bool _alerte = false;
 
   /// Le modèle donné aux étiquettes préparées à l'avance.
   String? _modele;
 
-  @override
-  void dispose() {
-    _saisie.dispose();
-    super.dispose();
-  }
+  /// Le dernier code lu, s'il ne correspond à rien.
+  String? _inconnu;
 
-  void _dire(String message, {bool alerte = false}) {
+  void _dire(String message, {bool alerte = false, String? inconnu}) {
     if (!mounted) return;
     setState(() {
       _message = message;
       _alerte = alerte;
+      _inconnu = inconnu;
     });
   }
 
   Future<void> _lire(String code) async {
-    if (_occupe || code.trim().isEmpty) return;
-    _occupe = true;
     try {
       await _traiter(code);
     } on Exception {
@@ -54,8 +47,6 @@ class _PageScanState extends ConsumerState<PageScan> {
         'Ce geste n\'a pas pu être enregistré sur le téléphone. Vérifiez la place libre, puis recommencez.',
         alerte: true,
       );
-    } finally {
-      _occupe = false;
     }
   }
 
@@ -89,7 +80,14 @@ class _PageScanState extends ConsumerState<PageScan> {
           alerte: true,
         );
       case CodeInconnu(:final code):
-        _dire('$code ne correspond à rien dans cet envoi.', alerte: true);
+        final signale = envoi.signalementDe(code);
+        _dire(
+          signale == null
+              ? '$code ne correspond à rien dans cet envoi.'
+              : '$code est déjà signalé. ${signale.reponse}',
+          alerte: true,
+          inconnu: signale == null && code.length <= 200 ? code : null,
+        );
     }
   }
 
@@ -135,75 +133,45 @@ class _PageScanState extends ConsumerState<PageScan> {
     if (choix != null && mounted) setState(() => _modele = choix);
   }
 
-  void _taper() {
-    final code = _saisie.text;
-    _saisie.clear();
-    _lire(code);
+  Future<void> _signaler() async {
+    final code = _inconnu!;
+    final signale = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => PageSignalement(envoi: widget.envoi, code: code),
+      ),
+    );
+    if (signale == true) {
+      _dire('$code est signalé. Mettez ce produit de côté et continuez.');
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final couleurs = theme.colorScheme;
     final envoi = ref.watch(envoiProvider(widget.envoi));
     final modele = envoi?.ligneDe(_modele);
-    return Scaffold(
-      appBar: AppBar(title: Text('Scanner ${envoi?.reference ?? ''}')),
-      body: SafeArea(
-        child: Column(
-          children: [
-            const Bandeau(),
-            Expanded(child: ref.watch(viseurProvider)(_lire)),
-            Semantics(
-              liveRegion: true,
-              child: Container(
-                width: double.infinity,
-                color: _alerte
-                    ? couleurs.errorContainer
-                    : couleurs.surfaceContainer,
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  _message,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: _alerte
-                        ? couleurs.onErrorContainer
-                        : couleurs.onSurface,
-                  ),
-                ),
-              ),
+    return EcranScan(
+      titre: 'Scanner ${envoi?.reference ?? ''}',
+      message: _message,
+      alerte: _alerte,
+      auCode: _lire,
+      actions: [
+        if (_inconnu != null)
+          ListTile(
+            title: const Text('Ce produit est dans le carton ?'),
+            trailing: FilledButton(
+              onPressed: _signaler,
+              child: const Text('Le signaler'),
             ),
-            if (modele != null)
-              ListTile(
-                title: Text('Étiquettes à l\'avance : ${modele.nom}'),
-                trailing: TextButton(
-                  onPressed: () => _choisirModele(envoi!),
-                  child: const Text('Changer'),
-                ),
-              ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: TextField(
-                controller: _saisie,
-                autocorrect: false,
-                enableSuggestions: false,
-                textCapitalization: TextCapitalization.characters,
-                textInputAction: TextInputAction.done,
-                inputFormatters: [LengthLimitingTextInputFormatter(48)],
-                onSubmitted: (_) => _taper(),
-                decoration: InputDecoration(
-                  labelText: 'Ou tapez le code',
-                  border: const OutlineInputBorder(),
-                  suffixIcon: IconButton(
-                    onPressed: _taper,
-                    tooltip: 'Valider le code',
-                    icon: const Icon(Icons.check),
-                  ),
-                ),
-              ),
+          ),
+        if (modele != null)
+          ListTile(
+            title: Text('Étiquettes à l\'avance : ${modele.nom}'),
+            trailing: TextButton(
+              onPressed: () => _choisirModele(envoi!),
+              child: const Text('Changer'),
             ),
-          ],
-        ),
-      ),
+          ),
+      ],
     );
   }
 }

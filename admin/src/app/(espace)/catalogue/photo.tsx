@@ -55,10 +55,10 @@ export function ChampPhoto({ actuelle, onPhoto }: { actuelle: string | null; onP
             width={48}
             height={48}
             unoptimized
-            className="size-12 shrink-0 rounded-lg border bg-white object-contain"
+            className="size-9 shrink-0 rounded-lg border bg-white object-contain"
           />
         ) : (
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-dashed border-input">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-dashed border-input">
             <ImageIcon aria-hidden className="size-5 text-muted-foreground" />
           </span>
         )}
@@ -74,7 +74,7 @@ export function ChampPhoto({ actuelle, onPhoto }: { actuelle: string | null; onP
           htmlFor="choix-photo"
           className={cn(
             buttonVariants({ variant: "outline" }),
-            "h-12 flex-auto cursor-pointer px-4 peer-focus-visible:border-ring peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50",
+            "h-10 md:h-9 flex-auto cursor-pointer px-4 md:flex-none peer-focus-visible:border-ring peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50",
           )}
         >
           {apercu ? "Changer la photo" : "Choisir une photo"}

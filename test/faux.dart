@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:playland/core/base_locale.dart';
 import 'package:playland/core/operation.dart';
 import 'package:playland/features/synchronisation/depot_synchronisation.dart';
@@ -16,9 +18,11 @@ final baseEssai = baseLocaleProvider.overrideWith((ref) async {
 /// Compte chaque opération une seule fois, comme la base. `coupure` : rien n'arrive ;
 /// `reponsePerdue` : tout arrive, mais le téléphone ne le sait pas.
 class FauxServeur implements DepotSynchronisation {
-  FauxServeur([this.receptions = const []]);
+  FauxServeur([this.receptions = const [], this.stock]);
 
   List<Object?> receptions;
+  Map<String, dynamic>? stock;
+  final photos = <String, Uint8List>{};
   bool coupure = false;
   bool reponsePerdue = false;
   bool horlogeDecalee = false;
@@ -43,10 +47,59 @@ class FauxServeur implements DepotSynchronisation {
           operation.id: refus[operation.contenu['code']],
       },
       receptions: receptions,
+      stock: stock,
       horlogeDecalee: horlogeDecalee,
     );
   }
+
+  @override
+  Future<void> deposerPhoto(String operation, Uint8List photo) async {
+    if (coupure) throw Exception('réseau coupé');
+    photos[operation] = photo;
+  }
+
+  @override
+  Future<Uint8List> lirePhoto(String photo) async =>
+      throw Exception('sans photo');
 }
+
+Map<String, dynamic> stockServeur({
+  List<String> codes = const ['PL00000002'],
+  num? prix = 393600,
+  int accessoires = 5,
+}) => {
+  'devise': 'XAF',
+  'decimales': 0,
+  'modeles': [
+    {
+      'modele': 'tel',
+      'nom': 'Apple iPhone 15',
+      'par_unite': true,
+      'photo': null,
+      'prix': prix,
+      'codes': ['0194253000000'],
+      'quantite': 0,
+      'telephones': [
+        for (final code in codes)
+          {
+            'code': code,
+            'imeis': code == 'PL00000002' ? ['490154203237518'] : <String>[],
+          },
+      ],
+    },
+    {
+      'modele': 'acc',
+      'nom': 'Anker Chargeur',
+      'par_unite': false,
+      'photo': null,
+      'prix': 6500,
+      'codes': ['CHARGEUR'],
+      'quantite': accessoires,
+      'telephones': <Object>[],
+    },
+  ],
+  'vendus': ['PL0000000V'],
+};
 
 Map<String, dynamic> envoiServeur({
   List<Map<String, dynamic>>? telephones,
@@ -79,12 +132,18 @@ Map<String, dynamic> envoiServeur({
         telephoneServeur('PL00000001'),
         telephoneServeur('PL00000002', recu: true),
       ],
+  'signalements': <Object>[],
 };
 
-Map<String, dynamic> telephoneServeur(String code, {bool recu = false}) => {
+Map<String, dynamic> telephoneServeur(
+  String code, {
+  bool recu = false,
+  bool suivi = true,
+}) => {
   'code': code,
   'modele': 'tel',
   'recu': recu,
+  'suivi': suivi,
   'libre': false,
   'imeis': <String>[],
 };

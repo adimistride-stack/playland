@@ -20,7 +20,7 @@ export function Formulaire() {
           spellCheck={false}
           defaultValue={etat.identifiant}
           required
-          className="h-12 text-base md:text-base"
+          className="h-10 md:h-9 text-base md:text-sm"
         />
       </div>
       <div className="grid gap-2">
@@ -31,7 +31,7 @@ export function Formulaire() {
           type="password"
           autoComplete="current-password"
           required
-          className="h-12 text-base md:text-base"
+          className="h-10 md:h-9 text-base md:text-sm"
         />
       </div>
       {etat.erreur && (
@@ -39,7 +39,7 @@ export function Formulaire() {
           {etat.erreur}
         </p>
       )}
-      <Button type="submit" disabled={enCours} className="h-12 text-base">
+      <Button type="submit" disabled={enCours} className="h-10 md:h-9">
         {enCours ? "Connexion en cours" : "Se connecter"}
       </Button>
     </form>

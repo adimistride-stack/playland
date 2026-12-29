@@ -12,9 +12,20 @@ import { enregistrer } from "./actions";
 import { ChampPhoto } from "./photo";
 
 const ZONE =
-  "field-sizing-content max-h-48 min-h-12 w-full resize-none rounded-lg border border-input bg-card px-2.5 py-2.75 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+  "field-sizing-content max-h-48 min-h-10 w-full resize-none rounded-lg border border-input bg-card px-2.5 py-2 text-base md:min-h-9 md:py-1.5 md:text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
-export function Formulaire({ categories, modele }: { categories: Choix[]; modele?: Modele }) {
+export function Formulaire({
+  categories,
+  modele,
+  codes,
+  envoi,
+}: {
+  categories: Choix[];
+  modele?: Modele;
+  codes?: string;
+  /** L'envoi où revenir une fois le modèle créé. */
+  envoi?: string;
+}) {
   const [photo, setPhoto] = useState<Blob>();
   const [etat, action, enCours] = useActionState(enregistrer.bind(null, modele?.id ?? null), {});
   const valeurs = etat.saisie ?? (modele && { ...modele, codes: modele.codes.join("\n") });
@@ -26,8 +37,9 @@ export function Formulaire({ categories, modele }: { categories: Choix[]; modele
       }}
       className="mt-4"
     >
+      {envoi && <input type="hidden" name="envoi" value={envoi} />}
       <Panneau>
-        <div className="grid gap-5 @xl:grid-cols-2 @4xl:grid-cols-3">
+        <div className="grid gap-5 @xl:grid-cols-2 @4xl:grid-cols-3 @6xl:grid-cols-4">
           <Texte nom="marque" libelle="Marque" valeur={valeurs?.marque} />
           <Texte
             nom="nom"
@@ -39,7 +51,10 @@ export function Formulaire({ categories, modele }: { categories: Choix[]; modele
           <div className="@xl:col-span-2 @4xl:col-span-1">
             <Liste nom="categorie" libelle="Catégorie" choix={categories} valeur={valeurs?.categorie} />
           </div>
-          <fieldset className="col-span-full grid gap-3 @xl:grid-cols-2">
+          <div className="col-span-full @6xl:col-span-1">
+            <ChampPhoto actuelle={modele?.photo ?? null} onPhoto={setPhoto} />
+          </div>
+          <fieldset className="col-span-full grid gap-3 @xl:grid-cols-2 @6xl:col-span-2">
             <legend className="mb-2 text-sm font-medium">Type de suivi</legend>
             {SUIVIS.map(({ code, nom, explication }) => (
               <label
@@ -69,7 +84,7 @@ export function Formulaire({ categories, modele }: { categories: Choix[]; modele
               id="codes"
               name="codes"
               rows={1}
-              defaultValue={valeurs?.codes}
+              defaultValue={valeurs?.codes ?? codes}
               spellCheck={false}
               autoCapitalize="none"
               aria-describedby="aide-codes"
@@ -90,9 +105,6 @@ export function Formulaire({ categories, modele }: { categories: Choix[]; modele
               className={ZONE}
             />
           </div>
-          <div className="@xl:col-span-2 @4xl:col-span-1">
-            <ChampPhoto actuelle={modele?.photo ?? null} onPhoto={setPhoto} />
-          </div>
           <div className="col-span-full grid gap-3">
             {etat.erreur && (
               <p role="alert" className="text-sm font-semibold text-destructive">
@@ -100,10 +112,10 @@ export function Formulaire({ categories, modele }: { categories: Choix[]; modele
               </p>
             )}
             <div className="flex flex-wrap gap-3">
-              <Button type="submit" disabled={enCours} className="h-12 flex-auto px-6 text-base @xl:flex-none">
+              <Button type="submit" disabled={enCours} className="h-10 md:h-9 flex-auto px-4 @xl:flex-none">
                 {enCours ? "Enregistrement en cours" : modele ? "Enregistrer" : "Créer le modèle"}
               </Button>
-              <Link href="/catalogue" className={cn(buttonVariants({ variant: "outline" }), "h-12 flex-auto px-6 text-base @xl:flex-none")}>
+              <Link href="/catalogue" className={cn(buttonVariants({ variant: "outline" }), "h-10 md:h-9 flex-auto px-4 @xl:flex-none")}>
                 Annuler
               </Link>
             </div>

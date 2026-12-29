@@ -2,6 +2,35 @@
 
 Le plus récent en haut. Une ligne par champ, deux au plus.
 
+## ADR-025 - Éléments compacts sur les grands écrans
+
+- **Date** : 2026-12-29
+- **Statut** : Demandé par l'utilisateur
+- **Décision** : la page garde toute la largeur (ADR-017), ses éléments non : listes en cases compactes de 20 rem au moins, formulaire de création dans une colonne à droite, fiches sur deux colonnes, champs et boutons de 36 px (40 sur téléphone), boutons à la largeur de leur texte sur ordinateur, écart visible dans le menu.
+- **Alternatives écartées** : borner la largeur de la page (zone vide à droite, déjà refusée).
+- **Impact** : visuel.
+
+## ADR-024 - Vente et bénéfice figé
+
+- **Date** : 2026-12-29
+- **Statut** : Accepté
+- **Contexte** : F21, F22, F25, F37 et F55.
+- **Décision** : le serveur calcule le bénéfice à l'arrivée de la vente et ne le recalcule jamais, même si les coûts de l'envoi sont corrigés ensuite. Un téléphone garde le coût de son arrivage ; un accessoire prend le coût moyen des arrivages encore en stock, les plus récents étant supposés vendus en dernier. Sans taux, la vente passe et son bénéfice attend le taux.
+- **Prix** : celui affiché au vendeur est retenu ; s'il a changé entre-temps, la page « Ventes » montre les deux. Un modèle sans prix ne se vend pas dans l'application.
+- **Refus** : une vente hors ligne refusée par le serveur garde son motif et son montant, visibles par l'administrateur.
+- **Alternatives écartées** : recalculer le passé après chaque correction (contraire à F37) ; calculer le bénéfice sur le téléphone (le coût y serait visible).
+- **Impact** : métier, financier.
+
+## ADR-023 - Écarts de réception et produits signalés
+
+- **Date** : 2026-12-29
+- **Statut** : Accepté
+- **Contexte** : F18 et F19.
+- **Décision** : le vendeur clôture après avoir vu les écarts ; le rapport est gardé dans l'historique. Un téléphone manquant reste en transit jusqu'à ce que l'administrateur le déclare perdu ou rouvre la réception. Un code inconnu se signale avec une photo obligatoire ; l'administrateur le rattache à un modèle, complète l'envoi avec son coût, ou le classe.
+- **Dépendance** : `image_picker`, l'appareil photo du téléphone et la réduction de l'image.
+- **Alternatives écartées** : passer les manquants en perte à la clôture (la décision revient à l'administrateur) ; bloquer la clôture tant qu'un signalement attend.
+- **Impact** : métier.
+
 ## ADR-022 - Réception par scan et IMEI
 
 - **Date** : 2026-12-28

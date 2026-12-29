@@ -6,8 +6,10 @@ import { Formulaire } from "../formulaire";
 
 export const metadata: Metadata = { title: "Nouveau modèle" };
 
-export default async function NouveauModele() {
+/** Un produit signalé pendant une réception arrive ici avec son code et son envoi. */
+export default async function NouveauModele({ searchParams }: PageProps<"/catalogue/nouveau">) {
   const { client } = await exigerAdministrateur();
+  const { code, envoi } = await searchParams;
   const categories = rangerCategories(await lireCategories(client));
   return (
     <>
@@ -21,7 +23,11 @@ export default async function NouveauModele() {
           .
         </p>
       ) : (
-        <Formulaire categories={categories.map(({ id, libelle }) => ({ code: id, nom: libelle }))} />
+        <Formulaire
+          categories={categories.map(({ id, libelle }) => ({ code: id, nom: libelle }))}
+          codes={typeof code === "string" ? code : undefined}
+          envoi={typeof envoi === "string" ? envoi : undefined}
+        />
       )}
     </>
   );

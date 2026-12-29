@@ -31,7 +31,7 @@ export function Formulaire({ points }: { points: Choix[] }) {
         required={false}
       />
       <Liste nom="point-de-vente" libelle="Point de vente" choix={points} valeur={aCorriger?.pointDeVente} />
-      <Button type="submit" disabled={enCours} className="h-12 px-6 text-base @xl:col-span-full @4xl:col-span-1">
+      <Button type="submit" disabled={enCours} className="h-10 md:h-9 px-4 md:justify-self-start @xl:col-span-full @4xl:col-span-1">
         {enCours ? "Création en cours" : "Créer le vendeur"}
       </Button>
       {refus && (

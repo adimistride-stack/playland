@@ -18,7 +18,8 @@ export async function enregistrer(id: string | null, _: EtatModele, formulaire: 
   const erreur = await enregistrerModele(client, id, saisie, photo instanceof Blob && photo.size ? photo : null);
   if (erreur) return { erreur, saisie };
   revalidatePath("/catalogue");
-  redirect("/catalogue");
+  const envoi = String(formulaire.get("envoi") ?? "");
+  redirect(/^[0-9a-f-]{36}$/.test(envoi) ? `/envois/${envoi}` : "/catalogue");
 }
 
 export async function changerPrix(modele: string, _: EtatPrix, formulaire: FormData): Promise<EtatPrix> {

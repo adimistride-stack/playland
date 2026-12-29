@@ -6,9 +6,11 @@ import {
   ecrireJour,
   enregistrerEnvoi,
   fairePartir,
+  lireATraiter,
   lireSaisie,
   lireTout,
   scannerDepart,
+  traiterSignalement,
   type Saisie,
 } from "./envois";
 
@@ -142,4 +144,37 @@ test("lit une liste plus longue que la limite du serveur", async () => {
 test("donne les dates de l'administrateur", () => {
   expect(aujourdhui(new Date("2026-12-28T23:30:00Z"))).toBe("2026-12-29");
   expect(ecrireJour("2026-12-28")).toBe("28 déc. 2026");
+});
+
+test("un signalement se rattache, se classe ou complète l'envoi", async () => {
+  const { client, envois } = serveurQuiRepond(204);
+  const reconnu = { modele: "m1", quantite: "", prix: "", devise: "EUR" };
+  expect(await traiterSignalement(client, "s1", { ...reconnu, modele: "" }, DEVISES)).toContain("Choisissez le modèle");
+  expect(await traiterSignalement(client, "s1", { ...reconnu, quantite: "0", prix: "10" }, DEVISES)).toContain("1 à 9999");
+  expect(await traiterSignalement(client, "s1", { ...reconnu, quantite: "3" }, DEVISES)).toContain("prix d'achat");
+  expect(envois).toEqual([]);
+  expect(await traiterSignalement(client, "s1", reconnu, DEVISES)).toBeNull();
+  expect(await traiterSignalement(client, "s1", { ...reconnu, quantite: "3", prix: "10,5" }, DEVISES)).toBeNull();
+  expect(await traiterSignalement(client, "s1", null, DEVISES)).toBeNull();
+  const vide = { signalement: "s1", modele: null, quantite: null, prix: null, devise: null };
+  expect(envois).toEqual([
+    { ...vide, modele: "m1" },
+    { ...vide, modele: "m1", quantite: 3, prix: "10.5", devise: "EUR" },
+    vide,
+  ]);
+});
+
+test("les réceptions à traiter regroupent manquants et signalements", async () => {
+  const envoi = (id: string) => ({ envoi: { id, reference: id.toUpperCase() } });
+  const client = createClient("http://serveur.test", "cle", {
+    auth: { persistSession: false },
+    global: {
+      fetch: async (adresse) =>
+        new Response(JSON.stringify(String(adresse).includes("/unite") ? [envoi("b"), envoi("b")] : [envoi("a"), envoi("b")])),
+    },
+  });
+  expect(await lireATraiter(client)).toEqual([
+    { id: "a", reference: "A", manquants: 0, signalements: 1 },
+    { id: "b", reference: "B", manquants: 2, signalements: 1 },
+  ]);
 });

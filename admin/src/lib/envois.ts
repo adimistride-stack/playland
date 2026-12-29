@@ -3,10 +3,11 @@ import type { Suivi } from "./catalogue";
 import type { Devise } from "./devises";
 import { lireNombre } from "./prix";
 
-export type Statut = "preparation" | "attendu";
+export type Statut = "preparation" | "attendu" | "recu";
 export const STATUTS: Record<Statut, string> = {
   preparation: "En préparation",
   attendu: "En attente de réception",
+  recu: "Réceptionné",
 };
 export const FRAIS = [
   { nature: "transport", nom: "Transport" },
@@ -25,7 +26,18 @@ export type LigneEnvoi = {
 export type Frais = { nature: string; montant: number; devise: string };
 export type Envoi = Entete & { point_de_vente: string; parti_le: string | null; lignes: LigneEnvoi[]; frais: Frais[] };
 export type Cout = { modele: string; valeur: number | null; frais: number | null; cout_unitaire: number | null };
-export type Unite = { code: string; modele: string; statut: "en_transit" | "en_stock"; au_depart: boolean };
+/** `recue_le` est vide tant que le téléphone n'est pas arrivé. */
+export type Unite = { code: string; modele: string; statut: string; au_depart: boolean; recue_le: string | null };
+export type Signalement = {
+  id: string;
+  code: string;
+  commentaire: string;
+  cree_le: string;
+  traite_le: string | null;
+  auteur: { nom: string };
+  modele: { marque: string; nom: string } | null;
+};
+export type ATraiter = { id: string; reference: string; manquants: number; signalements: number };
 export type Alerte = { id: string; faite_le: string; refus: string | null; auteur: { nom: string } };
 
 export type LigneSaisie = { modele: string; quantite: string; prix: string; devise: string };
@@ -97,7 +109,7 @@ export async function lireUnites(serveur: SupabaseClient, envoi: string): Promis
   return lireTout((de, a) =>
     serveur
       .from("unite")
-      .select("code, modele, statut, au_depart")
+      .select("code, modele, statut, au_depart, recue_le")
       .eq("envoi", envoi)
       .order("statut_le", { ascending: false })
       .order("code")
@@ -121,6 +133,59 @@ export async function lireAlertes(serveur: SupabaseClient, envoi: string): Promi
       .abortSignal(delai())
       .overrideTypes<Alerte[], { merge: false }>(),
   );
+}
+
+/** Les produits inconnus de cet envoi, ceux à traiter d'abord. */
+export async function lireSignalements(serveur: SupabaseClient, envoi: string): Promise<Signalement[]> {
+  const { data, error } = await serveur
+    .from("signalement")
+    .select("id, code, commentaire, cree_le, traite_le, auteur:profil(nom), modele(marque, nom)")
+    .eq("envoi", envoi)
+    .order("traite_le", { nullsFirst: true })
+    .order("cree_le")
+    .abortSignal(delai())
+    .overrideTypes<Signalement[], { merge: false }>();
+  if (error) throw new Error(`Lecture des signalements : ${error.message}`);
+  return data;
+}
+
+type EnvoiVise = { envoi: { id: string; reference: string } };
+
+/** Les envois où une décision est attendue : téléphone manquant après clôture, ou produit signalé. */
+export async function lireATraiter(serveur: SupabaseClient): Promise<ATraiter[]> {
+  const [manquants, signalements] = await Promise.all([
+    lireTout((de, a) =>
+      serveur
+        .from("unite")
+        .select("envoi!inner(id, reference)")
+        .eq("statut", "en_transit")
+        .eq("envoi.statut", "recu")
+        .order("id")
+        .range(de, a)
+        .abortSignal(delai())
+        .overrideTypes<EnvoiVise[], { merge: false }>(),
+    ),
+    lireTout((de, a) =>
+      serveur
+        .from("signalement")
+        .select("envoi(id, reference)")
+        .is("traite_le", null)
+        .order("id")
+        .range(de, a)
+        .abortSignal(delai())
+        .overrideTypes<EnvoiVise[], { merge: false }>(),
+    ),
+  ]);
+  const parEnvoi = new Map<string, ATraiter>();
+  const compter = (vises: EnvoiVise[], champ: "manquants" | "signalements") => {
+    for (const { envoi } of vises) {
+      const connu = parEnvoi.get(envoi.id) ?? { ...envoi, manquants: 0, signalements: 0 };
+      parEnvoi.set(envoi.id, { ...connu, [champ]: connu[champ] + 1 });
+    }
+  };
+  compter(manquants, "manquants");
+  compter(signalements, "signalements");
+  return [...parEnvoi.values()].toSorted((a, b) => a.reference.localeCompare(b.reference));
 }
 
 export function ecrireJour(jour: string): string {
@@ -255,4 +320,46 @@ export async function scannerDepart(
 export async function retirerDuDepart(serveur: SupabaseClient, envoi: string, code: string): Promise<string | null> {
   const { error } = await serveur.rpc("retirer_du_depart", { envoi, code }).abortSignal(delai());
   return error && motif(error, `Le téléphone ${code} n'a pas pu être retiré. Réessayez.`);
+}
+
+/** Rend un message à afficher, ou null si la réception est rouverte. */
+export async function rouvrirReception(serveur: SupabaseClient, envoi: string): Promise<string | null> {
+  const { error } = await serveur.rpc("rouvrir_reception", { envoi }).abortSignal(delai());
+  return error && motif(error, "La réception n'a pas pu être rouverte. Réessayez.");
+}
+
+/** Rend un message à afficher, ou null si la décision est enregistrée. */
+export async function declarerManquant(
+  serveur: SupabaseClient,
+  envoi: string,
+  code: string,
+  perdu: boolean,
+): Promise<string | null> {
+  const { error } = await serveur.rpc("declarer_manquant", { envoi, code, perdu }).abortSignal(delai());
+  return error && motif(error, `La décision sur ${code} n'a pas pu être enregistrée. Réessayez.`);
+}
+
+export type Reconnu = { modele: string; quantite: string; prix: string; devise: string };
+
+/** Sans `reconnu`, le signalement est classé. La quantité et le prix ne servent qu'à un modèle absent de l'envoi. */
+export async function traiterSignalement(
+  serveur: SupabaseClient,
+  signalement: string,
+  reconnu: Reconnu | null,
+  devises: Devise[],
+): Promise<string | null> {
+  const ligne = { modele: null as string | null, quantite: null as number | null, prix: null as string | null, devise: null as string | null };
+  if (reconnu) {
+    if (!reconnu.modele) return "Choisissez le modèle de ce produit.";
+    ligne.modele = reconnu.modele;
+    if (reconnu.quantite || reconnu.prix) {
+      const devise = devises.find(({ code }) => code === reconnu.devise);
+      const prix = devise && lireNombre(reconnu.prix, devise.decimales);
+      if (!/^\d{1,4}$/.test(reconnu.quantite) || !Number(reconnu.quantite)) return "Donnez une quantité de 1 à 9999.";
+      if (!devise || !prix) return `Le prix d'achat n'est pas valable en ${reconnu.devise || "devise inconnue"}.`;
+      Object.assign(ligne, { quantite: Number(reconnu.quantite), prix, devise: devise.code });
+    }
+  }
+  const { error } = await serveur.rpc("traiter_signalement", { signalement, ...ligne }).abortSignal(delai());
+  return error && motif(error, "Ce signalement n'a pas pu être traité. Réessayez.");
 }

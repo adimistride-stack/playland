@@ -36,7 +36,7 @@ export function FormulaireTaux({ devise, taux }: { devise: string; taux?: string
         autoComplete="off"
         maxLength={20}
       />
-      <Button type="submit" variant="outline" disabled={enCours} className="h-12 px-4">
+      <Button type="submit" variant="outline" disabled={enCours} className="h-10 md:h-9 px-4 md:justify-self-start">
         Enregistrer
       </Button>
       <Message etat={etat} fait="Le taux est enregistré." />
@@ -54,7 +54,7 @@ export function FormulaireReference({ devises, reference }: { devises: Choix[]; 
         choix={devises}
         valeur={etat.valeur ?? reference}
       />
-      <Button type="submit" disabled={enCours} className="h-12 px-6 text-base">
+      <Button type="submit" disabled={enCours} className="h-10 md:h-9 px-4 md:justify-self-start">
         Enregistrer
       </Button>
       <Message etat={etat} fait="La devise de référence est enregistrée." />

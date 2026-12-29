@@ -5,7 +5,10 @@ enum Nature {
   telephoneRecu('telephone_recu', 'Téléphone reçu'),
   receptionAnnulee('reception_annulee', 'Réception annulée'),
   accessoiresRecus('accessoires_recus', 'Accessoires reçus'),
-  imeis('imeis', 'IMEI');
+  produitInconnu('produit_inconnu', 'Produit signalé'),
+  receptionCloturee('reception_cloturee', 'Réception clôturée'),
+  imeis('imeis', 'IMEI'),
+  vente('vente', 'Vente');
 
   const Nature(this.code, this.libelle);
 

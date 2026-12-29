@@ -6,11 +6,14 @@ import { exigerAdministrateur } from "@/lib/compte";
 import { lireDevises } from "@/lib/devises";
 import {
   corrigerCouts,
+  declarerManquant,
   enregistrerEnvoi,
   fairePartir,
   lireSaisie,
   retirerDuDepart,
+  rouvrirReception,
   scannerDepart,
+  traiterSignalement,
   type Scan,
 } from "@/lib/envois";
 
@@ -51,5 +54,35 @@ export async function partir(id: string): Promise<string | null> {
   const { client } = await exigerAdministrateur();
   const erreur = await fairePartir(client, id);
   revalidatePath("/envois", "layout");
+  return erreur;
+}
+
+export async function rouvrir(id: string): Promise<string | null> {
+  const { client } = await exigerAdministrateur();
+  const erreur = await rouvrirReception(client, id);
+  revalidatePath("/", "layout");
+  return erreur;
+}
+
+export async function declarer(id: string, code: string, perdu: boolean): Promise<string | null> {
+  const { client } = await exigerAdministrateur();
+  const erreur = await declarerManquant(client, id, code, perdu);
+  revalidatePath("/", "layout");
+  return erreur;
+}
+
+export async function reconnaitre(signalement: string, formulaire: FormData): Promise<string | null> {
+  const { client } = await exigerAdministrateur();
+  const champ = (nom: string) => String(formulaire.get(nom) ?? "").trim();
+  const reconnu = { modele: champ("modele"), quantite: champ("quantite"), prix: champ("prix"), devise: champ("devise") };
+  const erreur = await traiterSignalement(client, signalement, reconnu, await lireDevises(client));
+  if (!erreur) revalidatePath("/", "layout");
+  return erreur;
+}
+
+export async function classer(signalement: string): Promise<string | null> {
+  const { client } = await exigerAdministrateur();
+  const erreur = await traiterSignalement(client, signalement, null, []);
+  if (!erreur) revalidatePath("/", "layout");
   return erreur;
 }

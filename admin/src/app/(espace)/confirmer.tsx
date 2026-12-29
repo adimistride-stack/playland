@@ -26,7 +26,7 @@ export function Confirmer({
           <Button
             variant={principal ? "default" : "outline"}
             disabled={desactive}
-            className={principal ? "h-12 w-full px-6 text-base" : "h-12 flex-auto px-3"}
+            className={principal ? "h-10 md:h-9 px-4" : "h-10 md:h-9 flex-auto px-3 md:flex-none"}
           />
         }
       >
@@ -38,8 +38,8 @@ export function Confirmer({
           <AlertDialog.Title className="text-lg font-semibold break-words">{titre}</AlertDialog.Title>
           <AlertDialog.Description>{explication}</AlertDialog.Description>
           <div className="mt-2 flex flex-wrap justify-end gap-3">
-            <AlertDialog.Close render={<Button variant="outline" className="h-12 px-4" />}>Annuler</AlertDialog.Close>
-            <AlertDialog.Close render={<Button className="h-12 px-4" />} onClick={onConfirmer}>
+            <AlertDialog.Close render={<Button variant="outline" className="h-10 md:h-9 px-4" />}>Annuler</AlertDialog.Close>
+            <AlertDialog.Close render={<Button className="h-10 md:h-9 px-4" />} onClick={onConfirmer}>
               {bouton}
             </AlertDialog.Close>
           </div>

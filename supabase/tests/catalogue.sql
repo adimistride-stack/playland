@@ -82,8 +82,8 @@ select throws_ok(
   '42501', null, 'un vendeur ne crée pas de modèle');
 select throws_ok($$ insert into storage.objects (bucket_id, name) values ('modeles', 'pirate') $$,
   '42501', null, 'un vendeur ne dépose pas de photo');
-select is((select count(*)::int from storage.objects where bucket_id = 'modeles'), 0,
-  'un vendeur ne lit pas les photos');
+select isnt((select count(*)::int from storage.objects where bucket_id = 'modeles'), 0,
+  'il voit celles de ce qu''il vend');
 
 set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-00000000000a"}';
 insert into public.point_de_vente (nom, ville, pays, devise) values ('Essai pgTAP', 'Douala', 'CM', 'XAF');

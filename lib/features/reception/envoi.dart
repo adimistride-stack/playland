@@ -48,6 +48,7 @@ class Telephone {
     required this.code,
     required this.modele,
     required this.recu,
+    this.suivi = false,
     this.libre = false,
     this.imeis = const [],
   });
@@ -56,6 +57,7 @@ class Telephone {
     code: ligne['code'] as String,
     modele: ligne['modele'] as String,
     recu: ligne['recu'] as bool,
+    suivi: ligne['suivi'] as bool,
     libre: ligne['libre'] as bool,
     imeis: (ligne['imeis'] as List).cast(),
   );
@@ -63,6 +65,9 @@ class Telephone {
   final String code;
   final String modele;
   final bool recu;
+
+  /// Scanné au départ, ou déjà reçu : s'il n'arrive pas, on sait lequel manque.
+  final bool suivi;
 
   /// Porte une étiquette préparée à l'avance : elle redevient sans modèle si on annule.
   final bool libre;
@@ -72,9 +77,33 @@ class Telephone {
     code: code,
     modele: modele,
     recu: recu ?? this.recu,
+    suivi: suivi,
     libre: libre,
     imeis: imeis ?? this.imeis,
   );
+}
+
+/// Un code inconnu, signalé à l'administrateur (F18).
+class Signalement {
+  const Signalement(this.code, {this.traite = false, this.nom});
+
+  factory Signalement.depuisLigne(Map<String, dynamic> ligne) => Signalement(
+    ligne['code'] as String,
+    traite: ligne['traite'] as bool,
+    nom: ligne['nom'] as String?,
+  );
+
+  final String code;
+  final bool traite;
+
+  /// Le modèle reconnu par l'administrateur.
+  final String? nom;
+
+  String get reponse => switch (nom) {
+    final nom? => 'Reconnu : $nom. Vous pouvez le recevoir.',
+    null when traite => 'Classé par votre administrateur.',
+    null => 'En attente de votre administrateur.',
+  };
 }
 
 class Envoi {
@@ -84,6 +113,8 @@ class Envoi {
     required this.date,
     required this.lignes,
     required this.telephones,
+    this.signalements = const [],
+    this.cloture = false,
   });
 
   factory Envoi.depuisLigne(Map<String, dynamic> ligne) => Envoi(
@@ -98,6 +129,10 @@ class Envoi {
       for (final t in ligne['telephones'] as List)
         (t as Map)['code'] as String: Telephone.depuisLigne(t.cast()),
     },
+    signalements: [
+      for (final s in ligne['signalements'] as List)
+        Signalement.depuisLigne(s as Map<String, dynamic>),
+    ],
   );
 
   final String id;
@@ -105,6 +140,17 @@ class Envoi {
   final DateTime date;
   final List<Ligne> lignes;
   final Map<String, Telephone> telephones;
+  final List<Signalement> signalements;
+
+  /// Clôturé sur ce téléphone, sans que le serveur l'ait encore appris.
+  final bool cloture;
+
+  /// Les téléphones dont on sait qu'ils sont partis et pas arrivés.
+  Iterable<Telephone> get manquants =>
+      telephones.values.where((t) => t.suivi && !t.recu);
+
+  Signalement? signalementDe(String code) =>
+      signalements.where((s) => s.code == code).firstOrNull;
 
   int recuDe(Ligne ligne) => ligne.parUnite
       ? telephones.values
@@ -122,6 +168,8 @@ class Envoi {
   Envoi avec(Iterable<Operation> operations) {
     final connus = {...telephones};
     var compte = lignes;
+    final signales = [...signalements];
+    var clos = cloture;
     for (final Operation(:nature, :contenu) in operations) {
       final code = contenu['code'] as String?;
       final telephone = connus[code];
@@ -146,6 +194,14 @@ class Envoi {
                   ? ligne._recevoir(contenu['quantite'] as int)
                   : ligne,
           ];
+        case Nature.produitInconnu:
+          if (signales.every((s) => s.code != code)) {
+            signales.add(Signalement(code!));
+          }
+        case Nature.receptionCloturee:
+          clos = true;
+        case Nature.vente:
+          break;
         case Nature.imeis:
           if (telephone == null) continue;
           connus[code!] = telephone._avec(
@@ -159,6 +215,8 @@ class Envoi {
       date: date,
       lignes: compte,
       telephones: connus,
+      signalements: signales,
+      cloture: clos,
     );
   }
 }

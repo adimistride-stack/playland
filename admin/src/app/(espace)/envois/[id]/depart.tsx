@@ -44,7 +44,7 @@ export function Scans({
   const nomDe = (modele: string) => telephones.find(({ id }) => id === modele)?.nom ?? "";
   return (
     <Panneau titre="Téléphones scannés au départ">
-      <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-x-6 gap-y-2">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-x-6 gap-y-2">
         {telephones.map(({ id, nom, quantite }) => (
           <li key={id} className="flex justify-between gap-4">
             <span className="min-w-0 break-words">{nom}</span>
@@ -56,7 +56,7 @@ export function Scans({
       </ul>
       {modifiable && <Scanner envoi={envoi} telephones={telephones} nomDe={nomDe} />}
       {unites.length > 0 && (
-        <ul className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] gap-3">
+        <ul className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-3">
           {unites.map(({ code, modele }) => (
             <li key={code} className="flex items-center justify-between gap-3 rounded-lg border p-3">
               <span className="min-w-0">
@@ -116,7 +116,7 @@ function Scanner({ envoi, telephones, nomDe }: { envoi: string; telephones: Tele
             spellCheck={false}
             maxLength={48}
             required
-            className="h-12 text-base md:text-base"
+            className="h-10 md:h-9 text-base md:text-sm"
           />
         </div>
         <div className="col-span-full @4xl:col-span-1">
@@ -127,10 +127,10 @@ function Scanner({ envoi, telephones, nomDe }: { envoi: string; telephones: Tele
             vide="Celui de l'étiquette"
           />
         </div>
-        <Button type="submit" className="h-12 px-6 text-base">
+        <Button type="submit" className="h-10 md:h-9 px-4 md:justify-self-start">
           Ajouter
         </Button>
-        <Button variant="outline" onClick={() => setCamera(!camera)} aria-expanded={camera} className="h-12 px-6 text-base">
+        <Button variant="outline" onClick={() => setCamera(!camera)} aria-expanded={camera} className="h-10 md:h-9 px-4">
           <Camera aria-hidden />
           {camera ? "Fermer" : "Caméra"}
         </Button>
@@ -151,7 +151,7 @@ function Retirer({ envoi, code }: { envoi: string; code: string }) {
         disabled={enCours}
         aria-label={`Retirer ${code}`}
         onClick={() => demarrer(async () => setErreur(await retirer(envoi, code).catch(() => PANNE)))}
-        className="h-12 px-4"
+        className="h-10 md:h-9 px-4"
       >
         Retirer
       </Button>

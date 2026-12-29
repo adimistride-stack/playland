@@ -1,6 +1,6 @@
 "use client";
 
-import { Coins, LayoutDashboard, Package, QrCode, Store, Truck, Users } from "lucide-react";
+import { Coins, LayoutDashboard, Package, QrCode, Receipt, Store, Truck, Users } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -18,6 +18,7 @@ import symbole from "../symbole.png";
 
 const ENTREES = [
   { chemin: "/", libelle: "Tableau de bord", Icone: LayoutDashboard },
+  { chemin: "/ventes", libelle: "Ventes", Icone: Receipt },
   { chemin: "/catalogue", libelle: "Catalogue", Icone: Package },
   { chemin: "/envois", libelle: "Envois", Icone: Truck },
   { chemin: "/etiquettes", libelle: "Étiquettes", Icone: QrCode },
@@ -48,7 +49,7 @@ export function Barre() {
       <SidebarContent>
         <nav aria-label="Navigation principale">
           <SidebarGroup>
-            <SidebarMenu>
+            <SidebarMenu className="gap-1.5">
               {ENTREES.map(({ chemin: cible, libelle, Icone }) => (
                 <SidebarMenuItem key={cible}>
                   <SidebarMenuButton
@@ -57,7 +58,7 @@ export function Barre() {
                     }
                     isActive={ouverte(cible)}
                     tooltip={libelle}
-                    className="h-11"
+                    className="h-10 md:h-9"
                   >
                     <Icone aria-hidden />
                     <span>{libelle}</span>

@@ -67,7 +67,17 @@ flowchart LR
 3. Un geste ne quitte la file qu'avec la réponse du serveur, dans une même transaction. Il est rangé
    par compte : un autre vendeur ne l'envoie pas.
 4. Plus de 10 minutes de décalage d'horloge : l'opération est acceptée, et signalée des deux côtés.
-5. Une nouvelle sorte d'opération s'ajoute dans `Nature`, `Envoi.avec` et `prive.appliquer_operation`.
+5. Une nouvelle sorte d'opération s'ajoute dans `Nature`, `Envoi.avec`, `Stock.avec` et
+   `prive.appliquer_operation`.
+
+## Signalement et vente
+
+1. La photo d'un produit signalé est gardée dans la base du téléphone avec son opération. Elle part
+   avant elle, sous le même identifiant, et s'efface avec la réponse du serveur.
+2. La vente se contrôle sur le dernier stock connu (`interpreterVente`). Un code refusé en ligne est
+   revérifié une fois auprès du serveur, qui tranche toujours à l'enregistrement.
+3. `prive.figer_benefices` calcule les coûts manquants à chaque vente et à chaque taux saisi, sans
+   toucher aux bénéfices déjà figés.
 
 ### À régler avec le vrai serveur (Inc-27)
 

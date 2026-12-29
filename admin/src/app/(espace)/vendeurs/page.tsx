@@ -3,7 +3,7 @@ import Link from "next/link";
 import { exigerAdministrateur } from "@/lib/compte";
 import { lirePointsDeVente } from "@/lib/points-de-vente";
 import { listerVendeurs } from "@/lib/vendeurs";
-import { Carte, Cartes, Panneau } from "../panneau";
+import { AvecFormulaire, Carte, Cartes, Panneau } from "../panneau";
 import { Formulaire } from "./formulaire";
 import { Gestion } from "./gestion";
 
@@ -15,7 +15,7 @@ export default async function Vendeurs() {
   return (
     <>
       <h1 className="text-2xl font-bold">Vendeurs</h1>
-      <div className="mt-4 grid gap-4">
+      <AvecFormulaire>
         {vendeurs.length === 0 ? (
           <p className="text-muted-foreground">Aucun vendeur. Créez le premier avec le formulaire.</p>
         ) : (
@@ -59,7 +59,7 @@ export default async function Vendeurs() {
             <Formulaire points={points.map(({ id, nom, ville }) => ({ code: id, nom: `${nom}, ${ville}` }))} />
           )}
         </Panneau>
-      </div>
+      </AvecFormulaire>
     </>
   );
 }

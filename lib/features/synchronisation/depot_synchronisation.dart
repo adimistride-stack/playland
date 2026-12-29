@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -7,6 +9,7 @@ import '../../core/operation.dart';
 typedef Reponse = ({
   Map<String, String?> refus,
   Object? receptions,
+  Object? stock,
   bool horlogeDecalee,
 });
 
@@ -39,6 +42,7 @@ class DepotSynchronisation {
             (resultat as Map)['id'] as String: resultat['refus'] as String?,
         },
         receptions: reponse['receptions'],
+        stock: reponse['stock'],
         horlogeDecalee: reponse['horloge_decalee'] as bool,
       );
     } on PostgrestException catch (erreur) {
@@ -46,6 +50,28 @@ class DepotSynchronisation {
       rethrow;
     }
   }
+
+  /// Une photo déjà déposée, ou refusée pour de bon, n'arrête pas les gestes qui suivent.
+  Future<void> deposerPhoto(String operation, Uint8List photo) async {
+    try {
+      await _serveur.storage
+          .from('signalements')
+          .uploadBinary(
+            operation,
+            photo,
+            fileOptions: const FileOptions(contentType: 'image/jpeg'),
+          )
+          .timeout(const Duration(seconds: 60));
+    } on StorageException catch (erreur) {
+      final statut = int.tryParse(erreur.statusCode ?? '') ?? 500;
+      if (statut >= 500) rethrow;
+    }
+  }
+
+  Future<Uint8List> lirePhoto(String photo) => _serveur.storage
+      .from('modeles')
+      .download(photo)
+      .timeout(const Duration(seconds: 30));
 }
 
 final depotSynchronisationProvider = Provider(

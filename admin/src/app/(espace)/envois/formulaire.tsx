@@ -26,71 +26,75 @@ export function FormulaireEnvoi({ id, saisie, modeles, devises, points }: Props 
   };
   return (
     <Formulaire action={action}>
-      <Panneau titre="Destination">
-        <div className="grid gap-4 @xl:grid-cols-3">
-          <Liste nom="point" libelle="Point de vente" choix={points} valeur={saisie.point || undefined} />
-          <Texte nom="date" libelle="Date d'envoi" type="date" valeur={saisie.date} />
-          <Texte
-            nom="reference"
-            libelle="Référence (facultative)"
-            valeur={saisie.reference}
-            required={false}
-            maxLength={40}
-            autoComplete="off"
-            placeholder="Attribuée si elle est vide"
-          />
-        </div>
-      </Panneau>
-      <Panneau titre="Marchandise">
-        <ul className="grid gap-4 divide-y @4xl:gap-3 @4xl:divide-y-0">
-          {lignes.map(({ cle, ...ligne }, rang) => (
-            <li
-              key={cle}
-              className="grid grid-cols-2 items-end gap-3 pb-4 last:pb-0 @4xl:grid-cols-[minmax(0,3fr)_minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1.5fr)_auto] @4xl:pb-0"
-            >
-              <div className="col-span-full @4xl:col-span-1">
-                <Liste
-                  nom="modele"
-                  id={`modele-${cle}`}
-                  libelle={`Modèle ${rang + 1}`}
-                  choix={modeles}
-                  valeur={ligne.modele || undefined}
+      <div className="grid min-w-0 gap-4">
+        <Panneau titre="Destination">
+          <div className="grid gap-4 @xl:grid-cols-3">
+            <Liste nom="point" libelle="Point de vente" choix={points} valeur={saisie.point || undefined} />
+            <Texte nom="date" libelle="Date d'envoi" type="date" valeur={saisie.date} />
+            <Texte
+              nom="reference"
+              libelle="Référence (facultative)"
+              valeur={saisie.reference}
+              required={false}
+              maxLength={40}
+              autoComplete="off"
+              placeholder="Attribuée si elle est vide"
+            />
+          </div>
+        </Panneau>
+        <Panneau titre="Marchandise">
+          <ul className="grid gap-4 divide-y @4xl:gap-3 @4xl:divide-y-0">
+            {lignes.map(({ cle, ...ligne }, rang) => (
+              <li
+                key={cle}
+                className="grid grid-cols-2 items-end gap-3 pb-4 last:pb-0 @4xl:grid-cols-[minmax(0,3fr)_minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1.5fr)_auto] @4xl:pb-0"
+              >
+                <div className="col-span-full @4xl:col-span-1">
+                  <Liste
+                    nom="modele"
+                    id={`modele-${cle}`}
+                    libelle={`Modèle ${rang + 1}`}
+                    choix={modeles}
+                    valeur={ligne.modele || undefined}
+                  />
+                </div>
+                <Texte
+                  nom="quantite"
+                  id={`quantite-${cle}`}
+                  libelle="Quantité"
+                  valeur={ligne.quantite}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={4}
                 />
-              </div>
-              <Texte
-                nom="quantite"
-                id={`quantite-${cle}`}
-                libelle="Quantité"
-                valeur={ligne.quantite}
-                inputMode="numeric"
-                autoComplete="off"
-                maxLength={4}
-              />
-              <PrixAchat cle={cle} prix={ligne.prix} />
-              <div className={lignes.length > 1 ? undefined : "col-span-full @4xl:col-span-2"}>
-                <Liste nom="devise" id={`devise-${cle}`} libelle="Devise" choix={devises} valeur={ligne.devise} />
-              </div>
-              {lignes.length > 1 && (
-                <Button
-                  variant="outline"
-                  onClick={() => setLignes(lignes.filter((autre) => autre.cle !== cle))}
-                  aria-label={`Retirer la ligne ${rang + 1}`}
-                  className="h-12 @4xl:w-12"
-                >
-                  <X aria-hidden />
-                  <span className="@4xl:hidden">Retirer</span>
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
-        <Button variant="outline" onClick={ajouter} className="mt-4 h-12 w-full text-base">
-          <Plus aria-hidden />
-          Ajouter un modèle
-        </Button>
-      </Panneau>
-      <Frais saisie={saisie} devises={devises} />
-      <Envoyer etat={etat} fait="L'envoi est enregistré." enCours={enCours} libelle={id ? "Enregistrer" : "Créer l'envoi"} />
+                <PrixAchat cle={cle} prix={ligne.prix} />
+                <div className={lignes.length > 1 ? undefined : "col-span-full @4xl:col-span-2"}>
+                  <Liste nom="devise" id={`devise-${cle}`} libelle="Devise" choix={devises} valeur={ligne.devise} />
+                </div>
+                {lignes.length > 1 && (
+                  <Button
+                    variant="outline"
+                    onClick={() => setLignes(lignes.filter((autre) => autre.cle !== cle))}
+                    aria-label={`Retirer la ligne ${rang + 1}`}
+                    className="h-10 md:h-9 @4xl:w-9"
+                  >
+                    <X aria-hidden />
+                    <span className="@4xl:hidden">Retirer</span>
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+          <Button variant="outline" onClick={ajouter} className="mt-4 h-10 md:h-9 px-4">
+            <Plus aria-hidden />
+            Ajouter un modèle
+          </Button>
+        </Panneau>
+      </div>
+      <div className="grid min-w-0 gap-4">
+        <Frais saisie={saisie} devises={devises} />
+        <Envoyer etat={etat} fait="L'envoi est enregistré." enCours={enCours} libelle={id ? "Enregistrer" : "Créer l'envoi"} />
+      </div>
     </Formulaire>
   );
 }
@@ -123,16 +127,18 @@ export function FormulaireCouts({ id, saisie, modeles, devises }: Props & { id: 
 // Envoi par onSubmit : avec l'attribut action, React viderait les champs après chaque refus.
 function Formulaire({ action, children }: { action: (formulaire: FormData) => void; children: React.ReactNode }) {
   return (
-    <form
-      onSubmit={(evenement) => {
-        evenement.preventDefault();
-        const formulaire = new FormData(evenement.currentTarget);
-        startTransition(() => action(formulaire));
-      }}
-      className="grid gap-4"
-    >
-      {children}
-    </form>
+    <div className="@container">
+      <form
+        onSubmit={(evenement) => {
+          evenement.preventDefault();
+          const formulaire = new FormData(evenement.currentTarget);
+          startTransition(() => action(formulaire));
+        }}
+        className="grid items-start gap-4 @6xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+      >
+        {children}
+      </form>
+    </div>
   );
 }
 
@@ -189,7 +195,7 @@ function Envoyer({ etat, fait, enCours, libelle }: { etat: EtatEnvoi; fait: stri
           {fait}
         </p>
       )}
-      <Button type="submit" disabled={enCours} className="h-12 w-full px-6 text-base">
+      <Button type="submit" disabled={enCours} className="h-10 md:h-9 justify-self-start px-4">
         {enCours ? "Enregistrement en cours" : libelle}
       </Button>
     </div>

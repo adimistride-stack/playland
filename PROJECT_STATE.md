@@ -9,8 +9,8 @@
 
 ```mermaid
 flowchart TB
-  t1["Phase<br/>4 Implémentation<br/>Inc-11 à lancer"]
-  t2["Incréments faits<br/>10 sur 29"]
+  t1["Phase<br/>4 Implémentation<br/>Inc-13 à lancer"]
+  t2["Incréments faits<br/>12 sur 29"]
   t3["Santé<br/>bonne"]
   t4["Blocages<br/>aucun"]
   t5["À toi<br/>commit, dépôt, 3 tâches"]
@@ -33,17 +33,17 @@ flowchart TB
   class t2,l5 afaire
 ```
 
-- **Prochaine action** : commiter Inc-9 et Inc-10 (`COMMANDE_GIT.md`), puis lancer Inc-11 dans une nouvelle conversation.
-- **Conversation en cours** : Inc-9 et Inc-10 terminés en local, à commiter.
+- **Prochaine action** : commiter Inc-11 et Inc-12 (`COMMANDE_GIT.md`), puis lancer Inc-13 (panier) dans une nouvelle conversation.
+- **Conversation en cours** : Inc-11 et Inc-12 terminés en local, à commiter.
 - **Profil** : STANDARD
-- **Mise à jour** : 2026-12-28
+- **Mise à jour** : 2026-12-29
 
 ## Les trois parties du produit
 
 ```mermaid
 flowchart LR
-  W["Espace administrateur<br/>site Next.js<br/>en cours : 8 sur 23"] --> S["Serveur commun<br/>base, droits, calculs<br/>en cours"]
-  A["Application vendeur<br/>Flutter Android<br/>en cours : 4 sur 19"] --> S
+  W["Espace administrateur<br/>site Next.js<br/>en cours : 9 sur 23"] --> S["Serveur commun<br/>base, droits, calculs<br/>en cours"]
+  A["Application vendeur<br/>Flutter Android<br/>en cours : 6 sur 19"] --> S
   classDef fait fill:#0aac23,stroke:#067a18,color:#ffffff
   classDef encours fill:#257de0,stroke:#0f4a96,color:#ffffff,stroke-width:3px
   classDef toi fill:#fbb315,stroke:#8a5a00,color:#0b0b0b,stroke-width:3px
@@ -67,7 +67,7 @@ flowchart LR
   end
   subgraph g2 ["Construire"]
     direction TB
-    P3["3 Architecture<br/>dans docs/"] --> P4["4 Implémentation<br/>Inc-11 à lancer"] --> P5["5 Qualité<br/>et performance"]
+    P3["3 Architecture<br/>dans docs/"] --> P4["4 Implémentation<br/>Inc-13 à lancer"] --> P5["5 Qualité<br/>et performance"]
   end
   subgraph g3 ["Livrer"]
     direction TB
@@ -91,8 +91,8 @@ flowchart LR
 ```mermaid
 flowchart TB
   c1["J1 Accès : 4 sur 4"] ~~~ I1["Inc-1 Squelette<br/>Web + Android<br/>fait, CI verte"] --> I2["Inc-2 Connexion<br/>Web + Android<br/>fait, CI verte"] --> I3["Inc-3 Points de vente<br/>Web<br/>fait, CI verte"] --> I4["Inc-4 Vendeurs<br/>Web + Android<br/>fait, CI verte"]
-  c2["J2 Entrée en stock : 6 sur 7"] ~~~ I5["Inc-5 Catalogue<br/>Web<br/>fait, CI verte"] --> I6["Inc-6 Prix et devises<br/>Web<br/>fait, CI verte"] --> I7["Inc-7 Envois<br/>Web<br/>fait, CI verte"] --> I8["Inc-8 Étiquettes<br/>Web<br/>fait, CI verte"] --> I9["Inc-9 Hors ligne<br/>Android<br/>fait, à commiter"] --> I10["Inc-10 Réception<br/>Android<br/>fait, à commiter"] --> I11["Inc-11 Écarts<br/>Web + Android"]
-  c3["J3 Vente : 0 sur 4"] ~~~ I12["Inc-12 Vente par scan<br/>Android"] --> I13["Inc-13 Panier<br/>Android"] --> I14["Inc-14 Prix négocié<br/>Web + Android"] --> I15["Inc-15 Double vente<br/>Web + Android"]
+  c2["J2 Entrée en stock : 7 sur 7"] ~~~ I5["Inc-5 Catalogue<br/>Web<br/>fait, CI verte"] --> I6["Inc-6 Prix et devises<br/>Web<br/>fait, CI verte"] --> I7["Inc-7 Envois<br/>Web<br/>fait, CI verte"] --> I8["Inc-8 Étiquettes<br/>Web<br/>fait, CI verte"] --> I9["Inc-9 Hors ligne<br/>Android<br/>fait, CI verte"] --> I10["Inc-10 Réception<br/>Android<br/>fait, CI verte"] --> I11["Inc-11 Écarts<br/>Web + Android<br/>fait, à commiter"]
+  c3["J3 Vente : 1 sur 4"] ~~~ I12["Inc-12 Vente par scan<br/>Android<br/>fait, à commiter"] --> I13["Inc-13 Panier<br/>Android"] --> I14["Inc-14 Prix négocié<br/>Web + Android"] --> I15["Inc-15 Double vente<br/>Web + Android"]
   c4["J4 Pilotage : 0 sur 4"] ~~~ I16["Inc-16 Stock<br/>Web + Android"] --> I17["Inc-17 Tableau de bord<br/>Web"] --> I18["Inc-18 Analyses<br/>Web"] --> I19["Inc-19 Versements<br/>Web + Android"]
   c5["J5 Cas particuliers : 0 sur 7"] ~~~ I20["Inc-20 Retours<br/>Web + Android"] --> I21["Inc-21 Inventaire<br/>Web + Android"] --> I22["Inc-22 Pertes<br/>Web"] --> I23["Inc-23 Transferts<br/>Web + Android"] --> I24["Inc-24 Stock de départ<br/>Web + Android"] --> I25["Inc-25 Notifications<br/>Web"] --> I26["Inc-26 Historique, export<br/>Web + Android"]
   c6["J6 Production : 0 sur 3"] ~~~ I27["Inc-27 Serveur<br/>Serveur"] --> I28["Inc-28 Play Store<br/>Android"] --> I29["Inc-29 Prise en main<br/>Web + Android"]
@@ -103,16 +103,16 @@ flowchart TB
   classDef afaire fill:none,stroke:#8c8c8c,stroke-dasharray:5 3
   classDef titre fill:none,stroke:none,font-weight:bold
   class c1,c2,c3,c4,c5,c6 titre
-  class I1,I2,I3,I4,I5,I6,I7,I8,I9,I10 fait
-  class I11,I12,I13,I14,I15,I16,I17,I18,I19,I20,I21,I22,I23,I24,I25,I26,I27,I28,I29 afaire
+  class I1,I2,I3,I4,I5,I6,I7,I8,I9,I10,I11,I12 fait
+  class I13,I14,I15,I16,I17,I18,I19,I20,I21,I22,I23,I24,I25,I26,I27,I28,I29 afaire
 ```
 
 ## En cours : qui fait quoi
 
 ```mermaid
 flowchart LR
-  h1(["Inc-9 Hors ligne<br/>Inc-10 Réception"]) --> L1["Base<br/>opérations, réception,<br/>254 tests SQL verts"]
-  h1 --> L2["Android et site<br/>file, scan, IMEI, suivi,<br/>38 et 93 tests verts"]
+  h1(["Inc-11 Écarts<br/>Inc-12 Vente"]) --> L1["Base<br/>écarts, vente, bénéfice,<br/>327 tests SQL verts"]
+  h1 --> L2["Android et site<br/>signalement, clôture, vente,<br/>48 et 96 tests verts"]
   L1 --> L4["Commit et push<br/>par l'utilisateur"]
   L2 --> L4
   classDef fait fill:#0aac23,stroke:#067a18,color:#ffffff
@@ -128,7 +128,7 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-  c1["Décisions à prendre"] ~~~ d1["Urgent, dépôt public :<br/>le passer en privé"] --> d2["Commiter Inc-9 et 10"]
+  c1["Décisions à prendre"] ~~~ d1["Urgent, dépôt public :<br/>le passer en privé"] --> d2["Commiter Inc-11 et 12"]
   c2["Blocages"] ~~~ b1["aucun"]
   c3["PR à fusionner"] ~~~ p1["aucune, tout va<br/>sur main"]
   c4["Tâches manuelles"] ~~~ m2["Signature du client"] --> m3["Vérifier compte Play"] --> m4["3 autres<br/>docs/manual-tasks.md"]
@@ -145,6 +145,9 @@ flowchart TB
 
 ## Journal (10 entrées au plus, 3 lignes par entrée, la plus récente en haut)
 
+- 2026-12-29 : interface du site resserrée sur toutes les pages (listes en cases compactes, fiches sur deux colonnes, champs et boutons de 36 px).
+- 2026-12-29 : Inc-11 et Inc-12 terminés en local, essayés sur le site et dans l'émulateur avec coupure du serveur ; vraie caméra à essayer sur un téléphone.
+- 2026-12-29 : Inc-9 et Inc-10 poussés (627867c), CI verte.
 - 2026-12-28 : Inc-9 et Inc-10 terminés en local, essayés dans l'émulateur avec coupure du serveur ; vraie caméra à essayer sur un téléphone.
 - 2026-12-28 : Inc-7 et Inc-8 poussés (b19223c), CI verte après relance : le NDK Android était arrivé tronqué.
 - 2026-12-28 : Inc-7 et Inc-8 terminés en local, essayés sur le site ; caméra lue sur une image simulée, à essayer sur un vrai téléphone.
@@ -152,6 +155,3 @@ flowchart TB
 - 2026-12-28 : Inc-6 terminé en local, essayé sur le site ; champs du modèle ramenés à une ligne.
 - 2026-12-28 : Inc-5 poussé (2cabd3c), CI verte, images `ghcr.io` confirmées.
 - 2026-12-28 : Mise en page du site refaite à la demande de l'utilisateur, sans zone vide.
-- 2026-12-28 : Inc-5 terminé en local, essayé sur le site.
-- 2026-12-28 : Inc-4 poussé (50a52ea), CI verte après relance : le registre d'images avait refusé un téléchargement.
-- 2026-12-28 : Inc-4 terminé en local, essayé sur le site et dans l'émulateur.

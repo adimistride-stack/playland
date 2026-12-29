@@ -1,0 +1,226 @@
+import '../../core/operation.dart';
+import '../reception/envoi.dart';
+import '../reception/lecture.dart';
+
+class Produit {
+  const Produit({
+    required this.modele,
+    required this.nom,
+    required this.parUnite,
+    required this.photo,
+    required this.prix,
+    required this.codes,
+    required this.quantite,
+    required this.telephones,
+  });
+
+  factory Produit.depuisLigne(Map<String, dynamic> ligne) => Produit(
+    modele: ligne['modele'] as String,
+    nom: ligne['nom'] as String,
+    parUnite: ligne['par_unite'] as bool,
+    photo: ligne['photo'] as String?,
+    prix: ligne['prix'] as num?,
+    codes: (ligne['codes'] as List).cast(),
+    quantite: ligne['quantite'] as int,
+    telephones: {
+      for (final t in ligne['telephones'] as List)
+        (t as Map)['code'] as String: (t['imeis'] as List).cast(),
+    },
+  );
+
+  final String modele;
+  final String nom;
+  final bool parUnite;
+  final String? photo;
+
+  /// Dans la devise de la boutique. Null si le prix ou un taux de change manque.
+  final num? prix;
+  final List<String> codes;
+  final int quantite;
+
+  /// Les IMEI de chaque téléphone en stock, par code d'étiquette.
+  final Map<String, List<String>> telephones;
+
+  int get disponible => parUnite ? telephones.length : quantite;
+
+  Produit _avec({int? quantite, Map<String, List<String>>? telephones}) =>
+      Produit(
+        modele: modele,
+        nom: nom,
+        parUnite: parUnite,
+        photo: photo,
+        prix: prix,
+        codes: codes,
+        quantite: quantite ?? this.quantite,
+        telephones: telephones ?? this.telephones,
+      );
+}
+
+/// Un article à vendre ; `code` désigne le téléphone.
+typedef Article = ({Produit produit, String? code});
+
+class Stock {
+  const Stock({
+    required this.devise,
+    required this.decimales,
+    required this.produits,
+    required this.vendus,
+  });
+
+  factory Stock.depuisLigne(Map<String, dynamic> ligne) => Stock(
+    devise: ligne['devise'] as String,
+    decimales: ligne['decimales'] as int,
+    produits: [
+      for (final p in ligne['modeles'] as List)
+        Produit.depuisLigne(p as Map<String, dynamic>),
+    ],
+    vendus: {...(ligne['vendus'] as List).cast()},
+  );
+
+  final String devise;
+  final int decimales;
+  final List<Produit> produits;
+
+  /// Téléphones vendus récemment dans cette boutique.
+  final Set<String> vendus;
+
+  Produit? produitDe(String? modele) =>
+      produits.where((p) => p.modele == modele).firstOrNull;
+
+  Produit? porteur(String code) =>
+      produits.where((p) => p.telephones.containsKey(code)).firstOrNull;
+
+  /// Le stock tel que le serveur le rendra une fois ces opérations appliquées.
+  Stock avec(Iterable<Operation> operations, List<Envoi> envois) {
+    final apres = {for (final produit in produits) produit.modele: produit};
+    final partis = {...vendus};
+
+    void compter(String? modele, int quantite) {
+      if (apres[modele] case final produit?) {
+        apres[produit.modele] = produit._avec(
+          quantite: produit.quantite + quantite,
+        );
+      }
+    }
+
+    void sortir(String? code) {
+      for (final produit in apres.values.toList()) {
+        if (!produit.telephones.containsKey(code)) continue;
+        apres[produit.modele] = produit._avec(
+          telephones: {...produit.telephones}..remove(code),
+        );
+      }
+    }
+
+    for (final Operation(:nature, :contenu) in operations) {
+      final code = contenu['code'] as String?;
+      switch (nature) {
+        case Nature.telephoneRecu:
+          final envoi = envois
+              .where((e) => e.id == contenu['envoi'])
+              .firstOrNull;
+          final modele =
+              envoi?.telephones[code]?.modele ?? contenu['modele'] as String?;
+          if (apres[modele] case final produit?) {
+            apres[produit.modele] = produit._avec(
+              telephones: {...produit.telephones, code!: const []},
+            );
+          }
+        case Nature.receptionAnnulee:
+          sortir(code);
+        case Nature.accessoiresRecus:
+          compter(contenu['modele'] as String?, contenu['quantite'] as int);
+        case Nature.imeis:
+          for (final produit in apres.values.toList()) {
+            if (!produit.telephones.containsKey(code)) continue;
+            apres[produit.modele] = produit._avec(
+              telephones: {
+                ...produit.telephones,
+                code!: (contenu['imeis'] as List).cast(),
+              },
+            );
+          }
+        case Nature.vente:
+          for (final article in contenu['articles'] as List) {
+            final vendu = (article as Map)['code'] as String?;
+            if (vendu == null) {
+              compter(
+                article['modele'] as String?,
+                -(article['quantite'] as int),
+              );
+            } else {
+              sortir(vendu);
+              partis.add(vendu);
+            }
+          }
+        case Nature.produitInconnu || Nature.receptionCloturee:
+          break;
+      }
+    }
+    return Stock(
+      devise: devise,
+      decimales: decimales,
+      produits: apres.values.toList(),
+      vendus: partis,
+    );
+  }
+
+  /// « 393 600 XAF », avec des espaces qui ne se coupent pas en fin de ligne.
+  String ecrire(num montant) {
+    final [entiers, ...fraction] = montant
+        .toStringAsFixed(decimales)
+        .split('.');
+    final groupes = entiers.replaceAllMapped(
+      RegExp(r'\d(?=(\d{3})+$)'),
+      (chiffre) => '${chiffre[0]}\u00a0',
+    );
+    return '${[groupes, ...fraction].join(',')}\u00a0$devise';
+  }
+}
+
+/// Ce que désigne un code lu pour vendre (F21, F22).
+sealed class LectureVente {
+  const LectureVente();
+}
+
+class AVendre extends LectureVente {
+  const AVendre(this.article);
+  final Article article;
+}
+
+/// La boîte d'un téléphone : reste à dire lequel.
+class TelephoneAChoisir extends LectureVente {
+  const TelephoneAChoisir(this.produit);
+  final Produit produit;
+}
+
+class Refuse extends LectureVente {
+  const Refuse(this.motif);
+  final String motif;
+}
+
+LectureVente interpreterVente(String saisie, Stock stock) {
+  final code = saisie.trim().toUpperCase();
+  if (stock.porteur(code) case final produit?) {
+    return AVendre((produit: produit, code: code));
+  }
+  if (stock.vendus.contains(code)) return Refuse('$code est déjà vendu.');
+  for (final produit in stock.produits) {
+    for (final MapEntry(key: etiquette, value: imeis)
+        in produit.telephones.entries) {
+      if (imeis.contains(code)) {
+        return AVendre((produit: produit, code: etiquette));
+      }
+    }
+    if (!produit.codes.any((boite) => memeBoite(boite, code))) continue;
+    if (produit.disponible <= 0) {
+      return Refuse('${produit.nom} n\'est plus en stock.');
+    }
+    return produit.parUnite
+        ? TelephoneAChoisir(produit)
+        : AVendre((produit: produit, code: null));
+  }
+  return Refuse(
+    '$code n\'est pas dans votre stock : inconnu, pas encore reçu, ou d\'un autre point de vente.',
+  );
+}

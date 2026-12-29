@@ -43,6 +43,8 @@ class CodeInconnu extends Lecture {
 }
 
 /// Un même code-barres se lit sur 12 chiffres (UPC) ou sur 13 avec un zéro devant (EAN).
+bool memeBoite(String a, String b) => _sansZero(a) == _sansZero(b);
+
 String _sansZero(String code) =>
     code.length == 13 && code.startsWith('0') ? code.substring(1) : code;
 
@@ -58,7 +60,7 @@ Lecture interpreter(String saisie, Envoi envoi, {String? modele}) {
     if (ligne != null) return TelephoneAttendu(code, ligne);
   }
   for (final ligne in envoi.lignes) {
-    if (ligne.codes.map(_sansZero).contains(_sansZero(code))) {
+    if (ligne.codes.any((boite) => memeBoite(boite, code))) {
       return ligne.parUnite ? BoiteDeTelephone(ligne) : Accessoire(ligne);
     }
   }

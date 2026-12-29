@@ -5,6 +5,7 @@ import '../synchronisation/bandeau.dart';
 import '../synchronisation/synchronisation.dart';
 import 'envoi.dart';
 import 'fiche_telephone.dart';
+import 'page_cloture.dart';
 import 'page_scan.dart';
 import 'quantite.dart';
 
@@ -62,12 +63,35 @@ class _PageEnvoiState extends ConsumerState<PageEnvoi> {
       appBar: AppBar(title: Text(envoi.reference)),
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.all(16),
-        child: FilledButton.icon(
-          onPressed: () => Navigator.of(context).push<void>(
-            MaterialPageRoute(builder: (_) => PageScan(envoi: envoi.id)),
-          ),
-          icon: const Icon(Icons.qr_code_scanner),
-          label: const Text('Scanner'),
+        child: Row(
+          spacing: 12,
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => PageCloture(envoi: envoi.id),
+                  ),
+                ),
+                child: const Text('Clôturer'),
+              ),
+            ),
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(builder: (_) => PageScan(envoi: envoi.id)),
+                ),
+                icon: const Icon(Icons.qr_code_scanner),
+                label: const Text('Scanner'),
+              ),
+            ),
+          ],
         ),
       ),
       body: SafeArea(
@@ -88,6 +112,16 @@ class _PageEnvoiState extends ConsumerState<PageEnvoi> {
                         const SizedBox(height: 8),
                         for (final ligne in envoi.lignes)
                           _LigneEnvoi(envoi: envoi, ligne: ligne),
+                        if (envoi.signalements.isNotEmpty) ...[
+                          const SizedBox(height: 16),
+                          Text('Produits signalés', style: textes.titleMedium),
+                          for (final signale in envoi.signalements)
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(signale.code),
+                              subtitle: Text(signale.reponse),
+                            ),
+                        ],
                         if (recus.isNotEmpty) ...[
                           const SizedBox(height: 16),
                           Text('Téléphones reçus', style: textes.titleMedium),
@@ -128,7 +162,8 @@ class _PageEnvoiState extends ConsumerState<PageEnvoi> {
                           MaterialPageRoute(
                             builder: (_) => FicheTelephone(
                               envoi: envoi.id,
-                              telephone: telephone,
+                              code: telephone.code,
+                              imeis: telephone.imeis,
                               nom: nom,
                             ),
                           ),

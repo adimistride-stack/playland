@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,10 +9,15 @@ import 'package:playland/features/connexion/compte.dart';
 import 'package:playland/features/connexion/depot_comptes.dart';
 import 'package:playland/features/reception/envoi.dart';
 import 'package:playland/features/reception/lecture.dart';
+import 'package:playland/features/reception/page_signalement.dart';
 import 'package:playland/features/reception/viseur.dart';
 import 'package:playland/features/synchronisation/depot_synchronisation.dart';
 
 import 'faux.dart';
+
+final _photo = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+);
 
 final _envoi = Envoi.depuisLigne(envoiServeur());
 
@@ -94,6 +101,7 @@ void main() {
             ),
             depotSynchronisationProvider.overrideWithValue(serveur),
             viseurProvider.overrideWithValue((_) => const Placeholder()),
+            appareilPhotoProvider.overrideWithValue(() async => _photo),
           ],
           child: const Application(),
         ),
@@ -191,6 +199,51 @@ void main() {
       expect(serveur.recues.values.single.contenu['imeis'], [
         '490154203237518',
       ]);
+    });
+
+    testWidgets('un code inconnu se signale avec une photo', (tester) async {
+      await ouvrir(tester);
+      await tester.tap(find.text('Scanner'));
+      await tester.pumpAndSettle();
+      await scanner(tester, '3700000000001');
+      serveur.coupure = true;
+      await tester.tap(find.text('Le signaler'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Envoyer à l\'administrateur'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Prenez d\'abord une photo'), findsOneWidget);
+      await tester.tap(find.text('Prendre une photo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Envoyer à l\'administrateur'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('est signalé.'), findsOneWidget);
+      await scanner(tester, '3700000000001');
+      expect(find.textContaining('est déjà signalé'), findsOneWidget);
+      expect(find.text('Le signaler'), findsNothing);
+
+      serveur.coupure = false;
+      await tester.pump(const Duration(seconds: 16));
+      await tester.pumpAndSettle();
+      final envoyee = serveur.recues.values.single;
+      expect(envoyee.contenu['code'], '3700000000001');
+      expect(serveur.photos, {envoyee.id: _photo});
+    });
+
+    testWidgets('la clôture montre les écarts puis ferme l\'envoi', (
+      tester,
+    ) async {
+      await ouvrir(tester);
+      await tester.tap(find.text('Clôturer'));
+      await tester.pumpAndSettle();
+      expect(find.text('Manque 1'), findsOneWidget);
+      expect(find.text('Manque 20'), findsOneWidget);
+      expect(find.text('PL00000001'), findsOneWidget);
+      serveur.coupure = true;
+      await tester.tap(find.text('Clôturer et envoyer le rapport'));
+      await tester.pumpAndSettle();
+      expect(find.text('ENV-1'), findsNothing);
+      expect(find.textContaining('Réception clôturée'), findsOneWidget);
+      expect(find.textContaining('1 opération en attente'), findsOneWidget);
     });
 
     testWidgets('la recherche trouve un téléphone par son IMEI', (

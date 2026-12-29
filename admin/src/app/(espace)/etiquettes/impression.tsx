@@ -29,7 +29,7 @@ export function Impression({
       {children}
       <Liste nom="format" id={`${id}-format`} libelle="Papier" choix={CHOIX_FORMATS} valeur="a4-24" />
       <Liste nom="type" id={`${id}-type`} libelle="Code imprimé" choix={CHOIX_TYPES} valeur="qr" />
-      <Button type="submit" variant="outline" className="h-12 px-6 text-base">
+      <Button type="submit" variant="outline" className="h-10 md:h-9 px-4 md:justify-self-start">
         Ouvrir le PDF
       </Button>
     </form>

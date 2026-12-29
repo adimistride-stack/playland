@@ -26,7 +26,7 @@ export default async function Etiquettes() {
         </Link>
         .
       </p>
-      <div className="mt-4 grid gap-4">
+      <div className="mt-4 grid items-start gap-4 xl:grid-cols-2 2xl:grid-cols-3">
         <Panneau titre="Étiquettes à l'avance">
           <p className="mb-3 text-sm text-muted-foreground">
             Sans modèle : elles se collent au départ ou à la réception, sur le téléphone de votre choix.

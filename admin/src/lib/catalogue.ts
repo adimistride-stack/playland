@@ -159,7 +159,7 @@ async function estJpeg(photo: Blob) {
   return a === 0xff && b === 0xd8 && c === 0xff;
 }
 
-export async function lirePhoto(serveur: SupabaseClient, fichier: string): Promise<Blob | null> {
-  const { data } = await serveur.storage.from(PHOTOS).download(fichier);
+export async function lirePhoto(serveur: SupabaseClient, fichier: string, depot = PHOTOS): Promise<Blob | null> {
+  const { data } = await serveur.storage.from(depot).download(fichier);
   return data;
 }

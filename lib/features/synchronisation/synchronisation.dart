@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/base_locale.dart';
 import '../connexion/depot_comptes.dart';
 import '../reception/envoi.dart';
+import '../vente/stock.dart';
 import 'depot_synchronisation.dart';
 import '../../core/operation.dart';
 
@@ -12,15 +14,25 @@ class EtatLocal {
   EtatLocal({
     this.operations = const [],
     List<Envoi> recus = const [],
+    Stock? stockRecu,
     this.horsLigne = false,
     this.horlogeDecalee = false,
     this.dejaLu = false,
-  }) : envois = [for (final envoi in recus) envoi.avec(_attente(operations))];
+  }) : envois = [
+         for (final envoi in recus)
+           if (envoi.avec(_attente(operations)) case final apres
+               when !apres.cloture)
+             apres,
+       ],
+       stock = stockRecu?.avec(_attente(operations), recus);
 
   final List<Operation> operations;
 
   /// Le dernier état du serveur, avec les gestes qui ne lui sont pas encore parvenus.
   final List<Envoi> envois;
+
+  /// Null tant que ce téléphone n'a jamais reçu le stock de ce compte.
+  final Stock? stock;
   final bool horsLigne;
   final bool horlogeDecalee;
 
@@ -64,8 +76,16 @@ class Synchronisation extends AsyncNotifier<EtatLocal> {
     return etat;
   }
 
-  Future<void> ajouter(Nature nature, Map<String, dynamic> contenu) async {
-    await _base.ajouter(_compte!, Operation.nouvelle(nature, contenu));
+  Future<void> ajouter(
+    Nature nature,
+    Map<String, dynamic> contenu, {
+    Uint8List? photo,
+  }) async {
+    await _base.ajouter(
+      _compte!,
+      Operation.nouvelle(nature, contenu),
+      photo: photo,
+    );
     state = AsyncData(await _relire());
     unawaited(synchroniser());
   }
@@ -84,10 +104,18 @@ class Synchronisation extends AsyncNotifier<EtatLocal> {
     try {
       var attente = await _lireAttente(compte);
       do {
-        final reponse = await ref
-            .read(depotSynchronisationProvider)
-            .synchroniser(compte, attente.take(_lot).toList());
-        await _base.recevoir(compte, reponse.refus, reponse.receptions);
+        final depot = ref.read(depotSynchronisationProvider);
+        final lot = attente.take(_lot).toList();
+        for (final operation in lot) {
+          if (operation.nature != Nature.produitInconnu) continue;
+          final photo = await _base.lireFichier(operation.id);
+          if (photo != null) await depot.deposerPhoto(operation.id, photo);
+        }
+        final reponse = await depot.synchroniser(compte, lot);
+        await _base.recevoir(compte, reponse.refus, {
+          'receptions': reponse.receptions,
+          'stock': reponse.stock,
+        });
         _horlogeDecalee = reponse.horlogeDecalee;
         // Un geste a pu s'ajouter pendant l'envoi.
         attente = await _lireAttente(compte);
@@ -110,12 +138,14 @@ class Synchronisation extends AsyncNotifier<EtatLocal> {
   Future<EtatLocal> _relire() async {
     final compte = _compte!;
     final receptions = await _base.lire(compte, 'receptions') as List?;
+    final stock = await _base.lire(compte, 'stock') as Map<String, dynamic>?;
     return EtatLocal(
       operations: await _base.lireOperations(compte),
       recus: [
         for (final envoi in receptions ?? const [])
           Envoi.depuisLigne(envoi as Map<String, dynamic>),
       ],
+      stockRecu: stock == null ? null : Stock.depuisLigne(stock),
       horsLigne: _horsLigne,
       horlogeDecalee: _horlogeDecalee,
       dejaLu: receptions != null,

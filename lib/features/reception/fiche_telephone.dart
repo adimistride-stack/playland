@@ -4,22 +4,25 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/operation.dart';
 import '../synchronisation/synchronisation.dart';
-import 'envoi.dart';
 import 'lecture.dart';
 import 'viseur.dart';
 
 /// F56 : l'IMEI s'ajoute à tout moment, par scan ou à la main, sans jamais être demandé.
 class FicheTelephone extends ConsumerStatefulWidget {
   const FicheTelephone({
-    required this.envoi,
-    required this.telephone,
+    required this.code,
+    required this.imeis,
     required this.nom,
+    this.envoi,
     super.key,
   });
 
-  final String envoi;
-  final Telephone telephone;
+  final String code;
+  final List<String> imeis;
   final String nom;
+
+  /// L'envoi en cours de réception, dont ce téléphone peut encore sortir.
+  final String? envoi;
 
   @override
   ConsumerState<FicheTelephone> createState() => _FicheTelephoneState();
@@ -28,7 +31,7 @@ class FicheTelephone extends ConsumerStatefulWidget {
 class _FicheTelephoneState extends ConsumerState<FicheTelephone> {
   late final _imeis = [
     for (var i = 0; i < 2; i++)
-      TextEditingController(text: widget.telephone.imeis.elementAtOrNull(i)),
+      TextEditingController(text: widget.imeis.elementAtOrNull(i)),
   ];
   String? _erreur;
 
@@ -44,8 +47,8 @@ class _FicheTelephoneState extends ConsumerState<FicheTelephone> {
     final navigation = Navigator.of(context);
     try {
       await ref.read(synchronisationProvider.notifier).ajouter(nature, {
-        'envoi': widget.envoi,
-        'code': widget.telephone.code,
+        'envoi': ?widget.envoi,
+        'code': widget.code,
         ...contenu,
       });
       navigation.pop();
@@ -77,7 +80,7 @@ class _FicheTelephoneState extends ConsumerState<FicheTelephone> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Annuler cette réception ?'),
-        content: Text('${widget.telephone.code} sortira de votre stock.'),
+        content: Text('${widget.code} sortira de votre stock.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -103,7 +106,7 @@ class _FicheTelephoneState extends ConsumerState<FicheTelephone> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(widget.telephone.code)),
+      appBar: AppBar(title: Text(widget.code)),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -150,11 +153,13 @@ class _FicheTelephoneState extends ConsumerState<FicheTelephone> {
               onPressed: _enregistrer,
               child: const Text('Enregistrer'),
             ),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: _annuler,
-              child: const Text('Annuler la réception de ce téléphone'),
-            ),
+            if (widget.envoi != null) ...[
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: _annuler,
+                child: const Text('Annuler la réception de ce téléphone'),
+              ),
+            ],
           ],
         ),
       ),

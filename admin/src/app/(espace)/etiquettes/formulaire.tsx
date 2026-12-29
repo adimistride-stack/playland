@@ -17,7 +17,7 @@ export function FormulairePlanche() {
         autoComplete="off"
         maxLength={3}
       />
-      <Button type="submit" disabled={enCours} className="h-12 px-6 text-base">
+      <Button type="submit" disabled={enCours} className="h-10 md:h-9 px-4 md:justify-self-start">
         {enCours ? "Préparation en cours" : "Préparer les étiquettes"}
       </Button>
       {etat.erreur && (

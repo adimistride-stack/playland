@@ -21,7 +21,7 @@ export function Liste({
   vide?: string;
 }) {
   return (
-    <div className="grid min-w-0 gap-2">
+    <div className="grid min-w-0 gap-1.5">
       <Label htmlFor={id}>{libelle}</Label>
       <select
         id={id}
@@ -30,7 +30,7 @@ export function Liste({
         key={valeur}
         defaultValue={valeur ?? ""}
         required={!vide}
-        className="h-12 w-full rounded-lg border border-input bg-card px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="h-10 md:h-9 w-full rounded-lg border border-input bg-card px-2.5 text-base md:text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <option value="" disabled={!vide}>
           {vide ?? "Choisir"}
@@ -53,7 +53,7 @@ export function Texte({
   ...options
 }: { nom: string; libelle: string; valeur?: string } & Omit<React.ComponentProps<"input">, "name">) {
   return (
-    <div className="grid min-w-0 gap-2">
+    <div className="grid min-w-0 gap-1.5">
       <Label htmlFor={id}>{libelle}</Label>
       <Input
         id={id}
@@ -61,7 +61,7 @@ export function Texte({
         defaultValue={valeur}
         maxLength={80}
         required
-        className="h-12 text-base md:text-base"
+        className="h-10 md:h-9 text-base md:text-sm"
         {...options}
       />
     </div>
