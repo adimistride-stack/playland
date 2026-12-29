@@ -124,7 +124,7 @@ export async function lireAlertes(serveur: SupabaseClient, envoi: string): Promi
   return lireTout((de, a) =>
     serveur
       .from("operation")
-      .select("id, faite_le, refus, auteur:profil(nom)")
+      .select("id, faite_le, refus, auteur:profil!operation_auteur_fkey(nom)")
       .eq("contenu->>envoi", envoi)
       .or("refus.not.is.null,horloge_decalee.is.true")
       .order("recue_le", { ascending: false })

@@ -8,7 +8,8 @@ enum Nature {
   produitInconnu('produit_inconnu', 'Produit signalé'),
   receptionCloturee('reception_cloturee', 'Réception clôturée'),
   imeis('imeis', 'IMEI'),
-  vente('vente', 'Vente');
+  vente('vente', 'Vente'),
+  annulation('annulation', 'Annulation');
 
   const Nature(this.code, this.libelle);
 

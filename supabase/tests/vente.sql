@@ -2,7 +2,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(36);
+select plan(62);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'admin@essai.invalid'),
@@ -147,6 +147,82 @@ select fixer_taux('XOF', 600);
 select is((select round(c.benefice, 2) from cout_vente c join ligne_vente l on l.id = c.ligne
   where l.vente = '10000000-0000-0000-0000-000000000021'), 68.83, 'il est calculé dès que le taux est saisi');
 select throws_ok($$ delete from vente $$, '42501', null, 'rien ne s''efface');
+
+-- F23, F24, F26 : panier, paiement, annulation. Le téléphone 2 arrive, 11 chargeurs resteront.
+create function pg_temp.annuler(rang int, vente int, heure time, motif text default 'Erreur de saisie') returns text
+  language sql as $$
+  select synchroniser(jsonb_build_array(jsonb_build_object(
+      'id', '10000000-0000-0000-0000-' || lpad(rang::text, 12, '0'), 'nature', 'annulation',
+      'contenu', jsonb_build_object('vente', '10000000-0000-0000-0000-' || lpad(vente::text, 12, '0'), 'motif', motif),
+      'faite_le', '2026-12-28T' || heure || 'Z')), now()) -> 'resultats' -> 0 ->> 'refus' $$;
+create function pg_temp.payer(rang int, paiement text, articles jsonb) returns text language sql as $$
+  select pg_temp.envoyer(rang, 'vente', jsonb_build_object('articles', articles, 'paiement', paiement)) $$;
+reset role;
+create function pg_temp.chargeurs() returns int language sql security definer as $$
+  select quantite from public.stock_accessoire where modele = '00000000-0000-0000-0000-0000000000d2'
+    and point_de_vente = '00000000-0000-0000-0000-0000000000e1' $$;
+grant execute on all functions in schema pg_temp to authenticated;
+set local role authenticated;
+
+select pg_temp.agir('b');
+select is(pg_temp.envoyer(30, 'telephone_recu', '{"code": "PL00000002"}'), null, 'un second téléphone arrive');
+select is(pg_temp.payer(31, 'wave', '[{"code": "PL00000002", "prix": 393600},
+  {"modele": "00000000-0000-0000-0000-0000000000d2", "quantite": 2, "prix": 6560}]'), null, 'un panier se vend en une fois');
+select is(pg_temp.payer(32, 'cheque', '[{"modele": "00000000-0000-0000-0000-0000000000d2", "quantite": 1, "prix": 6560}]'),
+  'Le serveur a refusé cette opération.', 'un moyen de paiement inconnu est refusé');
+select is(pg_temp.chargeurs(), 11, 'sans rien sortir du stock');
+select is(synchroniser('[]', now()) ->> 'delai_annulation', '30', 'le téléphone connaît le délai');
+select ok(synchroniser('[]', now()) -> 'ventes' @> '[{"paiement": "wave"}]', 'et les ventes récentes du vendeur');
+select is(pg_temp.annuler(33, 31, '08:31'), 'Le délai de 30 minutes pour annuler est dépassé.', 'trop tard');
+select is(pg_temp.annuler(34, 31, '08:30', ' '), 'Indiquez le motif de l''annulation.', 'pas sans motif');
+select pg_temp.agir('c');
+select is(pg_temp.annuler(35, 31, '08:10'), 'Vente introuvable.', 'ni la vente d''un autre');
+select pg_temp.agir('b');
+select is(pg_temp.annuler(36, 31, '08:30'), null, 'annulée dans le délai');
+select is(pg_temp.annuler(37, 31, '08:30'), 'Cette vente est déjà annulée.', 'une seule fois');
+select is(pg_temp.chargeurs(), 13, 'les chargeurs reviennent');
+select throws_ok($$ select choisir_delai_annulation(600) $$, '42501', null, 'le vendeur ne règle pas le délai');
+select pg_temp.agir('a');
+select results_eq($$ select u.statut::text, v.motif_annulation from vente v join ligne_vente l on l.vente = v.id
+    join unite u on u.id = l.unite where v.id = '10000000-0000-0000-0000-000000000031' $$,
+  $$ values ('en_stock', 'Erreur de saisie') $$, 'le téléphone revient, la vente reste lisible');
+
+-- F27 : prix négocié.
+select pg_temp.agir('b');
+select is(pg_temp.vendre(40, '[{"modele": "00000000-0000-0000-0000-0000000000d2", "quantite": 1, "prix": 5000,
+  "prix_affiche": 6560, "motif": "Convenu au téléphone"}]'), null, 'un prix négocié ne bloque pas la vente');
+select throws_ok($$ select repondre_prix(gen_random_uuid(), true) $$, '42501', null, 'le vendeur ne répond pas lui-même');
+select pg_temp.agir('a');
+select lives_ok($$ select repondre_prix(l.id, false, 'Pas convenu') from ligne_vente l
+  where l.vente = '10000000-0000-0000-0000-000000000040' $$, 'l''administrateur conteste');
+select throws_ok($$ select repondre_prix(l.id, true) from ligne_vente l
+  where l.vente = '10000000-0000-0000-0000-000000000040' $$, 'P0001', null, 'une seule réponse');
+select pg_temp.agir('b');
+select is(synchroniser('[]', now()) #> '{ventes}' @> '[{"lignes": [{"prix": 5000, "prix_affiche": 6560,
+  "decision": "conteste", "reponse": "Pas convenu"}]}]', true, 'le vendeur lit la réponse, le prix payé reste');
+
+-- F49 : la vente 5 portait le téléphone déjà vendu par la vente 4.
+select pg_temp.agir('a');
+select is((select x #>> '{conflits,0,remplacants,0}' from jsonb_array_elements(ventes_refusees()) x
+  where x ->> 'id' = '10000000-0000-0000-0000-000000000005'), 'PL00000002', 'un remplaçant est proposé');
+select lives_ok($$ select traiter_vente_refusee('10000000-0000-0000-0000-000000000005', 'retenir') $$,
+  'la seconde vente est retenue');
+select results_eq($$ select id, annulee_le is null from vente where id in
+    ('10000000-0000-0000-0000-000000000004', '10000000-0000-0000-0000-000000000005') order by id $$,
+  $$ values ('10000000-0000-0000-0000-000000000004'::uuid, false), ('10000000-0000-0000-0000-000000000005', true) $$,
+  'à la place de la première');
+select pg_temp.agir('b');
+select pg_temp.vendre(41, '[{"code": "PL00000001", "prix": 393600}]');
+select pg_temp.agir('a');
+select lives_ok($$ select traiter_vente_refusee('10000000-0000-0000-0000-000000000041', 'remplacer',
+  'PL00000001', 'PL00000002') $$, 'un autre téléphone a été remis');
+select throws_ok($$ select traiter_vente_refusee('10000000-0000-0000-0000-000000000041', 'classer', motif => 'x') $$,
+  'P0001', null, 'réglée une fois');
+select pg_temp.agir('b');
+select is(pg_temp.annuler(42, 6, '08:10'), null, 'le vendeur annule une vente refusée');
+select pg_temp.agir('a');
+select is((select count(*)::int from jsonb_array_elements(ventes_refusees()) x
+  where right(x ->> 'id', 2) in ('05', '06', '41')), 0, 'plus rien à régler pour elles');
 
 select * from finish();
 rollback;

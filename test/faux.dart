@@ -26,6 +26,7 @@ class FauxServeur implements DepotSynchronisation {
   bool coupure = false;
   bool reponsePerdue = false;
   bool horlogeDecalee = false;
+  List<Object?> ventes = const [];
   final refus = <String, String>{};
   final recues = <String, Operation>{};
   int appels = 0;
@@ -48,6 +49,8 @@ class FauxServeur implements DepotSynchronisation {
       },
       receptions: receptions,
       stock: stock,
+      ventes: ventes,
+      delaiAnnulation: 30,
       horlogeDecalee: horlogeDecalee,
     );
   }

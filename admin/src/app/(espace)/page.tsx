@@ -6,19 +6,26 @@ import { lireDevises } from "@/lib/devises";
 import { lireATraiter } from "@/lib/envois";
 import { lirePointsDeVente } from "@/lib/points-de-vente";
 import { listerVendeurs } from "@/lib/vendeurs";
+import { lirePrixAConfirmer, lireVentesRefusees } from "@/lib/ventes";
 import { Cartes, CASE, Panneau } from "./panneau";
 
 export const metadata: Metadata = { title: "Tableau de bord" };
 
 export default async function TableauDeBord() {
   const { client, compte } = await exigerAdministrateur();
-  const [aTraiter, devises, modeles, points, vendeurs] = await Promise.all([
+  const [aTraiter, devises, modeles, points, vendeurs, refusees, aConfirmer] = await Promise.all([
     lireATraiter(client),
     lireDevises(client),
     lireModeles(client),
     lirePointsDeVente(client),
     listerVendeurs(client),
+    lireVentesRefusees(client),
+    lirePrixAConfirmer(client),
   ]);
+  const ventesATraiter = [
+    { libelle: "Ventes refusées, argent à vérifier", nombre: refusees.length },
+    { libelle: "Prix à confirmer", nombre: aConfirmer.length },
+  ].filter(({ nombre }) => nombre > 0);
   const totaux = [
     { chemin: "/catalogue", libelle: "Modèles au catalogue", nombre: modeles.length },
     { chemin: "/points-de-vente", libelle: "Points de vente", nombre: points.length },
@@ -41,6 +48,19 @@ export default async function TableauDeBord() {
           </li>
         ))}
       </ul>
+      {ventesATraiter.length > 0 && (
+        <Panneau titre="Ventes à traiter" className="mt-4">
+          <Cartes>
+            {ventesATraiter.map(({ libelle, nombre }) => (
+              <li key={libelle}>
+                <Link href="/ventes" className={CASE}>
+                  {libelle} : <span className="font-semibold">{nombre}</span>
+                </Link>
+              </li>
+            ))}
+          </Cartes>
+        </Panneau>
+      )}
       {aTraiter.length > 0 && (
         <Panneau titre="Réceptions à traiter" className="mt-4">
           <Cartes>

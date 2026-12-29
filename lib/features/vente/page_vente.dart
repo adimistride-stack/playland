@@ -4,10 +4,12 @@ import 'package:material_ui/material_ui.dart';
 import '../reception/ecran_scan.dart';
 import '../synchronisation/synchronisation.dart';
 import 'page_article.dart';
+import 'page_panier.dart';
 import 'page_stock.dart';
+import 'panier.dart';
 import 'stock.dart';
 
-/// F21 : un scan, le prix, la validation, puis le client suivant.
+/// F21, F23 : un scan par article, puis l'encaissement et le client suivant.
 class PageVente extends ConsumerStatefulWidget {
   const PageVente({super.key});
 
@@ -63,31 +65,71 @@ class _PageVenteState extends ConsumerState<PageVente> {
   }
 
   Future<void> _vendre(Article article) async {
-    final vendu = await Navigator.of(context).push<String>(
+    final (:produit, :code) = article;
+    final panier = ref.read(panierProvider.notifier);
+    if (code != null && panier.contient(code)) {
+      return _dire('$code est déjà dans le panier.', alerte: true);
+    }
+    if (code == null && panier.quantiteDe(produit.modele) >= produit.quantite) {
+      return _dire(
+        'Tout le stock de ${produit.nom} est déjà dans le panier.',
+        alerte: true,
+      );
+    }
+    final encaisser = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) =>
-            PageArticle(modele: article.produit.modele, code: article.code),
+        builder: (_) => PageArticle(modele: produit.modele, code: code),
       ),
     );
-    _dire(
-      vendu ?? 'Vente abandonnée. Scannez un autre article.',
-      alerte: false,
-    );
+    if (!mounted) return;
+    switch (encaisser) {
+      case true:
+        await _encaisser();
+      case false:
+        _dire('Ajouté : ${produit.nom}. Scannez l\'article suivant.');
+      case null:
+        _dire('Article non ajouté. Scannez un autre article.');
+    }
+  }
+
+  Future<void> _encaisser() async {
+    final vendu = await Navigator.of(context)
+        .push<String>(MaterialPageRoute(builder: (_) => const PagePanier()));
+    _dire(vendu ?? 'Le panier attend. Scannez un autre article ou encaissez.');
   }
 
   @override
-  Widget build(BuildContext context) => EcranScan(
-    titre: 'Vendre',
-    message: _message,
-    alerte: _alerte,
-    auCode: _lire,
-    actions: [
-      ListTile(
-        leading: const Icon(Icons.search),
-        title: const Text('Sans étiquette : chercher dans le stock'),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: _chercher,
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final panier = ref.watch(panierProvider);
+    final stock = ref.watch(synchronisationProvider).value?.stock;
+    return EcranScan(
+      titre: 'Vendre',
+      message: _message,
+      alerte: _alerte,
+      auCode: _lire,
+      actions: [
+        if (panier.isNotEmpty && stock != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: _encaisser,
+                icon: const Icon(Icons.shopping_cart),
+                label: Text(
+                  'Encaisser, ${ecrireArticles(panier)}, '
+                  '${stock.ecrire(totalDe(panier))}',
+                ),
+              ),
+            ),
+          ),
+        ListTile(
+          leading: const Icon(Icons.search),
+          title: const Text('Sans étiquette : chercher dans le stock'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: _chercher,
+        ),
+      ],
+    );
+  }
 }

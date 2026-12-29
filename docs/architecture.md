@@ -79,6 +79,13 @@ flowchart LR
 3. `prive.figer_benefices` calcule les coûts manquants à chaque vente et à chaque taux saisi, sans
    toucher aux bénéfices déjà figés.
 
+## Panier, annulation, prix négocié, double vente
+
+1. Le panier vit en mémoire sur le téléphone ; la validation en fait une seule opération `vente`.
+2. L'annulation est une opération `annulation`, appliquée après la vente qu'elle vise, même envoyées ensemble. Le serveur juge le délai.
+3. Une vente refusée reste dans `operation`. La page « Ventes » la lit par `ventes_refusees` et la règle par `traiter_vente_refusee`.
+4. Une vente annulée garde sa ligne de `cout_vente` : les calculs à venir écartent `vente.annulee_le`.
+
 ### À régler avec le vrai serveur (Inc-27)
 
 Les connexions du site partent de Next.js : le service `auth` voit une seule adresse IP pour tous les

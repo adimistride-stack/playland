@@ -2,6 +2,36 @@
 
 Le plus récent en haut. Une ligne par champ, deux au plus.
 
+## ADR-028 - Double vente et douchette
+
+- **Date** : 2026-12-29
+- **Statut** : Décidé pendant l'Inc-15
+- **Contexte** : F49 et F28.
+- **Décision** : la première vente arrivée est retenue ; l'autre attend sur la page « Ventes ». L'administrateur la classe, l'enregistre avec le téléphone réellement remis, ou la retient à la place de la première, qui est alors annulée. Une douchette est lue comme un clavier sur les écrans de scan.
+- **Limite** : la première vente ne se remplace pas si elle contient d'autres articles.
+- **Alternatives écartées** : annuler un seul article d'une vente (tous les calculs devraient le filtrer) ; un module Bluetooth pour la douchette (le mode clavier suffit).
+- **Impact** : métier, financier.
+
+## ADR-027 - Prix négocié
+
+- **Date** : 2026-12-29
+- **Statut** : Décidé pendant l'Inc-14
+- **Contexte** : F27.
+- **Décision** : la vente garde le prix payé, le prix affiché et le motif. Le serveur ne la refuse jamais pour son prix. L'administrateur répond une fois, confirmé ou contesté, avec un message facultatif que le vendeur lit dans « Mes ventes ». Un prix contesté ne change ni la vente ni ce que le vendeur doit : le montant payé.
+- **Motif** : demandé par l'application, jamais exigé par le serveur.
+- **Impact** : métier, financier.
+
+## ADR-026 - Panier, paiement et annulation
+
+- **Date** : 2026-12-29
+- **Statut** : Décidé pendant l'Inc-13
+- **Contexte** : F23, F24 et F26.
+- **Décision** : une vente porte plusieurs lignes et un moyen de paiement. Annulée, elle reste en base avec son motif, rend le stock et ne compte plus : tout calcul d'argent ou de bénéfice écarte `annulee_le`. Le délai, 30 minutes, se règle sur la page « Ventes ».
+- **Délai** : mesuré entre deux heures du même téléphone, pour qu'une annulation faite sans Internet reste valable.
+- **Limite** : un vendeur qui recule l'horloge peut annuler trop tard. L'historique garde l'heure d'arrivée de l'annulation.
+- **Alternatives écartées** : juger à l'heure d'arrivée (refuserait les annulations faites sans Internet).
+- **Impact** : métier, financier.
+
 ## ADR-025 - Éléments compacts sur les grands écrans
 
 - **Date** : 2026-12-29

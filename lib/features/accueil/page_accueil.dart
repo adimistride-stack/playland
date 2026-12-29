@@ -9,6 +9,7 @@ import '../reception/page_envoi.dart';
 import '../synchronisation/bandeau.dart';
 import '../synchronisation/synchronisation.dart';
 import '../vente/page_vente.dart';
+import '../vente/page_ventes.dart';
 
 class PageAccueil extends ConsumerStatefulWidget {
   const PageAccueil({required this.compte, super.key});
@@ -108,7 +109,20 @@ class _PageAccueilState extends ConsumerState<PageAccueil> {
                       style: textes.headlineSmall,
                     ),
                     if (widget.compte.pointDeVente case final nom?) Text(nom),
-                    const SizedBox(height: 24),
+                    if (etat?.stock != null)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: () => Navigator.of(context).push<void>(
+                            MaterialPageRoute(
+                              builder: (_) => const PageVentes(),
+                            ),
+                          ),
+                          icon: const Icon(Icons.receipt_long),
+                          label: const Text('Mes ventes'),
+                        ),
+                      ),
+                    const SizedBox(height: 16),
                     Text('Envois à recevoir', style: textes.titleMedium),
                     const SizedBox(height: 8),
                     ...switch (etat) {

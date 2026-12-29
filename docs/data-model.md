@@ -24,8 +24,8 @@ Une ligne par table, ajoutée par l'incrément qui la crée. Le détail est dans
 | `imei` | un IMEI et son téléphone, deux au plus par téléphone (F56) | administrateur | `synchroniser` |
 | `stock_accessoire` | quantité d'un accessoire dans un point de vente | administrateur | `synchroniser` |
 | `signalement` | code inconnu, commentaire et réponse de l'administrateur (F18) ; la photo porte son identifiant | administrateur | `synchroniser`, `traiter_signalement` |
-| `vente` | point de vente, vendeur, devise, heure du téléphone et heure d'arrivée (F25) | administrateur | `synchroniser`, ajout seulement |
-| `ligne_vente` | modèle, téléphone ou quantité, prix payé et prix du catalogue ce jour-là | administrateur | `synchroniser`, ajout seulement |
+| `vente` | point de vente, vendeur, devise, paiement, heure du téléphone et d'arrivée, annulation et motif (F24 à F26) | administrateur ; les siennes récentes pour un vendeur, par `synchroniser` | `synchroniser`, `traiter_vente_refusee` |
+| `ligne_vente` | modèle, téléphone ou quantité, prix payé, prix du catalogue ; prix affiché, motif et réponse si négocié (F27) | administrateur ; comme `vente` | `synchroniser`, `repondre_prix` |
 | `cout_vente` | coût et bénéfice d'une ligne, figés (F37) ; absents tant qu'un taux manque | administrateur | fonctions et déclencheurs de la base, ajout seulement |
 | `operation` | geste d'un vendeur : heure du téléphone, heure d'arrivée, décalage, refus (F55) | administrateur | `synchroniser`, ajout seulement |
 | `historique` | qui a fait quoi, sur quoi, quand, et la fiche d'avant une modification (F47) | administrateur | fonctions et déclencheurs de la base, ajout seulement |

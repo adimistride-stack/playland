@@ -10,6 +10,8 @@ typedef Reponse = ({
   Map<String, String?> refus,
   Object? receptions,
   Object? stock,
+  Object? ventes,
+  int? delaiAnnulation,
   bool horlogeDecalee,
 });
 
@@ -43,6 +45,8 @@ class DepotSynchronisation {
         },
         receptions: reponse['receptions'],
         stock: reponse['stock'],
+        ventes: reponse['ventes'],
+        delaiAnnulation: reponse['delai_annulation'] as int?,
         horlogeDecalee: reponse['horloge_decalee'] as bool,
       );
     } on PostgrestException catch (erreur) {

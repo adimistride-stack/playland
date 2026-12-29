@@ -4,11 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/base_locale.dart';
-import '../../core/operation.dart';
 import '../reception/fiche_telephone.dart';
 import '../synchronisation/bandeau.dart';
 import '../synchronisation/depot_synchronisation.dart';
 import '../synchronisation/synchronisation.dart';
+import 'panier.dart';
 
 /// Téléchargée une seule fois, puis lue sur le téléphone. Null si elle n'est pas encore venue.
 final photoProvider = FutureProvider.autoDispose.family<Uint8List?, String>((
@@ -26,8 +26,8 @@ final photoProvider = FutureProvider.autoDispose.family<Uint8List?, String>((
   }
 });
 
-/// Le modèle, sa photo et son prix. Rend une phrase qui résume la vente, ou null si elle est
-/// abandonnée.
+/// Le modèle, sa photo et son prix, négocié au besoin (F27). Met l'article au panier. Rend vrai
+/// pour encaisser tout de suite, faux pour continuer, null si rien n'est ajouté.
 class PageArticle extends ConsumerStatefulWidget {
   const PageArticle({required this.modele, required this.code, super.key});
 
@@ -39,29 +39,16 @@ class PageArticle extends ConsumerStatefulWidget {
 }
 
 class _PageArticleState extends ConsumerState<PageArticle> {
+  final _prix = TextEditingController();
+  final _motif = TextEditingController();
   int _quantite = 1;
-  bool _enCours = false;
-  String? _erreur;
+  bool _negocie = false;
 
-  Future<void> _valider(num prix, String resume) async {
-    final navigation = Navigator.of(context);
-    setState(() => _enCours = true);
-    try {
-      await ref.read(synchronisationProvider.notifier).ajouter(Nature.vente, {
-        'articles': [
-          widget.code == null
-              ? {'modele': widget.modele, 'quantite': _quantite, 'prix': prix}
-              : {'code': widget.code, 'prix': prix},
-        ],
-      });
-      navigation.pop(resume);
-    } on Exception {
-      if (!mounted) return;
-      setState(() {
-        _enCours = false;
-        _erreur = 'La vente n\'a pas pu être enregistrée sur le téléphone. Vérifiez la place libre.';
-      });
-    }
+  @override
+  void dispose() {
+    _prix.dispose();
+    _motif.dispose();
+    super.dispose();
   }
 
   @override
@@ -69,10 +56,12 @@ class _PageArticleState extends ConsumerState<PageArticle> {
     final stock = ref.watch(synchronisationProvider).value?.stock;
     final produit = stock?.produitDe(widget.modele);
     final imeis = produit?.telephones[widget.code];
-    final present = widget.code == null
-        ? (produit?.quantite ?? 0) >= _quantite
-        : imeis != null;
-    if (stock == null || produit == null || (!present && !_enCours)) {
+    // Ce qui est déjà au panier n'est plus à vendre.
+    ref.watch(panierProvider);
+    final panier = ref.read(panierProvider.notifier);
+    final libre = (produit?.quantite ?? 0) - panier.quantiteDe(widget.modele);
+    final present = widget.code == null ? libre >= _quantite : imeis != null;
+    if (stock == null || produit == null || !present) {
       return Scaffold(
         appBar: AppBar(title: const Text('Vente')),
         body: const Padding(
@@ -84,21 +73,55 @@ class _PageArticleState extends ConsumerState<PageArticle> {
     final theme = Theme.of(context);
     final textes = theme.textTheme;
     final prix = produit.prix;
-    final total = prix == null ? null : stock.ecrire(prix * _quantite);
+    final paye = _negocie ? stock.lireMontant(_prix.text) : prix;
+    final motif = _motif.text.trim();
+    final complet =
+        paye != null && (!_negocie || paye == prix || motif.isNotEmpty);
+
+    void ajouter(bool encaisser) {
+      panier.ajouter(
+        LignePanier(
+          modele: produit.modele,
+          nom: produit.nom,
+          code: widget.code,
+          quantite: widget.code == null ? _quantite : 1,
+          prixAffiche: prix!,
+          prix: paye!,
+          motif: motif,
+        ),
+      );
+      Navigator.of(context).pop(encaisser);
+    }
+
     return Scaffold(
       appBar: AppBar(title: const Text('Vente')),
-      bottomNavigationBar: total == null
+      bottomNavigationBar: prix == null
           ? null
           : SafeArea(
               minimum: const EdgeInsets.all(16),
-              child: FilledButton(
-                onPressed: _enCours
-                    ? null
-                    : () => _valider(
-                        prix!,
-                        'Vendu : ${_quantite > 1 ? '$_quantite ' : ''}${produit.nom}, $total.',
+              child: Padding(
+                padding: EdgeInsets.only(
+                  bottom: MediaQuery.viewInsetsOf(context).bottom,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    FilledButton(
+                      onPressed: complet ? () => ajouter(true) : null,
+                      child: Text(
+                        paye == null
+                            ? 'Encaisser'
+                            : 'Encaisser, ${stock.ecrire(paye * _quantite)}',
                       ),
-                child: Text('Valider la vente, $total'),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton(
+                      onPressed: complet ? () => ajouter(false) : null,
+                      child: const Text('Ajouter au panier et continuer'),
+                    ),
+                  ],
+                ),
               ),
             ),
       body: SafeArea(
@@ -123,7 +146,52 @@ class _PageArticleState extends ConsumerState<PageArticle> {
                     const Text(
                       'Ce modèle n\'a pas encore de prix dans votre devise. Demandez-le à votre '
                       'administrateur.',
+                    )
+                  else if (!_negocie)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: () => setState(() => _negocie = true),
+                        child: const Text('Vendre à un autre prix'),
+                      ),
+                    )
+                  else ...[
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _prix,
+                      autofocus: true,
+                      onChanged: (_) => setState(() {}),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      textInputAction: TextInputAction.next,
+                      decoration: InputDecoration(
+                        labelText: widget.code == null
+                            ? 'Prix convenu pour une pièce'
+                            : 'Prix convenu',
+                        suffixText: stock.devise,
+                        border: const OutlineInputBorder(),
+                        errorText:
+                            _prix.text.isNotEmpty &&
+                                stock.lireMontant(_prix.text) == null
+                            ? 'Ce montant n\'est pas valable.'
+                            : null,
+                      ),
                     ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _motif,
+                      onChanged: (_) => setState(() {}),
+                      maxLength: 200,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: const InputDecoration(
+                        labelText: 'Motif',
+                        helperText:
+                            'La vente sera marquée « Prix à confirmer ».',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 8),
                   if (widget.code case final code?)
                     ListTile(
@@ -176,21 +244,13 @@ class _PageArticleState extends ConsumerState<PageArticle> {
                             ),
                           ),
                           IconButton.outlined(
-                            onPressed: _quantite < produit.quantite
+                            onPressed: _quantite < libre
                                 ? () => setState(() => _quantite++)
                                 : null,
                             tooltip: 'Une pièce de plus',
                             icon: const Icon(Icons.add),
                           ),
                         ],
-                      ),
-                    ),
-                  if (_erreur case final erreur?)
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        erreur,
-                        style: TextStyle(color: theme.colorScheme.error),
                       ),
                     ),
                 ],

@@ -7,6 +7,7 @@ import '../../core/base_locale.dart';
 import '../connexion/depot_comptes.dart';
 import '../reception/envoi.dart';
 import '../vente/stock.dart';
+import '../vente/vente.dart';
 import 'depot_synchronisation.dart';
 import '../../core/operation.dart';
 
@@ -15,6 +16,8 @@ class EtatLocal {
     this.operations = const [],
     List<Envoi> recus = const [],
     Stock? stockRecu,
+    List<Vente> ventesRecues = const [],
+    this.delaiAnnulation = 30,
     this.horsLigne = false,
     this.horlogeDecalee = false,
     this.dejaLu = false,
@@ -24,7 +27,8 @@ class EtatLocal {
                when !apres.cloture)
              apres,
        ],
-       stock = stockRecu?.avec(_attente(operations), recus);
+       stock = stockRecu?.avec(_attente(operations), recus, ventesRecues),
+       ventes = ventesAvec(ventesRecues, stockRecu, _attente(operations));
 
   final List<Operation> operations;
 
@@ -33,6 +37,12 @@ class EtatLocal {
 
   /// Null tant que ce téléphone n'a jamais reçu le stock de ce compte.
   final Stock? stock;
+
+  /// Les ventes récentes de ce vendeur.
+  final List<Vente> ventes;
+
+  /// En minutes, réglé par l'administrateur.
+  final int delaiAnnulation;
   final bool horsLigne;
   final bool horlogeDecalee;
 
@@ -115,6 +125,8 @@ class Synchronisation extends AsyncNotifier<EtatLocal> {
         await _base.recevoir(compte, reponse.refus, {
           'receptions': reponse.receptions,
           'stock': reponse.stock,
+          'ventes': reponse.ventes,
+          'delai_annulation': reponse.delaiAnnulation,
         });
         _horlogeDecalee = reponse.horlogeDecalee;
         // Un geste a pu s'ajouter pendant l'envoi.
@@ -139,7 +151,14 @@ class Synchronisation extends AsyncNotifier<EtatLocal> {
     final compte = _compte!;
     final receptions = await _base.lire(compte, 'receptions') as List?;
     final stock = await _base.lire(compte, 'stock') as Map<String, dynamic>?;
+    final ventes = await _base.lire(compte, 'ventes') as List?;
     return EtatLocal(
+      ventesRecues: [
+        for (final vente in ventes ?? const [])
+          Vente.depuisLigne(vente as Map<String, dynamic>),
+      ],
+      delaiAnnulation:
+          await _base.lire(compte, 'delai_annulation') as int? ?? 30,
       operations: await _base.lireOperations(compte),
       recus: [
         for (final envoi in receptions ?? const [])

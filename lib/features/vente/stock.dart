@@ -1,6 +1,7 @@
 import '../../core/operation.dart';
 import '../reception/envoi.dart';
 import '../reception/lecture.dart';
+import 'vente.dart';
 
 class Produit {
   const Produit({
@@ -90,8 +91,13 @@ class Stock {
   Produit? porteur(String code) =>
       produits.where((p) => p.telephones.containsKey(code)).firstOrNull;
 
-  /// Le stock tel que le serveur le rendra une fois ces opérations appliquées.
-  Stock avec(Iterable<Operation> operations, List<Envoi> envois) {
+  /// Le stock tel que le serveur le rendra une fois ces opérations appliquées. `ventes` : celles
+  /// qu'il a déjà, pour remettre en rayon ce qu'une annulation en attente rend.
+  Stock avec(
+    Iterable<Operation> operations,
+    List<Envoi> envois, [
+    List<Vente> ventes = const [],
+  ]) {
     final apres = {for (final produit in produits) produit.modele: produit};
     final partis = {...vendus};
 
@@ -112,7 +118,19 @@ class Stock {
       }
     }
 
-    for (final Operation(:nature, :contenu) in operations) {
+    final attendues = {
+      for (final operation in operations)
+        if (operation.nature == Nature.vente) operation.id,
+    };
+    final annulees = {
+      for (final operation in operations)
+        if (operation.nature == Nature.annulation)
+          operation.contenu['vente'] as String,
+    };
+
+    for (final Operation(:id, :nature, :contenu) in operations) {
+      // Faite puis annulée avant tout envoi : le stock n'a pas bougé.
+      if (nature == Nature.vente && annulees.contains(id)) continue;
       final code = contenu['code'] as String?;
       switch (nature) {
         case Nature.telephoneRecu:
@@ -153,6 +171,23 @@ class Stock {
               partis.add(vendu);
             }
           }
+        case Nature.annulation:
+          if (attendues.contains(contenu['vente'])) break;
+          final vente = ventes
+              .where((v) => v.id == contenu['vente'] && !v.annulee)
+              .firstOrNull;
+          for (final ligne in vente?.lignes ?? const <LigneVendue>[]) {
+            if (ligne.code case final rendu?) {
+              partis.remove(rendu);
+              if (apres[ligne.modele] case final produit?) {
+                apres[produit.modele] = produit._avec(
+                  telephones: {...produit.telephones, rendu: const []},
+                );
+              }
+            } else {
+              compter(ligne.modele, ligne.quantite);
+            }
+          }
         case Nature.produitInconnu || Nature.receptionCloturee:
           break;
       }
@@ -163,6 +198,17 @@ class Stock {
       produits: apres.values.toList(),
       vendus: partis,
     );
+  }
+
+  /// Lit un prix saisi, avec une virgule ou des espaces. Null s'il ne convient pas à la devise.
+  num? lireMontant(String saisie) {
+    final texte = saisie.replaceAll(RegExp(r'\s'), '').replaceAll(',', '.');
+    final motif = decimales == 0
+        ? r'^\d{1,11}$'
+        : '^\\d{1,11}(\\.\\d{1,$decimales})?\$';
+    if (!RegExp(motif).hasMatch(texte)) return null;
+    final montant = num.parse(texte);
+    return montant > 0 ? montant : null;
   }
 
   /// « 393 600 XAF », avec des espaces qui ne se coupent pas en fin de ligne.
