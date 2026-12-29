@@ -2,7 +2,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(44);
+select plan(46);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'admin@essai.invalid'),
@@ -65,6 +65,9 @@ select pg_temp.agir('b');
 select is(synchroniser('[]', now()) -> 'receptions' -> 0 ->> 'reference', 'pgTAP 1', 'le vendeur reçoit son envoi');
 select is(jsonb_array_length(synchroniser('[]', now()) -> 'receptions'), 1, 'et pas celui d''une autre boutique');
 select ok(synchroniser('[]', now())::text !~ '431|cout|achat|benefice', 'sans aucun coût');
+select is(synchroniser('[]', now()) #>> '{receptions,0,lignes,0,nom}', 'Chargeur', 'le modèle est nommé sans sa marque');
+select is((select m ->> 'marque' from jsonb_array_elements(synchroniser('[]', now()) #> '{stock,modeles}') m
+  where m ->> 'nom' = 'Chargeur'), 'pgTAP', 'le stock donne la marque à part');
 select is(synchroniser('[]', now()) #> '{receptions,0,lignes,1,codes}', '["PGTAP-BOITE"]', 'avec les codes des boîtes');
 select is(jsonb_array_length(synchroniser('[]', now()) #> '{receptions,0,telephones}'), 2, 'et les téléphones attendus');
 select is((select count(*)::int from unite) + (select count(*)::int from operation) + (select count(*)::int from imei)

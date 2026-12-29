@@ -16,15 +16,22 @@ export const FRAIS = [
 ];
 
 type Entete = { id: string; reference: string; date_envoi: string; statut: Statut; point: { nom: string; ville: string } };
-export type ResumeEnvoi = Entete & { lignes: { quantite: number }[] };
+export type ResumeEnvoi = Entete & { point_de_vente: string; origine: { nom: string } | null; lignes: { quantite: number }[] };
 export type LigneEnvoi = {
   quantite: number;
   recue: number;
-  modele: { id: string; marque: string; nom: string; suivi: Suivi };
+  modele: { id: string; marque: string; nom: string; suivi: Suivi; description: string; photo: string | null };
   cout: { prix_achat: number; devise: string } | null;
 };
 export type Frais = { nature: string; montant: number; devise: string };
-export type Envoi = Entete & { point_de_vente: string; parti_le: string | null; lignes: LigneEnvoi[]; frais: Frais[] };
+export type Envoi = Entete & {
+  point_de_vente: string;
+  parti_le: string | null;
+  etiquetage: "depart" | "reception";
+  origine: { nom: string } | null;
+  lignes: LigneEnvoi[];
+  frais: Frais[];
+};
 export type Cout = { modele: string; valeur: number | null; frais: number | null; cout_unitaire: number | null };
 /** `recue_le` est vide tant que le téléphone n'est pas arrivé. */
 export type Unite = { code: string; modele: string; statut: string; au_depart: boolean; recue_le: string | null };
@@ -68,7 +75,10 @@ export async function lireEnvois(serveur: SupabaseClient): Promise<ResumeEnvoi[]
   return lireTout((de, a) =>
     serveur
       .from("envoi")
-      .select("id, reference, date_envoi, statut, point:point_de_vente(nom, ville), lignes:ligne_envoi(quantite)")
+      .select(
+        "id, reference, date_envoi, statut, point_de_vente, point:point_de_vente!envoi_point_de_vente_fkey(nom, ville), " +
+          "origine:point_de_vente!envoi_origine_fkey(nom), lignes:ligne_envoi(quantite)",
+      )
       .order("date_envoi", { ascending: false })
       .order("id")
       .range(de, a)
@@ -81,8 +91,9 @@ export async function lireEnvoi(serveur: SupabaseClient, id: string): Promise<En
   const { data, error } = await serveur
     .from("envoi")
     .select(
-      "id, reference, date_envoi, statut, parti_le, point_de_vente, point:point_de_vente(nom, ville), " +
-        "lignes:ligne_envoi(quantite, recue, modele(id, marque, nom, suivi), cout:cout_ligne(prix_achat, devise)), " +
+      "id, reference, date_envoi, statut, parti_le, etiquetage, point_de_vente, " +
+        "point:point_de_vente!envoi_point_de_vente_fkey(nom, ville), origine:point_de_vente!envoi_origine_fkey(nom), " +
+        "lignes:ligne_envoi(quantite, recue, modele(id, marque, nom, suivi, description, photo), cout:cout_ligne(prix_achat, devise)), " +
         "frais:cout_frais(nature, montant, devise)",
     )
     .eq("id", id)
@@ -95,7 +106,8 @@ export async function lireEnvoi(serveur: SupabaseClient, id: string): Promise<En
   return { ...data, lignes: data.lignes.toSorted((a, b) => nomDuModele(a.modele).localeCompare(nomDuModele(b.modele))) };
 }
 
-export const nomDuModele = ({ marque, nom }: { marque: string; nom: string }) => `${marque} ${nom}`;
+/** La marque reste sur la fiche : les listes montrent le nom seul. */
+export const nomDuModele = ({ nom }: { nom: string; marque?: string }) => nom;
 
 /** Les montants sont dans la devise de référence, vides si un taux manque. */
 export async function lireCouts(serveur: SupabaseClient, envoi: string): Promise<Cout[]> {
@@ -157,7 +169,7 @@ export async function lireATraiter(serveur: SupabaseClient): Promise<ATraiter[]>
     lireTout((de, a) =>
       serveur
         .from("unite")
-        .select("envoi!inner(id, reference)")
+        .select("envoi!unite_envoi_fkey!inner(id, reference)")
         .eq("statut", "en_transit")
         .eq("envoi.statut", "recu")
         .order("id")
@@ -200,6 +212,7 @@ export function aujourdhui(maintenant = new Date()): string {
 export function lireSaisie(formulaire: FormData): Saisie {
   const champ = (nom: string) => String(formulaire.get(nom) ?? "").trim();
   const colonne = (nom: string) => formulaire.getAll(nom).map((valeur) => String(valeur).trim());
+  const sansSymbole = (montant: string) => montant.replace(/[€$¥]|FCFA/g, "").trim();
   const [quantites, prix, devises] = ["quantite", "prix", "devise"].map(colonne);
   return {
     reference: champ("reference"),
@@ -208,10 +221,10 @@ export function lireSaisie(formulaire: FormData): Saisie {
     lignes: colonne("modele").map((modele, rang) => ({
       modele,
       quantite: quantites[rang] ?? "",
-      prix: prix[rang] ?? "",
+      prix: sansSymbole(prix[rang] ?? ""),
       devise: devises[rang] ?? "",
     })),
-    frais: FRAIS.map(({ nature }) => ({ nature, montant: champ(nature), devise: champ(`devise-${nature}`) })),
+    frais: FRAIS.map(({ nature }) => ({ nature, montant: sansSymbole(champ(nature)), devise: champ(`devise-${nature}`) })),
   };
 }
 
@@ -362,4 +375,62 @@ export async function traiterSignalement(
   }
   const { error } = await serveur.rpc("traiter_signalement", { signalement, ...ligne }).abortSignal(delai());
   return error && motif(error, "Ce signalement n'a pas pu être traité. Réessayez.");
+}
+
+/** Les téléphones partis de cet arrivage vers une autre boutique, par modèle : ils y ont été reçus. */
+export async function lireTransferes(serveur: SupabaseClient, envoi: string): Promise<Map<string, number>> {
+  const lignes = await lireTout<{ unite: { modele: string } }>((de, a) =>
+    serveur
+      .from("transfert_telephone")
+      .select("unite(modele)")
+      .eq("arrivage", envoi)
+      .order("unite")
+      .range(de, a)
+      .abortSignal(delai())
+      .overrideTypes<{ unite: { modele: string } }[], { merge: false }>(),
+  );
+  const parModele = new Map<string, number>();
+  for (const { unite } of lignes) parModele.set(unite.modele, (parModele.get(unite.modele) ?? 0) + 1);
+  return parModele;
+}
+
+/** Les étiquettes déjà attribuées à un modèle de cet envoi. */
+export async function compterEtiquettes(serveur: SupabaseClient, envoi: string): Promise<number> {
+  const { count, error } = await serveur
+    .from("etiquette")
+    .select("code, planche!inner(envoi)", { count: "exact", head: true })
+    .eq("planche.envoi", envoi)
+    .not("modele", "is", null)
+    .abortSignal(delai());
+  if (error) throw new Error(`Lecture des étiquettes : ${error.message}`);
+  return count ?? 0;
+}
+
+export async function choisirEtiquetage(serveur: SupabaseClient, envoi: string, choix: string): Promise<string | null> {
+  const { error } = await serveur.rpc("choisir_etiquetage", { envoi, choix }).abortSignal(delai());
+  return error && motif(error, "Les codes n'ont pas pu être attribués. Réessayez.");
+}
+
+/** « ENV-2026-026 » après « ENV-2026-025 » : le numéro suivant de l'année de l'envoi. */
+export function prochaineReference(references: string[], date: string): string {
+  const prefixe = `ENV-${date.slice(0, 4)}-`;
+  const numeros = references.map((r) => (r.startsWith(prefixe) ? Number(r.slice(prefixe.length)) || 0 : 0));
+  return prefixe + String(Math.max(0, ...numeros) + 1).padStart(3, "0");
+}
+
+const SYMBOLES: Record<string, string> = { EUR: "€", USD: "$", CNY: "¥", XAF: "FCFA", XOF: "FCFA" };
+
+/** « 1 865,00 € » ; sans `decimales`, les montants ronds s'écrivent sans virgule : « 555 € ». */
+export function ecrireEnDevise(montant: number, devise: string, decimales?: number): string {
+  const fixes = decimales ?? (Number.isInteger(montant) ? 0 : 2);
+  const nombre = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: fixes, maximumFractionDigits: fixes });
+  return `${nombre.format(montant)} ${SYMBOLES[devise] ?? devise}`;
+}
+
+/** Ce que l'écran additionne pendant la saisie ; un champ illisible compte pour zéro. */
+export function totaliser(lignes: { quantite: string; prix: string }[], frais: string[]) {
+  const lire = (saisie: string) => Number(saisie.replace(/[^\d.,]/g, "").replace(",", ".")) || 0;
+  const achat = lignes.reduce((total, { quantite, prix }) => total + lire(quantite) * lire(prix), 0);
+  const approche = frais.reduce((total, montant) => total + lire(montant), 0);
+  return { achat, approche, total: achat + approche, lire };
 }

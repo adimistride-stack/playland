@@ -9,11 +9,11 @@
 
 ```mermaid
 flowchart TB
-  t1["Phase<br/>4 Implémentation<br/>Inc-20 à 22 en local"]
+  t1["Phase<br/>4 Implémentation<br/>Inc-20 à 22 poussés"]
   t2["Incréments faits<br/>22 sur 29"]
   t3["Santé<br/>bonne"]
   t4["Blocages<br/>aucun"]
-  t5["À toi<br/>commit Inc-20 à 22"]
+  t5["À toi<br/>commit e-mail"]
   t3 ~~~ leg
   subgraph leg ["Code couleur"]
     direction LR
@@ -33,9 +33,9 @@ flowchart TB
   class t2,l5 afaire
 ```
 
-- **Prochaine action** : commit d'Inc-20 à 22 (`COMMANDE_GIT.md`), puis Inc-23 dans une conversation neuve.
+- **Prochaine action** : l'utilisateur essaie le site (données de démonstration) et l'APK Wi-Fi de 12:11, puis signale les écarts restants avec la maquette ; commit par l'utilisateur (`COMMANDE_GIT.md`).
 - **Conversation en cours** : Inc-16 poussé (27ef695) ; Inc-17, 18 et 19 poussés (ce50590) ;
-  Inc-20, 21 et 22 terminés en local, à commiter.
+  Inc-20, 21 et 22 poussés (d9b1361).
 - **Profil** : STANDARD
 - **Mise à jour** : 2026-12-29
 
@@ -95,7 +95,7 @@ flowchart TB
   c2["J2 Entrée en stock : 7 sur 7"] ~~~ I5["Inc-5 Catalogue<br/>Web<br/>fait, CI verte"] --> I6["Inc-6 Prix et devises<br/>Web<br/>fait, CI verte"] --> I7["Inc-7 Envois<br/>Web<br/>fait, CI verte"] --> I8["Inc-8 Étiquettes<br/>Web<br/>fait, CI verte"] --> I9["Inc-9 Hors ligne<br/>Android<br/>fait, CI verte"] --> I10["Inc-10 Réception<br/>Android<br/>fait, CI verte"] --> I11["Inc-11 Écarts<br/>Web + Android<br/>fait, CI verte"]
   c3["J3 Vente : 4 sur 4"] ~~~ I12["Inc-12 Vente par scan<br/>Android<br/>fait, CI verte"] --> I13["Inc-13 Panier<br/>Android<br/>fait, CI verte"] --> I14["Inc-14 Prix négocié<br/>Web + Android<br/>fait, CI verte"] --> I15["Inc-15 Double vente<br/>Web + Android<br/>fait, CI verte"]
   c4["J4 Pilotage : 4 sur 4"] ~~~ I16["Inc-16 Stock<br/>Web + Android<br/>fait, CI verte"] --> I17["Inc-17 Tableau de bord<br/>Web<br/>poussé"] --> I18["Inc-18 Analyses<br/>Web<br/>poussé"] --> I19["Inc-19 Versements<br/>Web + Android<br/>poussé"]
-  c5["J5 Cas particuliers : 3 sur 7"] ~~~ I20["Inc-20 Retours<br/>Web + Android<br/>en local"] --> I21["Inc-21 Inventaire<br/>Web + Android<br/>en local"] --> I22["Inc-22 Pertes<br/>Web<br/>en local"] --> I23["Inc-23 Transferts<br/>Web + Android"] --> I24["Inc-24 Stock de départ<br/>Web + Android"] --> I25["Inc-25 Notifications<br/>Web"] --> I26["Inc-26 Historique, export<br/>Web + Android"]
+  c5["J5 Cas particuliers : 3 sur 7"] ~~~ I20["Inc-20 Retours<br/>Web + Android<br/>poussé"] --> I21["Inc-21 Inventaire<br/>Web + Android<br/>poussé"] --> I22["Inc-22 Pertes<br/>Web<br/>poussé"] --> I23["Inc-23 Transferts<br/>Web + Android"] --> I24["Inc-24 Stock de départ<br/>Web + Android"] --> I25["Inc-25 Notifications<br/>Web"] --> I26["Inc-26 Historique, export<br/>Web + Android"]
   c6["J6 Production : 0 sur 3"] ~~~ I27["Inc-27 Serveur<br/>Serveur"] --> I28["Inc-28 Play Store<br/>Android"] --> I29["Inc-29 Prise en main<br/>Web + Android"]
   classDef fait fill:#0aac23,stroke:#067a18,color:#ffffff
   classDef encours fill:#257de0,stroke:#0f4a96,color:#ffffff,stroke-width:3px
@@ -113,24 +113,26 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-  h1(["Inc-20 à 22"]) --> L1["Base<br/>retours, inventaire, pertes,<br/>tests SQL verts"]
-  h1 --> L2["Android et site<br/>retours, inventaire, pertes,<br/>58 et 106 tests verts"]
-  L1 --> L4["À commiter<br/>COMMANDE_GIT.md"]
-  L2 --> L4
+  h1(["Refonte maquette"]) --> S0["Socle<br/>données de démonstration, numéros<br/>fait"]
+  S0 --> L1["executant sonnet<br/>site : catalogue, stock, envois"]
+  S0 --> L2["executant sonnet<br/>site : inventaires, retours,<br/>versements, historique"]
+  S0 --> L3["executant sonnet<br/>site : menu, rapports, équipe,<br/>paramètres"]
+  S0 --> L4["executant sonnet<br/>Android : accueil, stock,<br/>réception, vente"]
+  S0 --> L5["executant sonnet<br/>Android : inventaire, retour,<br/>versement, synchro"]
   classDef fait fill:#0aac23,stroke:#067a18,color:#ffffff
   classDef encours fill:#257de0,stroke:#0f4a96,color:#ffffff,stroke-width:3px
   classDef toi fill:#fbb315,stroke:#8a5a00,color:#0b0b0b,stroke-width:3px
   classDef bloque fill:#dc3c3d,stroke:#7a1414,color:#ffffff,stroke-width:3px
   classDef afaire fill:none,stroke:#8c8c8c,stroke-dasharray:5 3
-  class h1,L1,L2 fait
-  class L4 toi
+  class h1,S0 fait
+  class L1,L2,L3,L4,L5 fait
 ```
 
 ## À toi : décisions, blocages, PR à fusionner, tâches manuelles
 
 ```mermaid
 flowchart TB
-  c1["Décisions à prendre"] ~~~ d1["Urgent, dépôt public :<br/>le passer en privé"] --> d2["Commiter Inc-20 à 22"]
+  c1["Décisions à prendre"] ~~~ d1["Urgent, dépôt public :<br/>le passer en privé"] --> d2["Commiter la connexion par e-mail"]
   c2["Blocages"] ~~~ b1["aucun"]
   c3["PR à fusionner"] ~~~ p1["aucune, tout va<br/>sur main"]
   c4["Tâches manuelles"] ~~~ m2["Signature du client"] --> m3["Vérifier compte Play"] --> m4["3 autres<br/>docs/manual-tasks.md"]
@@ -147,13 +149,15 @@ flowchart TB
 
 ## Journal (10 entrées au plus, 3 lignes par entrée, la plus récente en haut)
 
+- 2026-12-29 : données de démonstration permanentes chargées (`serveur/donnees-demo.sh`, comptes dans `serveur/.env.demo`), numéros V-, R-, VR-, INV- ;
+  refonte textuelle de tous les écrans refonte R3 à R7 rendue (listes compactes, pleine largeur) ; SQL, site 112 tests et Flutter 65 tests verts ; sombre et appareil réel non vérifiés ; codes internes au format ST-1021, barre latérale permanente.
+- 2026-12-29 : R2 (vente) fait : scan, panier, confirmation sur Android ; détail d'une vente sur le site, essayé à 1400 et 375 px ;
+  58 et 104 tests verts, APK reconstruit ; application non essayée sur appareil.
+- 2026-12-29 : e-mail seul confirmé, annulation à 15 minutes (ADR-044) ; R2 (vente) passe dans une nouvelle conversation.
+- 2026-12-29 : refonte selon la maquette du client lancée (ADR-043) ; R1 : couleurs, menu, en-tête et tableau de bord du site faits et vus à 1400 et 375 px ; application : couleurs, barre du bas, accueil, onglet Plus faits, 58 tests verts, APK reconstruit, non essayée sur appareil.
+- 2026-12-29 : menu dans l'ordre d'utilisation et ajout direct au stock (site : saisie, scan, Excel ; application : saisie et scan de l'IMEI), ADR-041 et 042 ; essayé sur le site, pas dans l'émulateur.
+- 2026-12-29 : retour du client : rentabilité classée en pourcentage (ADR-038), faite, ainsi que la couleur d'accent (ADR-039) et la fiche batterie, état, remarque (ADR-040), non vues dans l'émulateur.
+- 2026-12-29 : connexion par e-mail seul (ADR-036), mot de passe de 8 caractères (ADR-037), page de connexion à deux colonnes, APK pour le Wi-Fi ; à commiter.
+- 2026-12-29 : Inc-20, 21 et 22 poussés (d9b1361).
 - 2026-12-29 : Inc-20, 21 et 22 terminés en local, essayés sur le site (1920, 1366, 375 px) et dans l'émulateur avec coupure du serveur ; vraie caméra à essayer.
 - 2026-12-29 : Inc-17, 18 et 19 poussés (ce50590).
-- 2026-12-29 : Inc-17, 18 et 19 terminés en local, essayés sur le site (1920, 1366, 375 px) et dans l'émulateur avec coupure du serveur.
-- 2026-12-29 : Inc-16 et les pages sans vide poussés (27ef695).
-- 2026-12-29 : vides retirés entre les blocs sur toutes les pages du site (ADR-030), vu à 1920, 1366 et 375 px.
-- 2026-12-29 : Inc-16 terminé en local, essayé sur le site et dans l'émulateur avec coupure du serveur.
-- 2026-12-29 : Inc-13 à 15 poussés (9635f7d), CI verte.
-- 2026-12-29 : Inc-13, 14 et 15 terminés en local, essayés dans l'émulateur avec coupure du serveur et sur le site ; vraie douchette et vraie caméra à essayer.
-- 2026-12-29 : Inc-11 et Inc-12 poussés (39de349), CI verte.
-- 2026-12-29 : interface du site resserrée sur toutes les pages (listes en cases compactes, fiches sur deux colonnes, champs et boutons de 36 px).

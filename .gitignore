@@ -31,3 +31,6 @@
 .vscode/
 node_modules/
 *.log
+
+# Maquette du client : reste sur la machine, le dépôt est public.
+docs/maquette/

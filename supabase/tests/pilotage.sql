@@ -2,7 +2,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(12);
+select plan(15);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'admin@essai.invalid'),
@@ -62,6 +62,21 @@ select is(
   (select (x ->> 'encaisse_total')::numeric - (x ->> 'verse')::numeric
     from jsonb_array_elements(public.comptes_vendeurs(current_date, current_date)) x
     where x ->> 'nom' = 'pgTAP Vendeur'), 6560::numeric, 'le solde dû');
+
+-- Un paiement mobile reçu par le responsable ne s'ajoute pas à ce que doit le vendeur.
+select lives_ok($$ select public.choisir_destinataire_mobile('responsable') $$, 'choisir le destinataire');
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}';
+select throws_ok($$ select public.choisir_destinataire_mobile('vendeur') $$, '42501', null,
+  'un vendeur ne le change pas');
+select public.synchroniser(jsonb_build_array(
+  jsonb_build_object('id', '00000000-0000-0000-0000-000000000104', 'nature', 'vente', 'faite_le', now(),
+    'contenu', jsonb_build_object('paiement', 'orange_money', 'articles', jsonb_build_array(
+      jsonb_build_object('modele', '00000000-0000-0000-0000-0000000000d2', 'quantite', 1, 'prix', 6560))))), now());
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
+select is(
+  (select (x ->> 'encaisse_total')::numeric
+    from jsonb_array_elements(public.comptes_vendeurs(current_date, current_date)) x
+    where x ->> 'nom' = 'pgTAP Vendeur'), 13120::numeric, 'le solde ne compte pas ce paiement');
 
 select * from finish();
 rollback;

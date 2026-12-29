@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { exigerAdministrateur } from "@/lib/compte";
 import { lireDevises } from "@/lib/devises";
 import {
+  choisirEtiquetage,
   corrigerCouts,
   declarerManquant,
   enregistrerEnvoi,
@@ -19,13 +20,20 @@ import {
 
 export type EtatEnvoi = { erreur?: string; fait?: boolean };
 
+/** Le brouillon, avec le choix d'étiquetage ; `intention` fait aussi partir l'envoi. */
 export async function enregistrer(id: string | null, _: EtatEnvoi, formulaire: FormData): Promise<EtatEnvoi> {
   const { client } = await exigerAdministrateur();
   const resultat = await enregistrerEnvoi(client, id, lireSaisie(formulaire), await lireDevises(client));
   if ("erreur" in resultat) return resultat;
-  revalidatePath("/envois", "layout");
-  if (!id) redirect(`/envois/${resultat.id}`);
-  return { fait: true };
+  const etiquetage = formulaire.get("etiquetage") === "reception" ? "reception" : "depart";
+  const partir = formulaire.get("intention") === "valider";
+  const erreur =
+    (await choisirEtiquetage(client, resultat.id, etiquetage)) ??
+    (partir ? await fairePartir(client, resultat.id) : null);
+  revalidatePath("/", "layout");
+  // Un nouvel envoi est enregistré même si la suite est refusée : on l'ouvre pour reprendre là.
+  if (!id) redirect(`/envois/${resultat.id}${erreur ? "?reprendre=1" : ""}`);
+  return erreur ? { erreur } : { fait: true };
 }
 
 export async function corriger(id: string, _: EtatEnvoi, formulaire: FormData): Promise<EtatEnvoi> {
@@ -47,13 +55,6 @@ export async function retirer(id: string, code: string): Promise<string | null> 
   const { client } = await exigerAdministrateur();
   const erreur = await retirerDuDepart(client, id, code);
   revalidatePath(`/envois/${id}`);
-  return erreur;
-}
-
-export async function partir(id: string): Promise<string | null> {
-  const { client } = await exigerAdministrateur();
-  const erreur = await fairePartir(client, id);
-  revalidatePath("/envois", "layout");
   return erreur;
 }
 

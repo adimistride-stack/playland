@@ -60,21 +60,34 @@ void main() {
     expect(apres.produitDe('acc')!.quantite, 3);
   });
 
-  test(
-    'l\'inventaire liste les manquants, les surplus et les quantités fausses',
-    () {
-      final ecarts = comparer(
-        const Comptage(
-          telephones: {'PL00000002', 'PL00000009'},
-          accessoires: {'acc': 4},
-        ),
-        stock,
-      );
-      expect(ecarts.map((e) => e.detail), [
-        'PL00000003 : manquant',
-        'Pas attendu dans votre stock',
-        'Attendu 5, compté 4',
-      ]);
-    },
-  );
+  test('le contrôle compare chaque modèle et signale les codes en trop', () {
+    final controles = controler(
+      const Comptage(
+        telephones: {'PL00000002', 'PL00000009'},
+        accessoires: {'acc': 4},
+      ),
+      stock,
+    );
+    expect(
+      [for (final c in controles) (c.nom, c.attendu, c.compte)],
+      [
+        ('Apple iPhone 15', 2, 1),
+        ('Anker Chargeur', 5, 4),
+        ('PL00000009', 0, 1),
+      ],
+    );
+    expect(avertir(controles), startsWith('3 modèles ne correspondent pas'));
+  });
+
+  test('une seule pièce absente est nommée', () {
+    final controles = controler(
+      const Comptage(
+        telephones: {'PL00000002', 'PL00000003'},
+        accessoires: {'acc': 4},
+      ),
+      stock,
+    );
+    expect(avertir(controles), startsWith('Un chargeur manque.'));
+    expect(avertir(controles.take(1).toList()), isNull);
+  });
 }

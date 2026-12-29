@@ -107,7 +107,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('ENV-1'));
+      await tester.tap(find.textContaining('ENV-1'));
       await tester.pumpAndSettle();
     }
 
@@ -119,7 +119,7 @@ void main() {
 
     testWidgets('un scan suffit pour un téléphone étiqueté', (tester) async {
       await ouvrir(tester);
-      await tester.tap(find.text('Scanner'));
+      await tester.tap(find.text('Scanner un article'));
       await tester.pumpAndSettle();
       await scanner(tester, 'pl00000001');
       expect(find.textContaining('2 reçus sur 2'), findsOneWidget);
@@ -136,7 +136,7 @@ void main() {
       tester,
     ) async {
       await ouvrir(tester);
-      await tester.tap(find.text('Scanner'));
+      await tester.tap(find.text('Scanner un article'));
       await tester.pumpAndSettle();
       await scanner(tester, '0194253000000');
       expect(find.textContaining('collez une étiquette'), findsOneWidget);
@@ -148,7 +148,7 @@ void main() {
       tester,
     ) async {
       await ouvrir(tester);
-      await tester.tap(find.text('Scanner'));
+      await tester.tap(find.text('Scanner un article'));
       await tester.pumpAndSettle();
       await scanner(tester, 'PL0000000A');
       await tester.tap(find.text('Apple iPhone 15'));
@@ -171,7 +171,7 @@ void main() {
     ) async {
       await ouvrir(tester);
       serveur.coupure = true;
-      await tester.tap(find.text('Scanner'));
+      await tester.tap(find.text('Scanner un article'));
       await tester.pumpAndSettle();
       await scanner(tester, 'PL00000001');
       expect(find.textContaining('1 opération en attente'), findsOneWidget);
@@ -184,6 +184,8 @@ void main() {
 
     testWidgets('un IMEI s\'ajoute après coup', (tester) async {
       await ouvrir(tester);
+      await tester.tap(find.text('Apple iPhone 15'));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('PL00000002'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('PL00000002'));
@@ -201,9 +203,35 @@ void main() {
       ]);
     });
 
+    testWidgets('l\'envoi montre ce qui manque', (tester) async {
+      await ouvrir(tester);
+      expect(find.text('1 / 22'), findsOneWidget);
+      expect(find.text('1 / 2'), findsOneWidget);
+      expect(find.text('1 article manquant'), findsOneWidget);
+      expect(find.textContaining('Il manque 21 articles.'), findsOneWidget);
+    });
+
+    testWidgets('un produit inconnu se signale depuis l\'envoi', (
+      tester,
+    ) async {
+      await ouvrir(tester);
+      await tester.ensureVisible(find.text('Signaler un produit inconnu'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Signaler un produit inconnu'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '3700000000002');
+      await tester.tap(find.text('Continuer'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Prendre une photo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Envoyer à l\'administrateur'));
+      await tester.pumpAndSettle();
+      expect(serveur.recues.values.single.contenu['code'], '3700000000002');
+    });
+
     testWidgets('un code inconnu se signale avec une photo', (tester) async {
       await ouvrir(tester);
-      await tester.tap(find.text('Scanner'));
+      await tester.tap(find.text('Scanner un article'));
       await tester.pumpAndSettle();
       await scanner(tester, '3700000000001');
       serveur.coupure = true;
@@ -233,7 +261,7 @@ void main() {
       tester,
     ) async {
       await ouvrir(tester);
-      await tester.tap(find.text('Clôturer'));
+      await tester.tap(find.text('Clôturer la réception'));
       await tester.pumpAndSettle();
       expect(find.text('Manque 1'), findsOneWidget);
       expect(find.text('Manque 20'), findsOneWidget);
@@ -241,7 +269,7 @@ void main() {
       serveur.coupure = true;
       await tester.tap(find.text('Clôturer et envoyer le rapport'));
       await tester.pumpAndSettle();
-      expect(find.text('ENV-1'), findsNothing);
+      expect(find.textContaining('ENV-1'), findsNothing);
       expect(find.textContaining('Réception clôturée'), findsOneWidget);
       expect(find.textContaining('1 opération en attente'), findsOneWidget);
     });
@@ -254,6 +282,8 @@ void main() {
         telephoneServeur('PL00000002', recu: true)
           ..['imeis'] = ['490154203237518'],
       ]);
+      await tester.tap(find.text('Apple iPhone 15'));
+      await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), '3237518');
       await tester.pumpAndSettle();
       expect(find.text('PL00000001'), findsNothing);

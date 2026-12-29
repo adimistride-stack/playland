@@ -1,23 +1,27 @@
-import { cookies } from "next/headers";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { boutiqueChoisie, COOKIE_BOUTIQUE } from "@/lib/boutique";
 import { exigerAdministrateur } from "@/lib/compte";
-import { REPLI_BARRE } from "@/lib/session";
-import { Barre } from "./barre";
-import { Entete } from "./entete";
+import { lireTaches } from "@/lib/pilotage-accueil";
+import { aujourdhui } from "@/lib/pilotage";
+import { lirePointsDeVente } from "@/lib/points-de-vente";
+import { Cadre } from "./entete";
 
 export default async function Espace({ children }: LayoutProps<"/">) {
-  const { compte } = await exigerAdministrateur();
-  const depliee = (await cookies()).get(REPLI_BARRE)?.value !== "false";
+  const { client, compte } = await exigerAdministrateur();
+  const [points, choisie] = await Promise.all([lirePointsDeVente(client), boutiqueChoisie()]);
+  const boutique = points.find(({ id }) => id === choisie) ?? null;
+  const taches = await lireTaches(client, boutique, aujourdhui());
   return (
     <TooltipProvider>
-      <SidebarProvider defaultOpen={depliee}>
-        <Barre />
-        <SidebarInset>
-          <Entete nom={compte.nom} />
-          <div className="w-full p-4 md:p-6">{children}</div>
-        </SidebarInset>
-      </SidebarProvider>
+      <Cadre
+        nom={compte.nom}
+        points={points.map(({ id, nom }) => ({ id, nom }))}
+        boutique={boutique?.id ?? ""}
+        cookie={COOKIE_BOUTIQUE}
+        taches={taches}
+      >
+        {children}
+      </Cadre>
     </TooltipProvider>
   );
 }

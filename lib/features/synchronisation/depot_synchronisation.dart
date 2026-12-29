@@ -57,6 +57,27 @@ class DepotSynchronisation {
     }
   }
 
+  /// F55 : un appareil qu'on a en main entre dans le stock de la boutique. Rend le refus du
+  /// serveur, ou null. Demande la connexion.
+  Future<String?> ajouterAppareil(Map<String, dynamic> appareil) async {
+    try {
+      await _serveur
+          .rpc<int>(
+            'ajouter_appareils',
+            params: {
+              'point': null,
+              'appareils': [appareil],
+            },
+          )
+          .timeout(const Duration(seconds: 30));
+      return null;
+    } on PostgrestException catch (erreur) {
+      return erreur.code == 'P0001' ? erreur.message : 'L\'ajout a échoué.';
+    } catch (_) {
+      return 'Pas de connexion au serveur. Réessayez quand le réseau revient.';
+    }
+  }
+
   /// Une photo déjà déposée, ou refusée pour de bon, n'arrête pas les gestes qui suivent.
   Future<void> deposerPhoto(
     String seau,

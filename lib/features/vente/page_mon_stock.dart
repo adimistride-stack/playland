@@ -1,19 +1,46 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../connexion/depot_comptes.dart';
+import '../reception/viseur.dart';
 import '../synchronisation/bandeau.dart';
 import '../synchronisation/synchronisation.dart';
+import 'elements.dart';
+import 'page_ajout.dart';
+import 'stock.dart';
 
-/// F30 : le stock de la boutique, lisible sans Internet.
+enum _Rayon {
+  tous('Tous'),
+  telephones('Téléphones'),
+  accessoires('Accessoires');
+
+  const _Rayon(this.libelle);
+
+  final String libelle;
+
+  bool contient(Produit produit) => switch (this) {
+    tous => true,
+    telephones =>
+      produit.parUnite &&
+          (produit.categorie.isEmpty ||
+              produit.categorie.startsWith('Téléphones')),
+    accessoires => !produit.parUnite,
+  };
+}
+
+/// Planche 02, F30 : le stock de la boutique, lisible sans Internet.
 class PageMonStock extends ConsumerStatefulWidget {
-  const PageMonStock({super.key});
+  const PageMonStock({this.retour, super.key});
+
+  final VoidCallback? retour;
 
   @override
   ConsumerState<PageMonStock> createState() => _PageMonStockState();
 }
 
 class _PageMonStockState extends ConsumerState<PageMonStock> {
-  String _recherche = '';
+  final _recherche = TextEditingController();
+  _Rayon _rayon = _Rayon.tous;
   String? _categorie;
 
   @override
@@ -22,25 +49,81 @@ class _PageMonStockState extends ConsumerState<PageMonStock> {
     Future(_actualiser);
   }
 
+  @override
+  void dispose() {
+    _recherche.dispose();
+    super.dispose();
+  }
+
   Future<void> _actualiser() async {
     if (mounted) {
       await ref.read(synchronisationProvider.notifier).synchroniser();
     }
   }
 
+  Future<void> _scanner() async {
+    final code = await Navigator.of(context)
+        .push<String>(MaterialPageRoute(builder: (_) => const _ScanCode()));
+    if (code != null && mounted) setState(() => _recherche.text = code);
+  }
+
+  Future<void> _filtrer(List<String> categories) async {
+    final choix = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (context) => ListView(
+        shrinkWrap: true,
+        children: [
+          for (final (libelle, valeur) in [
+            ('Toutes les catégories', ''),
+            for (final nom in categories) (nom, nom),
+          ])
+            ListTile(
+              title: Text(libelle),
+              selected: valeur == (_categorie ?? ''),
+              onTap: () => Navigator.pop(context, valeur),
+            ),
+        ],
+      ),
+    );
+    if (choix != null && mounted) {
+      setState(() => _categorie = choix.isEmpty ? null : choix);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final alerte = Theme.of(context).colorScheme.error;
+    final couleurs = Theme.of(context).colorScheme;
     final etat = ref.watch(synchronisationProvider).value;
     final stock = etat?.stock;
+    final boutique = ref.watch(compteProvider).value?.compte?.pointDeVente;
     final categories = stock?.categories ?? const <String>[];
     // Une catégorie peut disparaître à la relecture.
     final categorie = categories.contains(_categorie) ? _categorie : null;
-    final lignes = stock?.consulter(_recherche, categorie) ?? const [];
+    final lignes = [
+      for (final ligne
+          in stock?.consulter(_recherche.text, categorie) ?? const [])
+        if (_rayon.contient(ligne.produit)) ligne,
+    ];
     final ailleurs =
-        stock?.ailleurs(_recherche, etat!.envois) ?? const <String>[];
+        stock?.ailleurs(_recherche.text, etat!.envois) ?? const <String>[];
     return Scaffold(
-      appBar: AppBar(title: const Text('Mon stock')),
+      appBar: AppBar(
+        leading: widget.retour == null
+            ? null
+            : BackButton(onPressed: widget.retour),
+        title: const Text('Mon stock'),
+        actions: [
+          MenuPoints({
+            'Ajouter un appareil': () => Navigator.of(
+              context,
+            ).push<void>(MaterialPageRoute(builder: (_) => const PageAjout())),
+            'Actualiser': _actualiser,
+          }),
+        ],
+      ),
       body: SafeArea(
         child: Column(
           children: [
@@ -52,88 +135,105 @@ class _PageMonStockState extends ConsumerState<PageMonStock> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(16),
                   children: [
-                    TextField(
-                      onChanged: (texte) => setState(() => _recherche = texte),
-                      autocorrect: false,
-                      decoration: const InputDecoration(
-                        labelText: 'Modèle, code ou IMEI',
-                        prefixIcon: Icon(Icons.search),
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    if (categories.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<String?>(
-                        initialValue: categorie,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Catégorie',
-                          border: OutlineInputBorder(),
+                    if (boutique != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Text(
+                          boutique,
+                          style: TextStyle(color: couleurs.onSurfaceVariant),
                         ),
-                        items: [
-                          const DropdownMenuItem(child: Text('Toutes')),
-                          for (final nom in categories)
-                            DropdownMenuItem(value: nom, child: Text(nom)),
-                        ],
-                        onChanged: (nom) => setState(() => _categorie = nom),
                       ),
-                    ],
-                    const SizedBox(height: 8),
+                    Row(
+                      spacing: 8,
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _recherche,
+                            onChanged: (_) => setState(() {}),
+                            autocorrect: false,
+                            decoration: const InputDecoration(
+                              hintText: 'Modèle, code ou IMEI',
+                              prefixIcon: Icon(Icons.search),
+                            ),
+                          ),
+                        ),
+                        IconButton.outlined(
+                          onPressed: _scanner,
+                          style: IconButton.styleFrom(
+                            minimumSize: const Size(52, 52),
+                            backgroundColor: couleurs.surface,
+                            side: BorderSide(color: couleurs.outline),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          tooltip: 'Scanner un code',
+                          icon: const Icon(Icons.qr_code_scanner),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    _Segments(
+                      choisi: _rayon,
+                      choisir: (rayon) => setState(() => _rayon = rayon),
+                    ),
+                    const SizedBox(height: 12),
                     for (final texte in ailleurs)
                       ListTile(
                         contentPadding: EdgeInsets.zero,
                         title: Text(texte),
                       ),
-                    if (lignes.isEmpty && ailleurs.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 8),
-                        child: Text('Aucun article ne correspond.'),
-                      ),
-                    for (final (:produit, :telephones) in lignes)
-                      ExpansionTile(
-                        // Une recherche par code ouvre la ligne trouvée.
-                        key: ValueKey((
-                          produit.modele,
-                          telephones.length < produit.telephones.length,
-                        )),
-                        initiallyExpanded:
-                            telephones.length < produit.telephones.length,
-                        tilePadding: EdgeInsets.zero,
-                        title: Text(produit.nom),
-                        subtitle: Text.rich(
-                          TextSpan(
-                            text: '${produit.disponible} en stock',
-                            children: [
-                              if (produit.faible)
-                                TextSpan(
-                                  text:
-                                      ', stock faible (seuil ${produit.seuil})',
-                                  style: TextStyle(
-                                    color: alerte,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        children: [
-                          if (produit.prix case final prix?)
-                            ListTile(
-                              title: Text('Prix : ${stock!.ecrire(prix)}'),
-                            ),
-                          for (final MapEntry(key: code, value: imeis)
-                              in telephones.entries)
-                            ListTile(
-                              title: Text(code),
-                              subtitle: imeis.isEmpty
-                                  ? null
-                                  : Text(
-                                      imeis
-                                          .map((imei) => 'IMEI $imei')
-                                          .join('\n'),
+                    if (stock != null)
+                      Card(
+                        margin: EdgeInsets.zero,
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(14, 6, 4, 2),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      lignes.length > 1
+                                          ? '${lignes.length} modèles'
+                                          : '${lignes.length} modèle',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleSmall
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
                                     ),
+                                  ),
+                                  IconButton(
+                                    onPressed: () => _filtrer(categories),
+                                    tooltip: 'Filtrer par catégorie',
+                                    isSelected: categorie != null,
+                                    icon: const Icon(Icons.tune),
+                                  ),
+                                ],
+                              ),
                             ),
-                        ],
+                            if (lignes.isEmpty && ailleurs.isEmpty)
+                              const Padding(
+                                padding: EdgeInsets.fromLTRB(14, 0, 14, 14),
+                                child: Text('Aucun article ne correspond.'),
+                              ),
+                            for (final (:produit, :telephones) in lignes)
+                              _Modele(
+                                // Une recherche par code ouvre la ligne trouvée.
+                                key: ValueKey((
+                                  produit.modele,
+                                  telephones.length < produit.telephones.length,
+                                )),
+                                stock: stock,
+                                produit: produit,
+                                telephones: telephones,
+                              ),
+                          ],
+                        ),
                       ),
                   ],
                 ),
@@ -144,4 +244,142 @@ class _PageMonStockState extends ConsumerState<PageMonStock> {
       ),
     );
   }
+}
+
+class _Segments extends StatelessWidget {
+  const _Segments({required this.choisi, required this.choisir});
+
+  final _Rayon choisi;
+  final ValueChanged<_Rayon> choisir;
+
+  @override
+  Widget build(BuildContext context) {
+    final couleurs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: couleurs.surfaceContainer,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          for (final rayon in _Rayon.values)
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: rayon == choisi,
+                child: Material(
+                  color: rayon == choisi
+                      ? couleurs.surface
+                      : Colors.transparent,
+                  elevation: rayon == choisi ? 1 : 0,
+                  borderRadius: BorderRadius.circular(8),
+                  child: InkWell(
+                    onTap: () => choisir(rayon),
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 11),
+                      child: Text(
+                        rayon.libelle,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: rayon == choisi
+                              ? couleurs.onPrimaryContainer
+                              : couleurs.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// La ligne d'un modèle ; au toucher, ses téléphones.
+class _Modele extends StatelessWidget {
+  const _Modele({
+    required this.stock,
+    required this.produit,
+    required this.telephones,
+    super.key,
+  });
+
+  final Stock stock;
+  final Produit produit;
+  final Map<String, List<String>> telephones;
+
+  @override
+  Widget build(BuildContext context) {
+    final couleurs = Theme.of(context).colorScheme;
+    final disponible = produit.disponible;
+    final ouverte = telephones.length < produit.telephones.length;
+    return ExpansionTile(
+      initiallyExpanded: ouverte,
+      tilePadding: const EdgeInsets.symmetric(horizontal: 14),
+      shape: Border(top: BorderSide(color: couleurs.outlineVariant)),
+      collapsedShape: Border(top: BorderSide(color: couleurs.outlineVariant)),
+      leading: Vignette(photo: produit.photo, taille: 40),
+      title: Text(produit.nom),
+      subtitle: Text(
+        produit.prix == null ? 'Prix à fixer' : stock.ecrire(produit.prix!),
+      ),
+      trailing: Pastille(
+        disponible > 1 ? '$disponible unités' : '$disponible unité',
+        fond: produit.faible
+            ? couleurs.tertiaryContainer
+            : couleurs.primaryContainer,
+        encre: produit.faible
+            ? couleurs.onTertiaryContainer
+            : couleurs.onPrimaryContainer,
+      ),
+      children: [
+        if (produit.faible)
+          ListTile(title: Text('Stock faible (seuil ${produit.seuil})')),
+        if (produit.description.isNotEmpty)
+          ListTile(title: Text('${produit.marque} · ${produit.description}')),
+        for (final MapEntry(key: code, value: imeis) in telephones.entries)
+          ListTile(
+            title: Text(code),
+            subtitle: imeis.isEmpty && !produit.fiches.containsKey(code)
+                ? null
+                : Text(
+                    [
+                      ?produit.fiches[code],
+                      for (final imei in imeis) 'IMEI $imei',
+                    ].join('\n'),
+                  ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Rend le code lu, pour le chercher.
+class _ScanCode extends ConsumerStatefulWidget {
+  const _ScanCode();
+
+  @override
+  ConsumerState<_ScanCode> createState() => _ScanCodeState();
+}
+
+class _ScanCodeState extends ConsumerState<_ScanCode> {
+  bool _trouve = false;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Scanner un code')),
+    body: SafeArea(
+      child: ref.watch(viseurProvider)((code) {
+        if (_trouve) return;
+        _trouve = true;
+        Navigator.pop(context, code.trim().toUpperCase());
+      }),
+    ),
+  );
 }

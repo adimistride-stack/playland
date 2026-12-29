@@ -18,7 +18,7 @@ export type LigneVente = {
   motif_prix: string | null;
   decision: "confirme" | "conteste" | null;
   reponse: string | null;
-  modele: { marque: string; nom: string };
+  modele: { marque: string; nom: string; description: string; photo: string | null };
   unite: { code: string } | null;
   /** Le client a rapporté l'article (F32). */
   retour?: { id: string } | null;
@@ -28,6 +28,7 @@ export type LigneVente = {
 type Entete = { devise: string; vendue_le: string; point: { nom: string }; vendeur: { nom: string } };
 export type Vente = Entete & {
   id: string;
+  numero: number;
   paiement: keyof typeof PAIEMENTS | null;
   annulee_le: string | null;
   motif_annulation: string | null;
@@ -35,14 +36,25 @@ export type Vente = Entete & {
 };
 export type PrixAConfirmer = Omit<LigneVente, "prix_catalogue" | "decision" | "reponse" | "cout" | "retour"> & {
   prix_affiche: number;
-  vente: Entete;
+  vente: Entete & { id: string; numero: number };
 };
 
 type Article = { code?: string; prix?: unknown; quantite?: unknown };
 /** Un téléphone de la vente refusée qu'une autre vente détient déjà. */
-export type Conflit = { code: string; modele: string; vendeur: string; vendue_le: string; remplacants: string[] };
+export type Conflit = {
+  code: string;
+  modele: string;
+  vendeur: string;
+  vendue_le: string;
+  remplacants: string[];
+  /** La vente retenue : son numéro et le prix payé pour ce téléphone. */
+  numero: number;
+  montant: number;
+};
 type Refusee = {
   id: string;
+  numero: number | null;
+  point_id: string | null;
   faite_le: string;
   refus: string;
   vendeur: string;
@@ -58,16 +70,39 @@ const delai = () => AbortSignal.timeout(10_000);
 
 // `vente` désigne deux fois `profil` : la clé précise laquelle.
 const ENTETE = "devise, vendue_le, point:point_de_vente(nom), vendeur:profil!vente_vendeur_fkey(nom)";
-const ARTICLE = "id, quantite, prix, prix_affiche, motif_prix, modele(marque, nom), unite(code)";
+const ARTICLE = "id, quantite, prix, prix_affiche, motif_prix, modele(marque, nom, description, photo), unite(code)";
 
-/** Les dernières ventes, la plus récente d'abord, annulées comprises. */
-export async function lireVentes(serveur: SupabaseClient): Promise<Vente[]> {
+const COLONNES =
+  `id, numero, paiement, annulee_le, motif_annulation, ${ENTETE}, ` +
+  `lignes:ligne_vente(${ARTICLE}, prix_catalogue, decision, reponse, retour(id), cout:cout_vente(cout, benefice, devise))`;
+
+/** Où en est une vente, et la teinte qui le montre. */
+export function etatDe({ annulee_le, lignes }: Vente) {
+  if (annulee_le) return ["Annulée", "rouge"] as const;
+  const negociees = lignes.filter((ligne) => ligne.prix_affiche !== null);
+  if (negociees.some((ligne) => ligne.decision === null)) return ["Prix à confirmer", "orange"] as const;
+  if (negociees.some((ligne) => ligne.decision === "conteste")) return ["Prix contesté", "rouge"] as const;
+  return ["Validée", "vert"] as const;
+}
+
+/** Null si cette vente n'existe pas. */
+export async function lireVente(serveur: SupabaseClient, id: string): Promise<Vente | null> {
+  // Un identifiant mal formé ferait échouer la requête au lieu de ne rien trouver.
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const { data, error } = await serveur
     .from("vente")
-    .select(
-      `id, paiement, annulee_le, motif_annulation, ${ENTETE}, ` +
-        `lignes:ligne_vente(${ARTICLE}, prix_catalogue, decision, reponse, retour(id), cout:cout_vente(cout, benefice, devise))`,
-    )
+    .select(COLONNES)
+    .eq("id", id)
+    .abortSignal(delai())
+    .overrideTypes<Vente[], { merge: false }>();
+  if (error) throw new Error(`Lecture de la vente : ${error.message}`);
+  return data[0] ?? null;
+}
+
+/** Les dernières ventes, la plus récente d'abord, annulées comprises. */
+export async function lireVentes(serveur: SupabaseClient, point: string | null = null): Promise<Vente[]> {
+  const requete = serveur.from("vente").select(COLONNES);
+  const { data, error } = await (point ? requete.eq("point_de_vente", point) : requete)
     .order("vendue_le", { ascending: false })
     .order("id")
     .limit(VENTES_MAX)
@@ -78,13 +113,17 @@ export async function lireVentes(serveur: SupabaseClient): Promise<Vente[]> {
 }
 
 /** Les prix négociés qui attendent une réponse, quel que soit leur âge. */
-export async function lirePrixAConfirmer(serveur: SupabaseClient): Promise<PrixAConfirmer[]> {
-  const { data, error } = await serveur
+export async function lirePrixAConfirmer(
+  serveur: SupabaseClient,
+  point: string | null = null,
+): Promise<PrixAConfirmer[]> {
+  const requete = serveur
     .from("ligne_vente")
-    .select(`${ARTICLE}, vente!inner(${ENTETE}, annulee_le)`)
+    .select(`${ARTICLE}, vente!inner(id, numero, ${ENTETE}, annulee_le)`)
     .not("prix_affiche", "is", null)
     .is("decision", null)
-    .is("vente.annulee_le", null)
+    .is("vente.annulee_le", null);
+  const { data, error } = await (point ? requete.eq("vente.point_de_vente", point) : requete)
     .order("id")
     .limit(VENTES_MAX)
     .abortSignal(delai())

@@ -10,6 +10,7 @@ import 'package:playland/features/reception/envoi.dart';
 import 'package:playland/features/reception/viseur.dart';
 import 'package:playland/features/synchronisation/depot_synchronisation.dart';
 import 'package:playland/features/vente/stock.dart';
+import 'package:playland/features/vente/vente.dart';
 
 import 'faux.dart';
 
@@ -39,7 +40,7 @@ void main() {
   });
 
   test('un montant suit les décimales de sa devise', () {
-    expect(_stock.ecrire(1393600), '1\u00a0393\u00a0600\u00a0XAF');
+    expect(_stock.ecrire(1393600), '1\u00a0393\u00a0600\u00a0FCFA');
     const euros = Stock(devise: 'EUR', decimales: 2, produits: [], vendus: {});
     expect(euros.ecrire(999.9), '999,90\u00a0EUR');
   });
@@ -76,6 +77,10 @@ void main() {
       WidgetTester tester, [
       Map<String, dynamic>? stock,
     ]) async {
+      // La taille d'un téléphone : les cartes se suivent de haut en bas.
+      tester.view.physicalSize = const Size(420, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       serveur = FauxServeur(const [], stock ?? stockServeur());
       await tester.pumpWidget(
         ProviderScope(
@@ -113,9 +118,12 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    final ajouterAuPanier = find.text('Ajouter au panier');
+
     Future<void> payer(WidgetTester tester, String moyen) async {
-      await toucher(tester, find.text(moyen));
-      await toucher(tester, find.textContaining('Valider la vente'));
+      await toucher(tester, find.byType(DropdownButtonFormField<Paiement>));
+      await toucher(tester, find.text(moyen).last);
+      await toucher(tester, find.text('Valider la vente'));
     }
 
     testWidgets('un panier à prix négocié, puis son annulation sans réseau', (
@@ -124,24 +132,45 @@ void main() {
       await ouvrir(tester);
       serveur.coupure = true;
       await scanner(tester, 'PL00000002');
-      await toucher(tester, find.text('Ajouter au panier et continuer'));
+      await toucher(tester, ajouterAuPanier);
+      await toucher(tester, find.text('Ajouter un article'));
       await scanner(tester, 'PL00000002');
       expect(find.text('PL00000002 est déjà dans le panier.'), findsOneWidget);
       await scanner(tester, 'chargeur');
-      await toucher(tester, find.text('Vendre à un autre prix'));
-      await tester.enterText(find.byType(TextField).first, '6 000');
-      await tester.enterText(find.byType(TextField).last, 'Appel');
+      await toucher(tester, ajouterAuPanier);
+      await toucher(tester, find.text('Anker Chargeur'));
+      await tester.enterText(find.byType(TextField).at(1), '6 000');
       await tester.pumpAndSettle();
-      await toucher(tester, find.textContaining('Encaisser'));
-      expect(find.textContaining('Prix à confirmer'), findsOneWidget);
-      await payer(tester, 'MTN MoMo');
+      // Sans motif, le prix négocié ne se valide pas.
+      await toucher(tester, find.byType(DropdownButtonFormField<Paiement>));
+      await toucher(tester, find.text('MTN MoMo').last);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.ancestor(
+                of: find.text('Valider la vente'),
+                matching: find.bySubtype<FilledButton>(),
+              ),
+            )
+            .onPressed,
+        isNull,
+      );
+      await tester.enterText(find.byType(TextField).at(2), 'Appel');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('devra confirmer'), findsOneWidget);
+      await toucher(tester, find.text('Valider la vente'));
+      expect(find.text('Vente enregistrée'), findsOneWidget);
+      expect(find.text('Prix à confirmer'), findsOneWidget);
+      expect(find.text('399\u00a0600\u00a0FCFA'), findsOneWidget);
+      await toucher(tester, find.text('Nouvelle vente'));
       expect(
         find.textContaining('Vendu : 2 articles, 399\u00a0600'),
         findsOneWidget,
       );
 
       await toucher(tester, find.byType(BackButton));
-      await toucher(tester, find.text('Mes ventes'));
+      expect(find.text('Aujourd\'hui · 1 vente'), findsOneWidget);
+      await toucher(tester, find.text('Ventes'));
       await toucher(tester, find.text('Annuler la vente'));
       await tester.enterText(find.byType(TextField), 'Erreur');
       await tester.pumpAndSettle();
@@ -150,10 +179,11 @@ void main() {
       expect(find.text('Annuler la vente'), findsNothing);
 
       // Le téléphone rendu se revend aussitôt.
-      await toucher(tester, find.byType(BackButton));
+      await toucher(tester, find.text('Accueil'));
+      expect(find.text('Aujourd\'hui · 0 vente'), findsOneWidget);
       await toucher(tester, find.text('Vendre'));
       await scanner(tester, 'PL00000002');
-      expect(find.textContaining('Encaisser'), findsOneWidget);
+      expect(ajouterAuPanier, findsOneWidget);
 
       serveur.coupure = false;
       await tester.pump(const Duration(seconds: 16));
@@ -181,7 +211,7 @@ void main() {
       }
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
-      expect(find.textContaining('Encaisser'), findsOneWidget);
+      expect(ajouterAuPanier, findsOneWidget);
     });
 
     testWidgets('un scan, le prix, la validation, même sans réseau', (
@@ -190,9 +220,10 @@ void main() {
       await ouvrir(tester);
       serveur.coupure = true;
       await scanner(tester, 'PL00000002');
-      expect(find.text('393\u00a0600\u00a0XAF'), findsOneWidget);
-      await toucher(tester, find.textContaining('Encaisser'));
+      expect(find.text('393\u00a0600\u00a0FCFA'), findsOneWidget);
+      await toucher(tester, ajouterAuPanier);
       await payer(tester, 'Espèces');
+      await toucher(tester, find.text('Nouvelle vente'));
       expect(find.textContaining('Vendu : Apple iPhone 15'), findsOneWidget);
       await scanner(tester, 'PL00000002');
       expect(find.text('PL00000002 est déjà vendu.'), findsOneWidget);
@@ -216,7 +247,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Une pièce de plus'));
       await tester.pumpAndSettle();
-      await toucher(tester, find.text('Encaisser, 13\u00a0000\u00a0XAF'));
+      await toucher(tester, ajouterAuPanier);
+      expect(find.text('2 × 6\u00a0500\u00a0FCFA'), findsOneWidget);
       await payer(tester, 'Wave');
       expect(serveur.recues.values.single.contenu['articles'], [
         {'modele': 'acc', 'quantite': 2, 'prix': 6500},
@@ -227,21 +259,21 @@ void main() {
       tester,
     ) async {
       await ouvrir(tester);
-      await tester.tap(find.textContaining('Sans étiquette'));
+      await tester.tap(find.byTooltip('Chercher dans le stock'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'iphone');
       await tester.pumpAndSettle();
       expect(find.text('Anker Chargeur'), findsNothing);
       await tester.tap(find.text('Apple iPhone 15'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Encaisser'), findsOneWidget);
+      expect(ajouterAuPanier, findsOneWidget);
     });
 
     testWidgets('sans prix, rien ne se vend', (tester) async {
       await ouvrir(tester, stockServeur(prix: null));
       await scanner(tester, 'PL00000002');
       expect(find.text('Prix à fixer'), findsOneWidget);
-      expect(find.textContaining('Encaisser'), findsNothing);
+      expect(ajouterAuPanier, findsNothing);
     });
 
     testWidgets('un code absent du stock est revérifié auprès du serveur', (
@@ -250,7 +282,7 @@ void main() {
       await ouvrir(tester);
       serveur.stock = stockServeur(codes: ['PL00000001']);
       await scanner(tester, 'PL00000001');
-      expect(find.textContaining('Encaisser'), findsOneWidget);
+      expect(ajouterAuPanier, findsOneWidget);
     });
   });
 }

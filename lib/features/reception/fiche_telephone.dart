@@ -98,7 +98,7 @@ class _FicheTelephoneState extends ConsumerState<FicheTelephone> {
 
   Future<void> _scanner(TextEditingController imei) async {
     final lu = await Navigator.of(context)
-        .push<String>(MaterialPageRoute(builder: (_) => const _ScanImei()));
+        .push<String>(MaterialPageRoute(builder: (_) => const ScanImei()));
     if (lu != null) imei.text = lu;
   }
 
@@ -167,14 +167,15 @@ class _FicheTelephoneState extends ConsumerState<FicheTelephone> {
   }
 }
 
-class _ScanImei extends ConsumerStatefulWidget {
-  const _ScanImei();
+/// Rend l'IMEI lu sur la boîte.
+class ScanImei extends ConsumerStatefulWidget {
+  const ScanImei({super.key});
 
   @override
-  ConsumerState<_ScanImei> createState() => _ScanImeiState();
+  ConsumerState<ScanImei> createState() => _ScanImeiState();
 }
 
-class _ScanImeiState extends ConsumerState<_ScanImei> {
+class _ScanImeiState extends ConsumerState<ScanImei> {
   bool _trouve = false;
 
   @override

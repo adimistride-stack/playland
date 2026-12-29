@@ -45,7 +45,7 @@ test.each([
 
 test("écrit les montants avec les décimales de leur devise", () => {
   const simple = (texte: string) => texte.replace(/\s/g, " ");
-  expect(simple(ecrireMontant(600000, "XAF", [EUR, XAF]))).toBe("600 000 XAF");
+  expect(simple(ecrireMontant(600000, "XAF", [EUR, XAF]))).toBe("600 000 FCFA");
   expect(simple(ecrireMontant(1299.9, "EUR", [EUR, XAF]))).toBe("1 299,90 EUR");
 });
 

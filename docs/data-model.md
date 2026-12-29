@@ -20,7 +20,8 @@ Une ligne par table, ajoutée par l'incrément qui la crée. Le détail est dans
 | `cout_taux` | taux conservés au départ d'un envoi | administrateur | `faire_partir`, `corriger_couts` |
 | `planche` | étiquettes préparées ensemble, pour un envoi ou à l'avance (F54) | administrateur | `preparer_etiquettes`, `preparer_etiquettes_libres` |
 | `etiquette` | code unique d'un téléphone ; sans modèle si préparée à l'avance | administrateur | comme `planche` |
-| `unite` | un téléphone réel, créé à son premier scan, son statut et sa date de réception | administrateur | `scanner_depart`, `retirer_du_depart`, `synchroniser`, `declarer_manquant` |
+| `unite` | un téléphone réel, créé à son premier scan, son statut et sa date de réception | administrateur | `scanner_depart`, `retirer_du_depart`, `synchroniser`, `declarer_manquant`, `ajouter_appareils` |
+| `fiche_telephone` | batterie, état et remarque d'un téléphone d'occasion ; le vendeur reçoit batterie et état par son stock | administrateur | administrateur |
 | `statut_telephone` | chaque statut pris par un téléphone et sa date (F29) | administrateur | déclencheur de la base, ajout seulement |
 | `imei` | un IMEI et son téléphone, deux au plus par téléphone (F56) | administrateur | `synchroniser` |
 | `stock_accessoire` | quantité d'un accessoire dans un point de vente | administrateur | `synchroniser` |

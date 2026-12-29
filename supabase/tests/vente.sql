@@ -1,4 +1,6 @@
 begin;
+-- Les comptages portent sur toute la base : on part d'une base vide, le rollback final la rend.
+truncate public.point_de_vente, public.modele, public.categorie, public.operation cascade;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
@@ -82,7 +84,7 @@ select is(pg_temp.envoyer(2, 'telephone_recu', '{"code": "PL00000001"}'), null, 
 select is(pg_temp.envoyer(3, 'accessoires_recus', '{"modele": "00000000-0000-0000-0000-0000000000d2", "quantite": 20}'), null,
   'avec vingt chargeurs');
 select is(synchroniser('[]', now()) #> '{stock,modeles,1}', '{"modele": "00000000-0000-0000-0000-0000000000d1",
-  "nom": "pgTAP Téléphone", "par_unite": true, "photo": null, "prix": 393600, "seuil": null, "categorie": "Essai pgTAP", "codes": ["PGTAP-BOITE"], "quantite": 0,
+  "nom": "Téléphone", "marque": "pgTAP", "description": "", "par_unite": true, "photo": null, "prix": 393600, "seuil": null, "categorie": "Essai pgTAP", "codes": ["PGTAP-BOITE"], "quantite": 0,
   "telephones": [{"code": "PL00000001", "imeis": []}]}', 'le vendeur voit son stock au prix de sa boutique');
 select ok(synchroniser('[]', now())::text !~ '431|495|cout|achat|benefice', 'sans aucun coût');
 select is((select count(*)::int from vente) + (select count(*)::int from ligne_vente) + (select count(*)::int from cout_vente), 0,
@@ -171,15 +173,15 @@ select is(pg_temp.payer(31, 'wave', '[{"code": "PL00000002", "prix": 393600},
 select is(pg_temp.payer(32, 'cheque', '[{"modele": "00000000-0000-0000-0000-0000000000d2", "quantite": 1, "prix": 6560}]'),
   'Le serveur a refusé cette opération.', 'un moyen de paiement inconnu est refusé');
 select is(pg_temp.chargeurs(), 11, 'sans rien sortir du stock');
-select is(synchroniser('[]', now()) ->> 'delai_annulation', '30', 'le téléphone connaît le délai');
+select is(synchroniser('[]', now()) ->> 'delai_annulation', '15', 'le téléphone connaît le délai');
 select ok(synchroniser('[]', now()) -> 'ventes' @> '[{"paiement": "wave"}]', 'et les ventes récentes du vendeur');
-select is(pg_temp.annuler(33, 31, '08:31'), 'Le délai de 30 minutes pour annuler est dépassé.', 'trop tard');
-select is(pg_temp.annuler(34, 31, '08:30', ' '), 'Indiquez le motif de l''annulation.', 'pas sans motif');
+select is(pg_temp.annuler(33, 31, '08:31'), 'Le délai de 15 minutes pour annuler est dépassé.', 'trop tard');
+select is(pg_temp.annuler(34, 31, '08:15', ' '), 'Indiquez le motif de l''annulation.', 'pas sans motif');
 select pg_temp.agir('c');
 select is(pg_temp.annuler(35, 31, '08:10'), 'Vente introuvable.', 'ni la vente d''un autre');
 select pg_temp.agir('b');
-select is(pg_temp.annuler(36, 31, '08:30'), null, 'annulée dans le délai');
-select is(pg_temp.annuler(37, 31, '08:30'), 'Cette vente est déjà annulée.', 'une seule fois');
+select is(pg_temp.annuler(36, 31, '08:15'), null, 'annulée dans le délai');
+select is(pg_temp.annuler(37, 31, '08:15'), 'Cette vente est déjà annulée.', 'une seule fois');
 select is(pg_temp.chargeurs(), 13, 'les chargeurs reviennent');
 select throws_ok($$ select choisir_delai_annulation(600) $$, '42501', null, 'le vendeur ne règle pas le délai');
 select pg_temp.agir('a');

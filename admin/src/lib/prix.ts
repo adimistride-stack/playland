@@ -20,7 +20,22 @@ export function lireNombre(saisie: string, decimales: number): string | null {
 export function ecrireMontant(montant: number, code: string, devises: Devise[]): string {
   const decimales = devises.find((devise) => devise.code === code)?.decimales ?? 2;
   const nombre = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: decimales, maximumFractionDigits: decimales });
-  return `${nombre.format(montant)} ${code}`;
+  return `${nombre.format(montant)} ${ecrireCodeDevise(code)}`;
+}
+
+/** Les deux francs CFA s'écrivent « FCFA », comme en boutique. */
+export const ecrireCodeDevise = (code: string) => (code === "XAF" || code === "XOF" ? "FCFA" : code);
+
+/** « 12 déc. 2026 » */
+export function ecrireJourCourt(date: string): string {
+  return new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeZone: "Europe/Paris" }).format(new Date(date));
+}
+
+/** « 21 déc. · 14:50 » */
+export function ecrireMoment(date: string): string {
+  const ecrire = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", ...options }).format(new Date(date));
+  return `${ecrire({ day: "numeric", month: "short" })} · ${ecrire({ hour: "2-digit", minute: "2-digit" })}`;
 }
 
 export function ecrireTaux(taux: number): string {

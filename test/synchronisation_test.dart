@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,6 +7,7 @@ import 'package:playland/core/base_locale.dart';
 import 'package:playland/core/operation.dart';
 import 'package:playland/features/connexion/depot_comptes.dart';
 import 'package:playland/features/synchronisation/depot_synchronisation.dart';
+import 'package:playland/features/synchronisation/historique.dart';
 import 'package:playland/features/synchronisation/synchronisation.dart';
 
 import 'faux.dart';
@@ -146,5 +148,46 @@ void main() {
       [for (var rang = 0; rang < 120; rang++) '$rang'],
     );
     expect(serveur.appels, 3);
+  });
+
+  test(
+    'la synchronisation montre ce qui attend puis ce qui est parti',
+    () async {
+      final boite = await ouvrir();
+      await file(boite).synchroniser();
+      serveur.coupure = true;
+      await file(boite).ajouter(Nature.telephoneRecu, telephone('PL00000001'));
+      await file(boite).ajouter(Nature.accessoiresRecus, {
+        'envoi': 'envoi',
+        'modele': 'acc',
+        'quantite': 22,
+      });
+      await file(boite).synchroniser();
+      final attente = resumer(lire(boite).operations, lire(boite)).single;
+      expect(attente.titre, 'Réception ENV-1');
+      expect(attente.detail, '23 articles');
+
+      serveur.coupure = false;
+      await file(boite).synchroniser();
+      expect(lire(boite).synchroniseLe, isNotNull);
+      expect(
+        resumer(lire(boite).envoyees, lire(boite)).single.detail,
+        '23 articles',
+      );
+    },
+  );
+
+  test('la photo d\'un retour part avant lui', () async {
+    final boite = await ouvrir();
+    await file(boite).synchroniser();
+    final id = await file(boite).ajouter(Nature.retour, {
+      'code': 'PL0000000V',
+      'motif': 'Autre',
+      'montant': 0,
+      'rembourse': false,
+      'photo': true,
+    }, photo: Uint8List.fromList([1]));
+    await file(boite).synchroniser();
+    expect(serveur.photos, contains(id));
   });
 }

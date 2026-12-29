@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertDialog } from "@base-ui/react/alert-dialog";
+import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 
 export function Confirmer({
@@ -9,6 +10,8 @@ export function Confirmer({
   explication,
   desactive,
   principal = false,
+  className,
+  icone,
   onConfirmer,
 }: {
   bouton: string;
@@ -17,6 +20,8 @@ export function Confirmer({
   desactive: boolean;
   /** L'action principale de la page, et non une action parmi d'autres. */
   principal?: boolean;
+  className?: string;
+  icone?: React.ReactNode;
   onConfirmer: () => void;
 }) {
   return (
@@ -26,10 +31,11 @@ export function Confirmer({
           <Button
             variant={principal ? "default" : "outline"}
             disabled={desactive}
-            className={principal ? "h-10 md:h-9 px-4" : "h-10 md:h-9 flex-auto px-3 md:flex-none"}
+            className={cn(principal ? "h-10 md:h-9 px-4" : "h-10 md:h-9 flex-auto px-3 md:flex-none", className)}
           />
         }
       >
+        {icone}
         {bouton}
       </AlertDialog.Trigger>
       <AlertDialog.Portal>

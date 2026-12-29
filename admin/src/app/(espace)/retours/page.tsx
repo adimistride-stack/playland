@@ -1,95 +1,139 @@
+import { cn } from "cn";
 import type { Metadata } from "next";
+import Link from "next/link";
+import { boutiqueChoisie, reference } from "@/lib/boutique";
 import { lireRetours, type Retour } from "@/lib/cas";
 import { exigerAdministrateur } from "@/lib/compte";
 import { lireDevises } from "@/lib/devises";
-import { ecrireDate, ecrireMontant } from "@/lib/prix";
-import { Choix } from "../choix";
-import { Carte, Cartes, Panneau } from "../panneau";
+import { ecrireDate } from "@/lib/prix";
+import { LieuAriane } from "../entete";
+import { argentDe } from "../inventaires/chiffres";
+import { Badge, CADRE, Vignette } from "../panneau";
 import { Actualiser } from "../stock/actualiser";
-import { repondre } from "./actions";
+import { Decision } from "./decision";
 
 export const metadata: Metadata = { title: "Retours" };
 
-export default async function Retours() {
+const etat = ({ decision }: Retour) =>
+  decision === null
+    ? (["Décision en attente", "orange"] as const)
+    : decision === "stock"
+      ? (["Remis en stock", "vert"] as const)
+      : (["Classé défectueux", "rouge"] as const);
+
+export default async function Retours({ searchParams }: PageProps<"/retours">) {
   const { client } = await exigerAdministrateur();
-  const [{ retours, defauts }, devises] = await Promise.all([lireRetours(client), lireDevises(client)]);
-  const attente = retours.filter(({ decision }) => !decision);
-  const traites = retours.filter(({ decision }) => decision);
-  const fiche = ({ nom, code, point, vendeur, le, motif, montant, prix, devise, par_vendeur }: Retour) => (
-    <div>
-      <p className="font-semibold break-words">{nom}</p>
-      <p className="text-sm text-muted-foreground">{code}</p>
-      <p className="text-sm break-words text-muted-foreground">
-        {point}, {vendeur}, {ecrireDate(le)}
-      </p>
-      <p className="text-sm break-words">Motif : {motif}</p>
-      <p className="text-sm">
-        Remboursé {ecrireMontant(montant, devise, devises)} sur {ecrireMontant(prix, devise, devises)}
-        {montant > 0 && (par_vendeur ? ", déduit de ce que doit le vendeur" : ", hors de la caisse du vendeur")}
-      </p>
-    </div>
-  );
+  const [demande, boutique] = await Promise.all([searchParams, boutiqueChoisie()]);
+  const [{ retours, defauts }, devises] = await Promise.all([lireRetours(client, boutique), lireDevises(client)]);
+  // La base range ceux qui attendent en premier.
+  const retour = retours.find(({ id }) => id === demande.id) ?? retours.at(0);
+  const argent = argentDe(devises);
+  const autres = retours.filter(({ id }) => id !== retour?.id);
+
   return (
-    <>
+    <div>
       <Actualiser />
-      <h1 className="text-2xl font-bold">Retours</h1>
-      <Panneau titre="À décider" className="mt-4">
-        {attente.length === 0 ? (
-          <p>Aucun retour n&apos;attend de décision.</p>
-        ) : (
-          <Cartes>
-            {attente.map((retour) => (
-              <Carte key={retour.id}>
-                {fiche(retour)}
-                <Choix
-                  action={repondre.bind(null, retour.id)}
-                  choix={[
-                    { code: "stock", nom: "Remettre en stock" },
-                    { code: "defectueux", nom: "Défectueux" },
-                  ]}
-                />
-              </Carte>
-            ))}
-          </Cartes>
-        )}
-      </Panneau>
-      <Panneau titre="Produits défectueux déclarés" className="mt-4">
-        {defauts.length === 0 ? (
-          <p>Aucune déclaration.</p>
-        ) : (
-          <Cartes>
-            {defauts.map(({ id, nom, code, quantite, point, vendeur, le, commentaire }) => (
-              <Carte key={id}>
-                <div>
-                  <p className="font-semibold break-words">{nom}</p>
-                  <p className="text-sm text-muted-foreground">{code ?? `Quantité : ${quantite}`}</p>
-                  <p className="text-sm break-words text-muted-foreground">
-                    {point}, {vendeur}, {ecrireDate(le)}
-                  </p>
-                  <p className="text-sm break-words">{commentaire}</p>
-                  <a href={`/photos/defauts/${id}`} target="_blank" className="text-sm underline underline-offset-4">
-                    Voir la photo
-                  </a>
-                </div>
-              </Carte>
-            ))}
-          </Cartes>
-        )}
-      </Panneau>
-      {traites.length > 0 && (
-        <Panneau titre="Retours traités" className="mt-4">
-          <Cartes>
-            {traites.map((retour) => (
-              <Carte key={retour.id}>
-                {fiche(retour)}
-                <p className="text-sm font-semibold">
-                  {retour.decision === "stock" ? "Remis en stock" : "Passé en défectueux"}
-                </p>
-              </Carte>
-            ))}
-          </Cartes>
-        </Panneau>
+      {!retour ? (
+        <>
+          <h1 className="text-2xl font-bold">Retours</h1>
+          <p className="mt-4 text-muted-foreground">Aucun retour client pour l&apos;instant.</p>
+        </>
+      ) : (
+        <>
+          <LieuAriane nom={retour.point} />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-2xl font-bold">Retour {reference("R", retour.numero)}</h1>
+            <Badge teinte={etat(retour)[1]}>{etat(retour)[0]}</Badge>
+          </div>
+          <section className={cn(CADRE, "mt-4 flex flex-wrap items-center gap-3 p-4")}>
+            <Vignette photo={retour.photo} />
+            <div className="mr-auto min-w-0">
+              <p className="font-semibold break-words">{retour.nom}</p>
+              <p className="text-sm text-muted-foreground">
+                {retour.code} · Vente {reference("V", retour.vente_numero)}
+              </p>
+            </div>
+            <div className="text-right text-sm">
+              <p className="font-semibold">{retour.vendeur}</p>
+              <p className="text-muted-foreground">{retour.point}</p>
+            </div>
+          </section>
+          <Decision
+            key={retour.id}
+            retour={retour.id}
+            vente={retour.vente}
+            decision={retour.decision}
+            note={
+              retour.par_vendeur && retour.montant > 0
+                ? `Le vendeur a remboursé le client avec l'argent des ventes. Le solde à reverser diminue de ${argent(retour.montant, retour.devise)}.`
+                : "Le remboursement ne sort pas de la caisse du vendeur. Son solde à reverser ne change pas."
+            }
+          >
+            <section className={cn(CADRE, "grid content-start gap-3 p-4 text-sm")}>
+              <h2 className="text-base font-bold">Déclaration du vendeur</h2>
+              <p className="flex justify-between gap-3">
+                <span className="text-muted-foreground">Motif</span>
+                <span className="min-w-0 text-right font-semibold break-words">{retour.motif}</span>
+              </p>
+              {retour.commentaire && <p className="rounded-lg bg-muted p-3 break-words">« {retour.commentaire} »</p>}
+              <p className="flex justify-between gap-3 border-b pb-3">
+                <span className="text-muted-foreground">Remboursé par</span>
+                <span className="font-semibold">{retour.par_vendeur ? "Vendeur" : "Responsable"}</span>
+              </p>
+              <p className="flex justify-between gap-3">
+                <span className="text-muted-foreground">Montant remboursé</span>
+                <span className="font-semibold">{argent(retour.montant, retour.devise)}</span>
+              </p>
+              {retour.avec_photo && (
+                <a href={`/retours/${retour.id}/photo`} target="_blank" className="underline underline-offset-4">
+                  Voir la photo
+                </a>
+              )}
+              <p className="text-xs text-muted-foreground">Déclaré le {ecrireDate(retour.le)}</p>
+            </section>
+          </Decision>
+        </>
       )}
-    </>
+
+      {autres.length > 0 && (
+        <details className="mt-4">
+          <summary className="cursor-pointer text-sm font-semibold text-accent-foreground">Autres retours</summary>
+          <ul className={cn(CADRE, "mt-2 divide-y px-4 text-sm")}>
+            {autres.map((autre) => (
+              <li key={autre.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <Link href={`/retours?id=${autre.id}`} className="min-w-0 break-words underline-offset-4 hover:underline">
+                  <span className="font-semibold">{reference("R", autre.numero)}</span> · {autre.nom} · {autre.vendeur}
+                </Link>
+                <Badge teinte={etat(autre)[1]}>{etat(autre)[0]}</Badge>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      {defauts.length > 0 && (
+        <details className="mt-4">
+          <summary className="cursor-pointer text-sm font-semibold text-accent-foreground">
+            Produits défectueux déclarés
+          </summary>
+          <ul className={cn(CADRE, "mt-2 divide-y px-4 text-sm")}>
+            {defauts.map(({ id, nom, code, quantite, point, vendeur, le, commentaire }) => (
+              <li key={id} className="py-2 break-words">
+                <p>
+                  <span className="font-semibold">{nom}</span> · {code ?? `Quantité : ${quantite}`}
+                </p>
+                <p className="text-muted-foreground">
+                  {point}, {vendeur}, {ecrireDate(le)}
+                </p>
+                <p>{commentaire}</p>
+                <a href={`/photos/defauts/${id}`} target="_blank" className="underline underline-offset-4">
+                  Voir la photo
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
   );
 }

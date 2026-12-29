@@ -2,14 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { creerCategorie, enregistrerModele, lireSaisie, type Saisie } from "@/lib/catalogue";
+import { creerCategorie, enregistrerModele, lireModele, lireSaisie, type Saisie } from "@/lib/catalogue";
 import { exigerAdministrateur } from "@/lib/compte";
 import { lireDevises } from "@/lib/devises";
-import { fixerPrix } from "@/lib/prix";
+import { fixerPrix, lireNombre } from "@/lib/prix";
 import { choisirSeuil } from "@/lib/stock";
 
 export type EtatModele = { erreur?: string; saisie?: Saisie };
-export type EtatPrix = { erreur?: string; fait?: boolean; montant?: string; devise?: string };
 export type EtatCategorie = { erreur?: string; cree?: string; nom?: string; parent?: string };
 
 export async function enregistrer(id: string | null, _: EtatModele, formulaire: FormData): Promise<EtatModele> {
@@ -20,29 +19,40 @@ export async function enregistrer(id: string | null, _: EtatModele, formulaire: 
   if (erreur) return { erreur, saisie };
   revalidatePath("/catalogue");
   const envoi = String(formulaire.get("envoi") ?? "");
-  redirect(/^[0-9a-f-]{36}$/.test(envoi) ? `/envois/${envoi}` : "/catalogue");
+  redirect(/^[0-9a-f-]{36}$/.test(envoi) ? `/envois/${envoi}` : id ? `/catalogue?modele=${id}` : "/catalogue");
 }
 
-export async function changerPrix(modele: string, _: EtatPrix, formulaire: FormData): Promise<EtatPrix> {
-  const { client } = await exigerAdministrateur();
-  const montant = String(formulaire.get("montant") ?? "");
-  const devise = String(formulaire.get("devise") ?? "");
-  const choisie = (await lireDevises(client)).find(({ code }) => code === devise);
-  const erreur = await fixerPrix(client, modele, montant, choisie);
-  if (erreur) return { erreur, montant, devise };
-  revalidatePath("/catalogue", "layout");
-  return { fait: true, devise };
-}
+export type EtatFiche = { erreur?: string; fait?: boolean };
 
-export type EtatSeuil = { erreur?: string; fait?: boolean; valeur?: string };
-
-export async function changerSeuil(modele: string, _: EtatSeuil, formulaire: FormData): Promise<EtatSeuil> {
+/** La fiche de la planche : catégorie, suivi, seuil, code-barres et prix en une fois. */
+export async function enregistrerFiche(id: string, _: EtatFiche, formulaire: FormData): Promise<EtatFiche> {
   const { client } = await exigerAdministrateur();
-  const saisie = String(formulaire.get("seuil") ?? "");
-  const erreur = await choisirSeuil(client, modele, saisie);
-  if (erreur) return { erreur, valeur: saisie };
+  const champ = (nom: string) => String(formulaire.get(nom) ?? "").trim();
+  const [modele, devises] = await Promise.all([lireModele(client, id), lireDevises(client)]);
+  if (!modele) return { erreur: "Ce modèle n'existe plus." };
+  const devise = devises.find(({ code }) => code === champ("devise"));
+  const montant = champ("montant");
+  if (montant && (!devise || !lireNombre(montant, devise.decimales))) {
+    return { erreur: "Donnez un prix positif, sans plus de décimales que la devise n'en a." };
+  }
+  const erreur =
+    (await enregistrerModele(
+      client,
+      id,
+      {
+        marque: modele.marque,
+        nom: modele.nom,
+        description: modele.description,
+        categorie: champ("sous") || champ("categorie"),
+        suivi: champ("suivi"),
+        codes: champ("codes"),
+      },
+      null,
+    )) ??
+    (await choisirSeuil(client, id, champ("seuil").replace(/\s*unités?$/i, ""))) ??
+    (montant ? await fixerPrix(client, id, montant, devise) : null);
   revalidatePath("/", "layout");
-  return { fait: true };
+  return erreur ? { erreur } : { fait: true };
 }
 
 export async function ajouterCategorie(_: EtatCategorie, formulaire: FormData): Promise<EtatCategorie> {

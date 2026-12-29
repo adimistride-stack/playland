@@ -18,7 +18,7 @@ class PageMotDePasse extends ConsumerStatefulWidget {
 
 class _PageMotDePasseState extends ConsumerState<PageMotDePasse> {
   // Même minimum que GOTRUE_PASSWORD_MIN_LENGTH.
-  static const _minimum = 10;
+  static const _minimum = 8;
 
   final _provisoire = TextEditingController();
   final _nouveau = TextEditingController();

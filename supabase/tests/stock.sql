@@ -2,7 +2,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(12);
+select plan(15);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'admin@essai.invalid'),
@@ -63,6 +63,17 @@ select is(pg_temp.fiche() #>> '{points,0,disponible}', '0', 'une boutique épuis
 select pg_temp.agir('b');
 select is(pg_temp.lu() ->> 'seuil', '2', 'le vendeur reçoit le seuil d''un modèle épuisé');
 select is(pg_temp.lu() ->> 'categorie', 'Essai pgTAP', 'et sa catégorie');
+
+reset role;
+update public.unite set statut = 'en_stock' where code = 'PL0000000Z';
+set local role authenticated;
+-- Fiche du téléphone : l'administrateur l'écrit, le vendeur n'en reçoit que batterie et état.
+select pg_temp.agir('a');
+insert into public.fiche_telephone (code, batterie, etat, remarque) values ('PL0000000Z', 76, 'BG', 'acheté 55K');
+select pg_temp.agir('b');
+select is(pg_temp.lu() -> 'fiches' ->> 'PL0000000Z', 'Batterie 76 %, BG', 'le vendeur lit la batterie et l''état');
+select ok(pg_temp.lu()::text not like '%55K%', 'la remarque ne part pas chez le vendeur');
+select is((select count(*) from public.fiche_telephone), 0::bigint, 'le vendeur ne lit pas la table');
 
 select * from finish();
 rollback;

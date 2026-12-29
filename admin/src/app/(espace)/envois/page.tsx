@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
+import { boutiqueChoisie } from "@/lib/boutique";
 import { exigerAdministrateur } from "@/lib/compte";
 import { ecrireJour, lireEnvois, STATUTS } from "@/lib/envois";
 import { cn } from "cn";
-import { Cartes, CASE } from "../panneau";
+import { CADRE, EN_TETE_TABLE } from "../panneau";
 
 export const metadata: Metadata = { title: "Envois" };
 
 export default async function Envois() {
   const { client } = await exigerAdministrateur();
-  const envois = await lireEnvois(client);
+  const [tous, choisie] = await Promise.all([lireEnvois(client), boutiqueChoisie()]);
+  const envois = choisie ? tous.filter((envoi) => envoi.point_de_vente === choisie) : tous;
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -23,22 +25,39 @@ export default async function Envois() {
         {envois.length === 0 ? (
           <p className="text-muted-foreground">Aucun envoi pour l&apos;instant.</p>
         ) : (
-          <Cartes>
-            {envois.map(({ id, reference, date_envoi, statut, point, lignes }) => (
-              <li key={id}>
-                <Link href={`/envois/${id}`} className={CASE}>
-                  <span className="block font-semibold break-words">{reference}</span>
-                  <span className="block break-words">
-                    {point.nom}, {point.ville}
-                  </span>
-                  <span className="block text-sm text-muted-foreground">
-                    {ecrireJour(date_envoi)}, {lignes.reduce((total, { quantite }) => total + quantite, 0)} pièces
-                  </span>
-                  <span className="mt-1 block text-sm font-semibold">{STATUTS[statut]}</span>
-                </Link>
-              </li>
-            ))}
-          </Cartes>
+          <div className={`overflow-x-auto ${CADRE}`}>
+            <table className="w-full text-sm">
+              <thead className={EN_TETE_TABLE}>
+                <tr>
+                  <th scope="col" className="px-4 py-2.5 font-semibold">Envoi</th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold max-sm:hidden">Destination</th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold max-md:hidden">Date</th>
+                  <th scope="col" className="px-3 py-2.5 text-right font-semibold">Pièces</th>
+                  <th scope="col" className="px-4 py-2.5 font-semibold">État</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {envois.map(({ id, reference, date_envoi, statut, point, origine, lignes }) => (
+                  <tr key={id} className="relative hover:bg-muted/60">
+                    <td className="px-4 py-3">
+                      <Link
+                        href={`/envois/${id}`}
+                        className="font-semibold outline-none after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+                      >
+                        {reference}
+                      </Link>
+                    </td>
+                    <td className="px-3 break-words max-sm:hidden">
+                      {origine ? `${origine.nom} vers ${point.nom}` : point.nom}
+                    </td>
+                    <td className="px-3 whitespace-nowrap text-muted-foreground max-md:hidden">{ecrireJour(date_envoi)}</td>
+                    <td className="px-3 text-right">{lignes.reduce((total, { quantite }) => total + quantite, 0)}</td>
+                    <td className="px-4 font-semibold">{STATUTS[statut]}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </>

@@ -22,7 +22,7 @@ case $IDENTIFIANT in
 esac
 
 if [ -z "${MOT_DE_PASSE:-}" ]; then
-  printf 'Mot de passe (10 caractères au moins) : ' >&2
+  printf 'Mot de passe (8 caractères au moins) : ' >&2
   trap 'stty echo' EXIT
   stty -echo
   IFS= read -r MOT_DE_PASSE

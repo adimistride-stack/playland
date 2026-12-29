@@ -37,6 +37,7 @@ class Versement {
     required this.moyen,
     required this.statut,
     this.motif,
+    this.numero,
   });
 
   /// Une ligne du serveur, ou le contenu d'une opération qui attend encore.
@@ -52,6 +53,7 @@ class Versement {
     moyen: Moyen.values.firstWhere((m) => m.code == ligne['moyen']),
     statut: statut ?? StatutVersement.values.byName(ligne['statut'] as String),
     motif: ligne['motif'] as String?,
+    numero: ligne['numero'] as int?,
   );
 
   final String id;
@@ -61,6 +63,18 @@ class Versement {
   final Moyen moyen;
   final StatutVersement statut;
   final String? motif;
+
+  /// Donné par le serveur : « VR-0183 ».
+  final int? numero;
+}
+
+/// Null si la saisie n'est pas un montant de cette devise.
+num? lireMontant(String saisie, int decimales) {
+  final texte = saisie.replaceAll(RegExp(r'\s'), '').replaceAll(',', '.');
+  final forme = decimales == 0 ? r'^\d+$' : '^\\d+(\\.\\d{1,$decimales})?\$';
+  if (!RegExp(forme).hasMatch(texte)) return null;
+  final montant = num.parse(texte);
+  return montant > 0 && montant < 1e11 ? montant : null;
 }
 
 /// F43, F45 : ce que le vendeur a encaissé et ce qu'il doit, dans la devise de sa boutique.

@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 class ChampMotDePasse extends StatefulWidget {
   const ChampMotDePasse({
     required this.controleur,
-    required this.libelle,
+    this.libelle,
     required this.remplissage,
     this.aide,
     this.valider,
@@ -11,7 +11,9 @@ class ChampMotDePasse extends StatefulWidget {
   });
 
   final TextEditingController controleur;
-  final String libelle;
+
+  /// Null quand le libellé est écrit au-dessus du champ.
+  final String? libelle;
   final String remplissage;
   final String? aide;
   final VoidCallback? valider;
@@ -43,7 +45,9 @@ class _ChampMotDePasseState extends State<ChampMotDePasse> {
           tooltip: _masque
               ? 'Afficher le mot de passe'
               : 'Masquer le mot de passe',
-          icon: Icon(_masque ? Icons.visibility : Icons.visibility_off),
+          icon: Icon(
+            _masque ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+          ),
         ),
       ),
     ),

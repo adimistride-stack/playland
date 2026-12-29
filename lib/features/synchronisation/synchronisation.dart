@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,10 +20,15 @@ class EtatLocal {
     Stock? stockRecu,
     List<Vente> ventesRecues = const [],
     MonArgent? argentRecu,
-    this.delaiAnnulation = 30,
+    this.delaiAnnulation = 15,
     this.horsLigne = false,
     this.horlogeDecalee = false,
     this.dejaLu = false,
+    this.references = const {},
+    this.numeros = const {},
+    this.descriptions = const {},
+    this.envoyees = const [],
+    this.synchroniseLe,
   }) : envois = [
          for (final envoi in recus)
            if (envoi.avec(_attente(operations)) case final apres
@@ -38,6 +44,19 @@ class EtatLocal {
        );
 
   final List<Operation> operations;
+
+  /// La référence de chaque envoi, clôturé ou non.
+  final Map<String, String> references;
+
+  /// Le numéro de chaque vente du serveur.
+  final Map<String, int> numeros;
+
+  /// « 256 Go », par modèle du stock.
+  final Map<String, String> descriptions;
+
+  /// Les derniers gestes que le serveur a appliqués.
+  final List<Operation> envoyees;
+  final DateTime? synchroniseLe;
 
   /// Le dernier état du serveur, avec les gestes qui ne lui sont pas encore parvenus.
   final List<Envoi> envois;
@@ -72,6 +91,7 @@ class EtatLocal {
 /// Enregistre chaque geste sur le téléphone, puis l'envoie dès que le serveur répond (F48).
 class Synchronisation extends AsyncNotifier<EtatLocal> {
   static const _lot = 50;
+  static const _gardees = 20;
   static const _pause = Duration(seconds: 15);
 
   late BaseLocale _base;
@@ -96,18 +116,17 @@ class Synchronisation extends AsyncNotifier<EtatLocal> {
     return etat;
   }
 
-  Future<void> ajouter(
+  /// Rend l'identifiant de l'opération.
+  Future<String> ajouter(
     Nature nature,
     Map<String, dynamic> contenu, {
     Uint8List? photo,
   }) async {
-    await _base.ajouter(
-      _compte!,
-      Operation.nouvelle(nature, contenu),
-      photo: photo,
-    );
+    final operation = Operation.nouvelle(nature, contenu);
+    await _base.ajouter(_compte!, operation, photo: photo);
     state = AsyncData(await _relire());
     unawaited(synchroniser());
+    return operation.id;
   }
 
   Future<void> oublierRefus(String id) async {
@@ -131,6 +150,7 @@ class Synchronisation extends AsyncNotifier<EtatLocal> {
             Nature.produitInconnu => 'signalements',
             Nature.versement => 'recus',
             Nature.defectueux => 'defauts',
+            Nature.retour => 'retours',
             _ => null,
           };
           if (seau == null) continue;
@@ -140,7 +160,18 @@ class Synchronisation extends AsyncNotifier<EtatLocal> {
           }
         }
         final reponse = await depot.synchroniser(compte, lot);
+        final envoyees = [
+          ...await _lireEnvoyees(compte),
+          for (final operation in lot)
+            if (reponse.refus[operation.id] == null) operation,
+        ];
         await _base.recevoir(compte, reponse.refus, {
+          'envoyees': [
+            for (final operation in envoyees.skip(
+              max(0, envoyees.length - _gardees),
+            ))
+              {...operation.enLigne(), 'contenu': operation.contenu},
+          ],
           'receptions': reponse.receptions,
           'stock': reponse.stock,
           'ventes': reponse.ventes,
@@ -152,6 +183,11 @@ class Synchronisation extends AsyncNotifier<EtatLocal> {
         attente = await _lireAttente(compte);
       } while (attente.isNotEmpty);
       _horsLigne = false;
+      await _base.garder(
+        compte,
+        'synchronise_le',
+        DateTime.now().toIso8601String(),
+      );
     } on CompteFerme {
       _horsLigne = true;
       if (ref.mounted) ref.invalidate(compteProvider);
@@ -166,20 +202,46 @@ class Synchronisation extends AsyncNotifier<EtatLocal> {
       if (operation.refus == null) operation,
   ];
 
+  Future<List<Operation>> _lireEnvoyees(String compte) async => [
+    for (final ligne
+        in await _base.lire(compte, 'envoyees') as List? ?? const [])
+      Operation.depuisLigne(ligne as Map<String, dynamic>),
+  ];
+
   Future<EtatLocal> _relire() async {
     final compte = _compte!;
     final receptions = await _base.lire(compte, 'receptions') as List?;
     final stock = await _base.lire(compte, 'stock') as Map<String, dynamic>?;
     final ventes = await _base.lire(compte, 'ventes') as List?;
     final argent = await _base.lire(compte, 'argent') as Map<String, dynamic>?;
+    final synchroniseLe = await _base.lire(compte, 'synchronise_le') as String?;
     return EtatLocal(
+      envoyees: await _lireEnvoyees(compte),
+      synchroniseLe: synchroniseLe == null
+          ? null
+          : DateTime.parse(synchroniseLe),
+      references: {
+        for (final envoi in receptions ?? const [])
+          (envoi as Map)['id'] as String: envoi['reference'] as String,
+      },
+      numeros: {
+        for (final vente in ventes ?? const [])
+          if ((vente as Map)['numero'] case final int numero)
+            vente['id'] as String: numero,
+      },
+      descriptions: {
+        for (final modele in stock?['modeles'] as List? ?? const [])
+          if ((modele as Map)['description'] case final String description
+              when description.isNotEmpty)
+            modele['modele'] as String: description,
+      },
       argentRecu: argent == null ? null : MonArgent.depuisLigne(argent),
       ventesRecues: [
         for (final vente in ventes ?? const [])
           Vente.depuisLigne(vente as Map<String, dynamic>),
       ],
       delaiAnnulation:
-          await _base.lire(compte, 'delai_annulation') as int? ?? 30,
+          await _base.lire(compte, 'delai_annulation') as int? ?? 15,
       operations: await _base.lireOperations(compte),
       recus: [
         for (final envoi in receptions ?? const [])

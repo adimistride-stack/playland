@@ -30,7 +30,7 @@ export default async function Etiquettes() {
         <Colonne>
           <Panneau titre="Étiquettes à l'avance">
             <p className="mb-3 text-sm text-muted-foreground">
-              Sans modèle : elles se collent au départ ou à la réception, sur le téléphone de votre choix.
+              Sans modèle, à coller au départ ou à la réception.
             </p>
             <FormulairePlanche />
             {planches.length > 0 && (
@@ -63,7 +63,7 @@ export default async function Etiquettes() {
                   autoCapitalize="characters"
                   spellCheck={false}
                   maxLength={48}
-                  placeholder="PL suivi de 8 caractères"
+                  placeholder="Code interne, par exemple ST-1021"
                 />
               </div>
             </Impression>

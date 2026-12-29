@@ -38,7 +38,7 @@ export async function lireModeles(serveur: SupabaseClient): Promise<Modele[]> {
   const { data, error } = await serveur
     .from("modele")
     .select(MODELE)
-    .order("marque")
+    .order("cree_le")
     .order("nom")
     .abortSignal(delai())
     .overrideTypes<Ligne[], { merge: false }>();
@@ -77,6 +77,29 @@ export async function lireCategories(serveur: SupabaseClient): Promise<Categorie
     .abortSignal(delai());
   if (error) throw new Error(`Lecture des catégories : ${error.message}`);
   return data;
+}
+
+/** La catégorie principale d'une catégorie, et la sous-catégorie s'il y en a une. */
+export function situerCategorie(categories: Categorie[], id: string) {
+  const choisie = categories.find((categorie) => categorie.id === id);
+  const principale = choisie?.parent ? categories.find((categorie) => categorie.id === choisie.parent) : choisie;
+  return { principale, sous: choisie?.parent ? choisie : undefined };
+}
+
+/** Les filtres de la liste du catalogue. Une catégorie principale comprend ses sous-catégories. */
+export function filtrer(
+  modeles: Modele[],
+  categories: Categorie[],
+  { categorie, suivi, sansPrix, prix }: { categorie?: string; suivi?: string; sansPrix?: boolean; prix: Set<string> },
+) {
+  return modeles.filter((modele) => {
+    const { principale } = situerCategorie(categories, modele.categorie);
+    return (
+      (!categorie || modele.categorie === categorie || principale?.id === categorie) &&
+      (!suivi || modele.suivi === suivi) &&
+      (!sansPrix || !prix.has(modele.id))
+    );
+  });
 }
 
 /** Chaque catégorie principale suivie de ses sous-catégories, avec un libellé complet. */
@@ -146,6 +169,7 @@ export async function enregistrerModele(
   const inutile = error ? fichier : ancienne;
   if (inutile) await serveur.storage.from(PHOTOS).remove([inutile]);
   if (!error) return null;
+  if (error.code === "P0001") return error.message;
   if (error.code === "23505") {
     const code = /^Key \(code\)=\((.+)\) already exists/.exec(error.details ?? "")?.[1];
     return code

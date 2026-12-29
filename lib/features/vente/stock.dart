@@ -13,8 +13,11 @@ class Produit {
     required this.codes,
     required this.quantite,
     required this.telephones,
+    this.marque = '',
+    this.description = '',
     this.categorie = '',
     this.seuil,
+    this.fiches = const {},
   });
 
   factory Produit.depuisLigne(Map<String, dynamic> ligne) => Produit(
@@ -25,8 +28,11 @@ class Produit {
     prix: ligne['prix'] as num?,
     codes: (ligne['codes'] as List).cast(),
     quantite: ligne['quantite'] as int,
+    marque: ligne['marque'] as String? ?? '',
+    description: ligne['description'] as String? ?? '',
     categorie: ligne['categorie'] as String? ?? '',
     seuil: ligne['seuil'] as int?,
+    fiches: (ligne['fiches'] as Map? ?? const {}).cast(),
     telephones: {
       for (final t in ligne['telephones'] as List)
         (t as Map)['code'] as String: (t['imeis'] as List).cast(),
@@ -34,7 +40,13 @@ class Produit {
   );
 
   final String modele;
+
+  /// Sans la marque, comme dans les listes.
   final String nom;
+  final String marque;
+
+  /// « 128 Go · Titane bleu ».
+  final String description;
   final bool parUnite;
   final String? photo;
 
@@ -46,11 +58,20 @@ class Produit {
   /// Les IMEI de chaque téléphone en stock, par code d'étiquette.
   final Map<String, List<String>> telephones;
 
+  /// « Batterie 76 %, BG », par code d'étiquette, pour les téléphones décrits.
+  final Map<String, String> fiches;
+
   /// « Téléphones / Smartphones ».
   final String categorie;
 
   /// Réglé par l'administrateur (F31) ; null sans alerte.
   final int? seuil;
+
+  /// Ce que la recherche compare : la marque se tape aussi.
+  String get designation => '$marque $nom'.trim();
+
+  /// « chargeurs » pour « Accessoires / Chargeurs » ; vide sans catégorie.
+  String get famille => categorie.split(' / ').last.toLowerCase();
 
   int get disponible => parUnite ? telephones.length : quantite;
 
@@ -60,12 +81,15 @@ class Produit {
       Produit(
         modele: modele,
         nom: nom,
+        marque: marque,
+        description: description,
         parUnite: parUnite,
         photo: photo,
         prix: prix,
         codes: codes,
         categorie: categorie,
         seuil: seuil,
+        fiches: fiches,
         quantite: quantite ?? this.quantite,
         telephones: telephones ?? this.telephones,
       );
@@ -125,7 +149,7 @@ class Stock {
         if (categorie == null ||
             produit.categorie == categorie ||
             produit.categorie.startsWith('$categorie / '))
-          if (produit.nom.toUpperCase().contains(cherche) ||
+          if (produit.designation.toUpperCase().contains(cherche) ||
               produit.codes.any((boite) => memeBoite(boite, cherche)))
             (produit: produit, telephones: produit.telephones)
           else if ({
@@ -297,14 +321,18 @@ class Stock {
   String ecrire(num montant) => ecrireMontant(montant, decimales, devise);
 }
 
-/// « 393 600 XAF », avec des espaces qui ne se coupent pas en fin de ligne.
+/// Le franc CFA s'écrit « FCFA », que sa devise soit XAF ou XOF.
+String nomDevise(String devise) =>
+    devise == 'XAF' || devise == 'XOF' ? 'FCFA' : devise;
+
+/// « 393 600 FCFA », avec des espaces qui ne se coupent pas en fin de ligne.
 String ecrireMontant(num montant, int decimales, String devise) {
   final [entiers, ...fraction] = montant.toStringAsFixed(decimales).split('.');
   final groupes = entiers.replaceAllMapped(
     RegExp(r'\d(?=(\d{3})+$)'),
     (chiffre) => '${chiffre[0]}\u00a0',
   );
-  return '${[groupes, ...fraction].join(',')}\u00a0$devise';
+  return '${[groupes, ...fraction].join(',')}\u00a0${nomDevise(devise)}';
 }
 
 /// Ce que désigne un code lu pour vendre (F21, F22).

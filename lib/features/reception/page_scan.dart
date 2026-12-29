@@ -12,9 +12,10 @@ import 'quantite.dart';
 
 /// Un scan après l'autre, sans quitter la caméra (F16).
 class PageScan extends ConsumerStatefulWidget {
-  const PageScan({required this.envoi, super.key});
+  const PageScan({required this.envoi, this.saisie = false, super.key});
 
   final String envoi;
+  final bool saisie;
 
   @override
   ConsumerState<PageScan> createState() => _PageScanState();
@@ -154,6 +155,7 @@ class _PageScanState extends ConsumerState<PageScan> {
       message: _message,
       alerte: _alerte,
       auCode: _lire,
+      saisie: widget.saisie,
       actions: [
         if (_inconnu != null)
           ListTile(

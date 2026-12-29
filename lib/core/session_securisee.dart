@@ -8,6 +8,10 @@ class SessionSecurisee extends LocalStorage {
   static const _stockage = FlutterSecureStorage();
   static const _cle = 'session';
 
+  /// Décoché à la connexion, « Garder ma session ouverte » : la session reste en mémoire et se
+  /// referme avec l'application.
+  static bool garder = true;
+
   @override
   Future<void> initialize() async {}
 
@@ -18,8 +22,9 @@ class SessionSecurisee extends LocalStorage {
   Future<String?> accessToken() => _stockage.read(key: _cle);
 
   @override
-  Future<void> persistSession(String persistSessionString) =>
-      _stockage.write(key: _cle, value: persistSessionString);
+  Future<void> persistSession(String persistSessionString) => garder
+      ? _stockage.write(key: _cle, value: persistSessionString)
+      : removePersistedSession();
 
   @override
   Future<void> removePersistedSession() => _stockage.delete(key: _cle);

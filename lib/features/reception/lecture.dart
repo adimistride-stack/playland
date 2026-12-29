@@ -48,7 +48,7 @@ bool memeBoite(String a, String b) => _sansZero(a) == _sansZero(b);
 String _sansZero(String code) =>
     code.length == 13 && code.startsWith('0') ? code.substring(1) : code;
 
-final _etiquette = RegExp(r'^PL[0-9A-HJKMNP-TV-Z]{8}$');
+final _etiquette = RegExp(r'^(PL[0-9A-HJKMNP-TV-Z]{8}|ST-[0-9]{4,8})$');
 
 /// Une étiquette absente de l'envoi passe pour préparée à l'avance : sans Internet, seul le serveur
 /// saura si elle appartient à un autre envoi. `modele` est celui choisi pour ces étiquettes.

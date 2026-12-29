@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "vitest";
-import { choisirDelaiAnnulation, lireVentesRefusees, repondrePrix } from "./ventes";
+import { choisirDelaiAnnulation, etatDe, lireVente, lireVentesRefusees, repondrePrix, type Vente } from "./ventes";
 
 const serveur = (statut: number, corps: unknown) =>
   createClient("http://serveur.test", "cle", {
@@ -40,4 +40,17 @@ test("le délai est un nombre de minutes d'une journée au plus", async () => {
     expect(await choisirDelaiAnnulation(serveur(200, null), saisie)).toMatch("0 à 1440");
   }
   expect(await choisirDelaiAnnulation(serveur(200, null), " 45 ")).toBeNull();
+});
+
+test("l'état d'une vente suit ses prix négociés", () => {
+  const vente = (annulee_le: string | null, ...lignes: [number | null, string | null][]) =>
+    etatDe({ annulee_le, lignes: lignes.map(([prix_affiche, decision]) => ({ prix_affiche, decision })) } as Vente)[0];
+  expect(vente(null, [null, null])).toBe("Validée");
+  expect(vente(null, [10, "conteste"], [10, null])).toBe("Prix à confirmer");
+  expect(vente(null, [10, "confirme"], [10, "conteste"])).toBe("Prix contesté");
+  expect(vente("2026-12-29T10:00:00Z", [10, null])).toBe("Annulée");
+});
+
+test("une adresse mal formée ne trouve aucune vente", async () => {
+  expect(await lireVente(serveur(500, {}), "nouvelle")).toBeNull();
 });

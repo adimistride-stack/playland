@@ -57,6 +57,15 @@ class FauxServeur implements DepotSynchronisation {
     );
   }
 
+  final ajouts = <Map<String, dynamic>>[];
+
+  @override
+  Future<String?> ajouterAppareil(Map<String, dynamic> appareil) async {
+    if (coupure) return 'Pas de connexion au serveur.';
+    ajouts.add(appareil);
+    return null;
+  }
+
   @override
   Future<void> deposerPhoto(
     String seau,

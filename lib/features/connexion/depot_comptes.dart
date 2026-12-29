@@ -2,8 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/base_locale.dart';
+import '../../core/session_securisee.dart';
 import 'compte.dart';
-import 'identifiant.dart';
 
 enum EchecConnexion { refus, desactive, tropDeTentatives, panne }
 
@@ -29,16 +29,14 @@ class DepotComptes {
 
   /// Rend null si la connexion a réussi.
   Future<EchecConnexion?> seConnecter(
-    Identifiant identifiant,
-    String motDePasse,
-  ) async {
+    String email,
+    String motDePasse, {
+    bool garder = true,
+  }) async {
+    SessionSecurisee.garder = garder;
     try {
       await _serveur.auth
-          .signInWithPassword(
-            email: identifiant.email,
-            phone: identifiant.telephone,
-            password: motDePasse,
-          )
+          .signInWithPassword(email: email, password: motDePasse)
           .timeout(const Duration(seconds: 15));
       return null;
     } on AuthRetryableFetchException {

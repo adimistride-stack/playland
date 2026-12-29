@@ -109,7 +109,7 @@ select is((select count(*)::int from couts_envoi('00000000-0000-0000-0000-000000
 select lives_ok($$ select rouvrir_reception('00000000-0000-0000-0000-0000000000f1') $$, 'la réception se rouvre');
 
 select pg_temp.agir('b');
-select is(synchroniser('[]', now()) #>> '{receptions,0,signalements,0,nom}', 'pgTAP Absent', 'le vendeur voit la réponse');
+select is(synchroniser('[]', now()) #>> '{receptions,0,signalements,0,nom}', 'Absent', 'le vendeur voit la réponse');
 select is(pg_temp.envoyer(10, 'telephone_recu', '{"code": "PL00000001"}'), null, 'le téléphone perdu est retrouvé');
 select pg_temp.agir('a');
 select is((select statut::text from unite where code = 'PL00000001'), 'en_stock', 'il entre en stock');

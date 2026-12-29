@@ -34,12 +34,12 @@ class _PageStockState extends ConsumerState<PageStock> {
               in produit.telephones.entries)
             if ([
               code,
-              produit.nom.toUpperCase(),
+              produit.designation.toUpperCase(),
               ...imeis,
             ].any((texte) => texte.contains(cherche)))
               (produit: produit, code: code)
             else if (produit.quantite > 0 &&
-                produit.nom.toUpperCase().contains(cherche))
+                produit.designation.toUpperCase().contains(cherche))
               (produit: produit, code: null),
     ];
     return Scaffold(
@@ -80,6 +80,7 @@ class _PageStockState extends ConsumerState<PageStock> {
                                 ? '${produit.quantite} en stock'
                                 : [
                                     code,
+                                    ?produit.fiches[code],
                                     for (final imei
                                         in produit.telephones[code]!)
                                       'IMEI $imei',

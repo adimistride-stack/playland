@@ -6,37 +6,38 @@ import '../synchronisation/bandeau.dart';
 import '../synchronisation/synchronisation.dart';
 import 'vente.dart';
 
+/// Demande le motif, puis enregistre l'annulation (F26).
+Future<void> annulerVente(
+  BuildContext context,
+  WidgetRef ref,
+  String vente,
+) async {
+  final synchronisation = ref.read(synchronisationProvider.notifier);
+  final messages = ScaffoldMessenger.of(context);
+  final motif = await showDialog<String>(
+    context: context,
+    builder: (_) => const _Motif(),
+  );
+  if (motif == null) return;
+  try {
+    await synchronisation.ajouter(Nature.annulation, {
+      'vente': vente,
+      'motif': motif,
+    });
+  } on Exception {
+    messages.showSnackBar(
+      const SnackBar(
+        content: Text(
+          'L\'annulation n\'a pas pu être enregistrée sur le téléphone.',
+        ),
+      ),
+    );
+  }
+}
+
 /// F26, F27 : les ventes récentes, à annuler dans le délai, et la réponse aux prix négociés.
 class PageVentes extends ConsumerWidget {
   const PageVentes({super.key});
-
-  Future<void> _annuler(
-    BuildContext context,
-    WidgetRef ref,
-    Vente vente,
-  ) async {
-    final synchronisation = ref.read(synchronisationProvider.notifier);
-    final messages = ScaffoldMessenger.of(context);
-    final motif = await showDialog<String>(
-      context: context,
-      builder: (_) => const _Motif(),
-    );
-    if (motif == null) return;
-    try {
-      await synchronisation.ajouter(Nature.annulation, {
-        'vente': vente.id,
-        'motif': motif,
-      });
-    } on Exception {
-      messages.showSnackBar(
-        const SnackBar(
-          content: Text(
-            'L\'annulation n\'a pas pu être enregistrée sur le téléphone.',
-          ),
-        ),
-      );
-    }
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -80,6 +81,7 @@ class PageVentes extends ConsumerWidget {
                               ),
                               Text(switch (vente.faiteLe.toLocal()) {
                                 final heure => [
+                                  ?vente.reference,
                                   '${dates.formatShortDate(heure)} à '
                                       '${dates.formatTimeOfDay(TimeOfDay.fromDateTime(heure), alwaysUse24HourFormat: true)}',
                                   ?vente.paiement?.libelle,
@@ -135,7 +137,7 @@ class PageVentes extends ConsumerWidget {
                                   alignment: Alignment.centerRight,
                                   child: TextButton(
                                     onPressed: () =>
-                                        _annuler(context, ref, vente),
+                                        annulerVente(context, ref, vente.id),
                                     child: const Text('Annuler la vente'),
                                   ),
                                 ),

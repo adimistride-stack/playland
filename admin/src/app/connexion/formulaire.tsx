@@ -11,10 +11,11 @@ export function Formulaire() {
   return (
     <form action={action} className="grid gap-5">
       <div className="grid gap-2">
-        <Label htmlFor="identifiant">Téléphone ou e-mail</Label>
+        <Label htmlFor="identifiant">E-mail</Label>
         <Input
           id="identifiant"
           name="identifiant"
+          type="email"
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}

@@ -11,6 +11,6 @@ export async function creer(_: EtatCreation, formulaire: FormData): Promise<Etat
   const saisie = lireSaisie(formulaire);
   const erreur = await creerPointDeVente(client, saisie);
   if (erreur) return { erreur, saisie };
-  revalidatePath("/points-de-vente");
+  revalidatePath("/vendeurs", "layout");
   return { cree: saisie.nom };
 }

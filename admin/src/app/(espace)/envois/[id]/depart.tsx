@@ -7,9 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { Unite } from "@/lib/envois";
 import { Liste } from "../../champs";
-import { Confirmer } from "../../confirmer";
 import { Panneau } from "../../panneau";
-import { partir, retirer, scanner } from "../actions";
+import { retirer, scanner } from "../actions";
 import { Lecteur } from "./lecteur";
 
 const PANNE = "Le serveur ne répond pas. Vérifiez la connexion Internet, puis réessayez.";
@@ -161,45 +160,5 @@ function Retirer({ envoi, code }: { envoi: string; code: string }) {
         </span>
       )}
     </span>
-  );
-}
-
-export function Depart({
-  envoi,
-  reference,
-  attendus,
-  scannes,
-}: {
-  envoi: string;
-  reference: string;
-  attendus: number;
-  scannes: number;
-}) {
-  const [erreur, setErreur] = useState<string | null>(null);
-  const [enCours, demarrer] = useTransition();
-  const reste = attendus - scannes;
-  return (
-    <Panneau titre="Départ">
-      <p className="mb-4">
-        {reste > 0
-          ? `${reste} sur ${attendus} téléphones ne sont pas scannés : ils entreront dans le suivi à la réception.`
-          : attendus > 0
-            ? "Tous les téléphones sont scannés."
-            : "Cet envoi ne contient que des accessoires, suivis par quantité."}
-      </p>
-      <Confirmer
-        bouton="Faire partir l'envoi"
-        titre={`Faire partir ${reference} ?`}
-        explication="Le vendeur verra l'envoi en attente de réception. Les quantités ne changeront plus et les taux de change seront conservés. Les coûts resteront modifiables. Enregistrez d'abord vos dernières modifications."
-        desactive={enCours}
-        principal
-        onConfirmer={() => demarrer(async () => setErreur(await partir(envoi).catch(() => PANNE)))}
-      />
-      {erreur && (
-        <p role="alert" className="mt-3 text-sm font-semibold text-destructive">
-          {erreur}
-        </p>
-      )}
-    </Panneau>
   );
 }

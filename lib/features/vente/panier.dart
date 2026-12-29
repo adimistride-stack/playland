@@ -4,15 +4,19 @@ import '../connexion/depot_comptes.dart';
 import 'stock.dart';
 
 class LignePanier {
-  const LignePanier({
+  LignePanier({
     required this.modele,
     required this.nom,
     required this.code,
     required this.quantite,
     required this.prixAffiche,
     required this.prix,
-    this.motif,
-  });
+    this.motif = '',
+    Object? cle,
+  }) : cle = cle ?? Object();
+
+  /// La même ligne avant et après un changement de prix.
+  final Object cle;
 
   final String modele;
   final String nom;
@@ -24,11 +28,25 @@ class LignePanier {
   /// Celui du catalogue, vu par le vendeur.
   final num prixAffiche;
 
-  /// Celui que le client paie.
-  final num prix;
-  final String? motif;
+  /// Celui que le client paie ; null tant que la saisie ne donne pas un montant.
+  final num? prix;
+  final String motif;
 
   bool get negocie => prix != prixAffiche;
+
+  /// Un prix négocié ne part pas sans motif.
+  bool get complete => prix != null && (!negocie || motif.trim().isNotEmpty);
+
+  LignePanier auPrix(num? prix, String motif) => LignePanier(
+    modele: modele,
+    nom: nom,
+    code: code,
+    quantite: quantite,
+    prixAffiche: prixAffiche,
+    prix: prix,
+    motif: motif,
+    cle: cle,
+  );
 
   /// Faux quand le dernier stock connu ne l'a plus.
   bool enStock(Stock stock) => code == null
@@ -39,7 +57,7 @@ class LignePanier {
     if (code == null) ...{'modele': modele, 'quantite': quantite},
     'code': ?code,
     'prix': prix,
-    if (negocie) ...{'prix_affiche': prixAffiche, 'motif': motif},
+    if (negocie) ...{'prix_affiche': prixAffiche, 'motif': motif.trim()},
   };
 }
 
@@ -59,9 +77,13 @@ class Panier extends Notifier<List<LignePanier>> {
 
   void ajouter(LignePanier ligne) => state = [...state, ligne];
 
+  void changer(LignePanier ligne) => state = [
+    for (final autre in state) autre.cle == ligne.cle ? ligne : autre,
+  ];
+
   void retirer(LignePanier ligne) => state = [
     for (final autre in state)
-      if (autre != ligne) autre,
+      if (autre.cle != ligne.cle) autre,
   ];
 
   void vider() => state = const [];
@@ -69,8 +91,10 @@ class Panier extends Notifier<List<LignePanier>> {
 
 final panierProvider = NotifierProvider<Panier, List<LignePanier>>(Panier.new);
 
-num totalDe(List<LignePanier> lignes) =>
-    lignes.fold(0, (total, l) => total + l.prix * l.quantite);
+num totalDe(List<LignePanier> lignes) => lignes.fold(
+  0,
+  (total, l) => total + (l.prix ?? l.prixAffiche) * l.quantite,
+);
 
 String ecrireArticles(List<LignePanier> lignes) {
   final nombre = lignes.fold(0, (total, l) => total + l.quantite);

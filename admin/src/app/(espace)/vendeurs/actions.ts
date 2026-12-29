@@ -7,6 +7,7 @@ import {
   activerVendeur,
   creerVendeur,
   lireSaisie,
+  modifierVendeur,
   reinitialiserMotDePasse,
   type Resultat,
   type Saisie,
@@ -34,4 +35,15 @@ export async function reinitialiser(id: string): Promise<Resultat> {
   const resultat = await reinitialiserMotDePasse(client, serviceDesComptes(), id);
   revalidatePath("/vendeurs");
   return resultat;
+}
+
+export type EtatModification = { erreur?: string; fait?: boolean };
+
+export async function modifier(id: string, _: EtatModification, formulaire: FormData): Promise<EtatModification> {
+  const { client } = await exigerAdministrateur();
+  const { nom, email, pointDeVente } = lireSaisie(formulaire);
+  const telephone = String(formulaire.get("telephone") ?? "").trim();
+  const erreur = await modifierVendeur(client, serviceDesComptes(), id, { nom, email, telephone, pointDeVente });
+  revalidatePath("/vendeurs");
+  return erreur ? { erreur } : { fait: true };
 }

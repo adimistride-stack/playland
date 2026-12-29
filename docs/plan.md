@@ -33,7 +33,7 @@ Trois règles commandent la conception :
 | Sujet | Le cahier des charges dit | Hypothèse retenue |
 |---|---|---|
 | F12, F43 : devise de vente | prix dans une devise libre, encaissement dans la devise du point de vente | un seul prix par modèle, converti au taux en vigueur ; la vente s'enregistre dans la devise du point de vente |
-| F26 : annulation | "un court délai" | 30 minutes, réglable par l'administrateur |
+| F26 : annulation | "un court délai" | 15 minutes (ADR-044), réglable par l'administrateur |
 | F01 : déconnexion | "une longue inactivité" | 30 jours ; les ventes en attente d'envoi ne sont jamais effacées |
 | F49 : double vente | "la première vente est retenue" | la première arrivée au serveur, car l'heure d'un téléphone se modifie ; l'administrateur peut inverser |
 | F32 : bénéfice après retour | "corrigé" | la vente est neutralisée ; en défectueux, le coût du produit devient une perte |
@@ -64,7 +64,7 @@ Le détail des lots des jalons 2 à 6 se fait quand leur tour approche.
 | Inc | Où | On peut maintenant | Exigences |
 |---|---|---|---|
 | 1 | Web + Android | ouvrir les deux applications, qui lisent une donnée du serveur ; la CI est verte | socle |
-| 2 | Web + Android | se connecter par téléphone ou e-mail et arriver dans le bon espace | F01, F02 |
+| 2 | Web + Android | se connecter par e-mail (ADR-036) et arriver dans le bon espace | F01, F02 |
 | 3 | Web | créer un point de vente avec sa devise | F06 |
 | 4 | Web + Android | créer un vendeur, le désactiver, réinitialiser son mot de passe | F03, F04, F05 |
 

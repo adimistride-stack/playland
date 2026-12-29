@@ -5,12 +5,13 @@ import { lireModeles } from "@/lib/catalogue";
 import { exigerAdministrateur } from "@/lib/compte";
 import { lireDevises } from "@/lib/devises";
 import {
-  ecrireJour,
+  compterEtiquettes,
   FRAIS,
   lireAlertes,
   lireCouts,
   lireEnvoi,
   lireSignalements,
+  lireTransferes,
   lireUnites,
   nomDuModele,
   STATUTS,
@@ -20,12 +21,13 @@ import {
   type Saisie,
   type Unite,
 } from "@/lib/envois";
-import { lirePointsDeVente } from "@/lib/points-de-vente";
 import { ecrireDate, ecrireMontant, lireDeviseReference } from "@/lib/prix";
 import { Impression } from "../../etiquettes/impression";
-import { Carte, Cartes, Colonne, Panneau, Rangee } from "../../panneau";
-import { FormulaireCouts, FormulaireEnvoi } from "../formulaire";
-import { Depart, Scans } from "./depart";
+import { Colonne, Panneau, Rangee } from "../../panneau";
+import { lirePreparation } from "../donnees";
+import { FormulaireCouts } from "../formulaire";
+import { Preparation } from "../preparation";
+import { Scans } from "./depart";
 import { Manquants, Rouvrir, Signalements } from "./ecarts";
 
 export const metadata: Metadata = { title: "Envoi" };
@@ -50,22 +52,21 @@ function saisieDe(envoi: Envoi, reference: string): Saisie {
   };
 }
 
-export default async function FicheEnvoi({ params }: PageProps<"/envois/[id]">) {
+export default async function FicheEnvoi({ params, searchParams }: PageProps<"/envois/[id]">) {
   const { client } = await exigerAdministrateur();
   const { id } = await params;
   const envoi = await lireEnvoi(client, id);
   if (!envoi) notFound();
-  const [couts, unites, alertes, signalements, devises, reference, points, modeles] = await Promise.all([
+  const enPreparation = envoi.statut === "preparation";
+  const [couts, unites, alertes, signalements, devises, reference, modeles] = await Promise.all([
     lireCouts(client, id),
     lireUnites(client, id),
     lireAlertes(client, id),
     lireSignalements(client, id),
     lireDevises(client),
     lireDeviseReference(client),
-    lirePointsDeVente(client),
     lireModeles(client),
   ]);
-  const enPreparation = envoi.statut === "preparation";
   const telephones = envoi.lignes
     .filter(({ modele }) => modele.suivi === "unite")
     .map(({ modele, quantite }) => ({ id: modele.id, nom: nomDuModele(modele), quantite }));
@@ -83,6 +84,68 @@ export default async function FicheEnvoi({ params }: PageProps<"/envois/[id]">) 
       modifiable={enPreparation}
     />
   );
+  const etiquettes = (
+    <Impression cachees={{ envoi: id }}>
+      {envoi.lignes.some(({ modele }) => modele.suivi === "quantite") && (
+        <label className="col-span-full flex min-h-9 cursor-pointer items-center gap-3">
+          <input
+            type="checkbox"
+            name="accessoires"
+            value="1"
+            // Sans téléphone, il n'y a que les accessoires à imprimer.
+            defaultChecked={telephones.length === 0}
+            className="size-5 shrink-0 accent-foreground"
+          />
+          Ajouter une étiquette par accessoire
+        </label>
+      )}
+    </Impression>
+  );
+  if (enPreparation) {
+    const [preparation, attribues] = await Promise.all([lirePreparation(client), compterEtiquettes(client, id)]);
+    const complet = couts.every(({ cout_unitaire }) => cout_unitaire !== null);
+    return (
+      <Preparation
+        id={id}
+        saisie={formulaire.saisie}
+        points={preparation.points}
+        modeles={preparation.modeles}
+        devises={preparation.devises}
+        taux={preparation.taux}
+        etiquetage={envoi.etiquetage}
+        attribues={attribues}
+        avertissement={(await searchParams).reprendre ? "L'envoi est enregistré, mais n'est pas parti. Validez à nouveau pour voir pourquoi." : undefined}
+        scans={scans || undefined}
+        impression={
+          <details className="text-sm">
+            <summary className="cursor-pointer text-muted-foreground">Autre papier</summary>
+            <div className="@container pt-3">{etiquettes}</div>
+          </details>
+        }
+        details={
+          complet && (
+            <details className="col-span-full text-sm">
+              <summary className="cursor-pointer text-muted-foreground">Coût par modèle, en {reference}</summary>
+              <ul>
+                {envoi.lignes.map(({ modele }) => {
+                  const cout = couts.find((c) => c.modele === modele.id);
+                  return (
+                    <li key={modele.id} className="flex justify-between gap-3 py-1.5">
+                      <span>{modele.nom}</span>
+                      <span className="font-semibold">
+                        {cout?.cout_unitaire != null && ecrireMontant(cout.cout_unitaire, reference, devises)}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </details>
+          )
+        }
+      />
+    );
+  }
+  const transferes = await lireTransferes(client, id);
   return (
     <>
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
@@ -90,8 +153,8 @@ export default async function FicheEnvoi({ params }: PageProps<"/envois/[id]">) 
         <p className="font-semibold">{STATUTS[envoi.statut]}</p>
       </div>
       <p className="mt-1 text-muted-foreground">
-        {envoi.point.nom}, {envoi.point.ville}.{" "}
-        {envoi.parti_le ? `Parti le ${ecrireDate(envoi.parti_le)}` : `Départ prévu le ${ecrireJour(envoi.date_envoi)}`}
+        {envoi.origine ? `Transfert de ${envoi.origine.nom} vers ${envoi.point.nom}` : envoi.point.nom}.{" "}
+        {envoi.parti_le && `Parti le ${ecrireDate(envoi.parti_le)}`}
       </p>
       {signalements.length > 0 && (
         <div className="mt-4">
@@ -110,62 +173,37 @@ export default async function FicheEnvoi({ params }: PageProps<"/envois/[id]">) 
         </div>
       )}
       <Rangee>
-        {!enPreparation && (
-          <Colonne>
-            <Reception envoi={envoi} unites={unites} alertes={alertes} />
-            {scans}
-          </Colonne>
-        )}
+        <Colonne>
+          <Reception envoi={envoi} unites={unites} alertes={alertes} transferes={transferes} />
+          {scans}
+        </Colonne>
         <CoutDeRevient
           envoi={envoi}
           couts={couts}
           ecrire={(montant) => ecrireMontant(montant, reference, devises)}
           reference={reference}
         />
-        <Panneau titre="Étiquettes">
-          <Impression cachees={{ envoi: id }}>
-            {envoi.lignes.some(({ modele }) => modele.suivi === "quantite") && (
-              <label className="col-span-full flex min-h-9 cursor-pointer items-center gap-3">
-                <input
-                  type="checkbox"
-                  name="accessoires"
-                  value="1"
-                  // Sans téléphone, il n'y a que les accessoires à imprimer.
-                  defaultChecked={telephones.length === 0}
-                  className="size-5 shrink-0 accent-foreground"
-                />
-                Ajouter une étiquette par accessoire
-              </label>
-            )}
-          </Impression>
-        </Panneau>
-        {enPreparation && (
-          <Depart
-            envoi={id}
-            reference={envoi.reference}
-            attendus={telephones.reduce((total, { quantite }) => total + quantite, 0)}
-            scannes={unites.length}
-          />
-        )}
+        <Panneau titre="Étiquettes">{etiquettes}</Panneau>
       </Rangee>
-      <div className="mt-4 grid gap-4">
-        {enPreparation ? (
-          <>
-            <FormulaireEnvoi
-              {...formulaire}
-              points={points.map(({ id: code, nom, ville }) => ({ code, nom: `${nom}, ${ville}` }))}
-            />
-            {scans}
-          </>
-        ) : (
-          <FormulaireCouts {...formulaire} />
-        )}
+      <div className="mt-4">
+        <FormulaireCouts {...formulaire} />
       </div>
     </>
   );
 }
 
-function Reception({ envoi, unites, alertes }: { envoi: Envoi; unites: Unite[]; alertes: Alerte[] }) {
+function Reception({
+  envoi,
+  unites,
+  alertes,
+  transferes,
+}: {
+  envoi: Envoi;
+  unites: Unite[];
+  alertes: Alerte[];
+  /** Repartis depuis vers une autre boutique, donc reçus ici. */
+  transferes: Map<string, number>;
+}) {
   const cloture = envoi.statut === "recu";
   const lignes = envoi.lignes.map(({ modele, quantite, recue }) => ({
     id: modele.id,
@@ -174,7 +212,7 @@ function Reception({ envoi, unites, alertes }: { envoi: Envoi; unites: Unite[]; 
     recu:
       modele.suivi === "quantite"
         ? recue
-        : unites.filter((unite) => unite.modele === modele.id && unite.recue_le).length,
+        : unites.filter((unite) => unite.modele === modele.id && unite.recue_le).length + (transferes.get(modele.id) ?? 0),
   }));
   const somme = (champ: "recu" | "quantite") => lignes.reduce((total, ligne) => total + ligne[champ], 0);
   return (
@@ -183,18 +221,18 @@ function Reception({ envoi, unites, alertes }: { envoi: Envoi; unites: Unite[]; 
         {somme("recu")} reçus sur {somme("quantite")}
         {cloture && lignes.every(({ recu, quantite }) => recu === quantite) && ", aucun écart"}
       </p>
-      <Cartes>
+      <ul className="divide-y border-t">
         {lignes.map(({ id, nom, quantite, recu }) => (
-          <Carte key={id}>
-            <span className="font-semibold break-words">{nom}</span>
+          <li key={id} className="flex flex-wrap justify-between gap-x-3 py-2">
+            <span className="min-w-0 font-semibold break-words">{nom}</span>
             <span>
               {recu} sur {quantite}
               {recu > quantite && `, ${recu - quantite} en surplus`}
               {cloture && recu < quantite && `, il en manque ${quantite - recu}`}
             </span>
-          </Carte>
+          </li>
         ))}
-      </Cartes>
+      </ul>
       {cloture && (
         <Manquants
           envoi={envoi.id}

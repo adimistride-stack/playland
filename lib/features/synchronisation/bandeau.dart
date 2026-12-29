@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'page_refus.dart';
+import 'page_synchronisation.dart';
 import 'synchronisation.dart';
 
 /// Ce qui n'est pas encore sur le serveur, ou ce qu'il a refusé. Invisible quand tout est à jour.
@@ -28,6 +29,9 @@ class Bandeau extends ConsumerWidget {
               ?attente,
               if (etat.horsLigne) 'Vous pouvez continuer.',
             ].join(' '),
+            ouvrir: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(builder: (_) => const PageSynchronisation()),
+            ),
           ),
         if (refusees > 0)
           _Avis(

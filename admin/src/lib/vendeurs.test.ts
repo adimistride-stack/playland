@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { activerVendeur, creerVendeur, motDePasseProvisoire, reinitialiserMotDePasse } from "./vendeurs";
 
 const ID = "00000000-0000-4000-8000-00000000000b";
-const saisie = { nom: "Awa", telephone: "+237 6 00 00 00 02", email: "", pointDeVente: "boutique" };
+const saisie = { nom: "Awa", email: "awa@playland.test", pointDeVente: "boutique" };
 
 /** Répond selon la fin de l'adresse, et garde les appels dans l'ordre. */
 function serveurQuiRepond(reponses: Record<string, [statut: number, corps?: unknown]> = {}) {
@@ -25,10 +25,10 @@ function serveurQuiRepond(reponses: Record<string, [statut: number, corps?: unkn
 test("crée le compte, puis le vendeur rattaché à son point de vente", async () => {
   const { client, comptes, appels } = serveurQuiRepond();
 
-  const resultat = await creerVendeur(client, comptes, { ...saisie, email: "Awa@Playland.test" });
+  const resultat = await creerVendeur(client, comptes, { ...saisie, email: " Awa@Playland.test " });
 
   expect(appels.map(({ appel }) => appel)).toEqual(["POST users", "POST creer_vendeur"]);
-  expect(appels[0].corps).toMatchObject({ phone: "237600000002", email: "awa@playland.test", phone_confirm: true });
+  expect(appels[0].corps).toMatchObject({ email: "awa@playland.test", email_confirm: true });
   expect(resultat).toEqual({ motDePasse: appels[0].corps?.password });
   expect(appels[1].corps).toEqual({ compte: ID, nom: "Awa", point_de_vente: "boutique" });
 });
@@ -37,9 +37,7 @@ test.each([
   { nom: "" },
   { nom: "a".repeat(81) },
   { pointDeVente: "" },
-  { telephone: "" },
-  { telephone: "600000002" },
-  { telephone: "awa@playland.test" },
+  { email: "" },
   { email: "awa" },
   { email: "+237600000002" },
 ])("refuse %o sans appeler le serveur", async (defaut) => {
@@ -49,10 +47,10 @@ test.each([
   expect(appels).toEqual([]);
 });
 
-test("explique un numéro déjà pris", async () => {
-  const { client, comptes } = serveurQuiRepond({ "POST users": [422, { error_code: "phone_exists", msg: "pris" }] });
+test("explique un e-mail déjà pris", async () => {
+  const { client, comptes } = serveurQuiRepond({ "POST users": [422, { error_code: "email_exists", msg: "pris" }] });
 
-  expect(await creerVendeur(client, comptes, saisie)).toEqual({ erreur: expect.stringContaining("numéro est déjà") });
+  expect(await creerVendeur(client, comptes, saisie)).toEqual({ erreur: expect.stringContaining("e-mail est déjà") });
 });
 
 test("retire le compte si le vendeur n'a pas pu être enregistré", async () => {

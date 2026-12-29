@@ -1,15 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../connexion/depot_comptes.dart';
 import '../reception/ecran_scan.dart';
+import '../reception/fiche_telephone.dart';
 import '../synchronisation/synchronisation.dart';
-import 'page_article.dart';
+import 'elements.dart';
+import 'fiche_article.dart';
 import 'page_panier.dart';
 import 'page_stock.dart';
 import 'panier.dart';
 import 'stock.dart';
 
-/// F21, F23 : un scan par article, puis l'encaissement et le client suivant.
+/// F21, F23 : « Nouvelle vente ». L'article lu s'affiche, puis passe au panier.
 class PageVente extends ConsumerStatefulWidget {
   const PageVente({super.key});
 
@@ -18,9 +21,14 @@ class PageVente extends ConsumerStatefulWidget {
 }
 
 class _PageVenteState extends ConsumerState<PageVente> {
-  String _message =
-      'Scannez l\'étiquette du téléphone ou la boîte de l\'accessoire.';
+  static const _consigne = 'Cadrez le code-barres ou le QR code.';
+
+  String _message = _consigne;
   bool _alerte = false;
+
+  /// L'article lu, pas encore au panier.
+  ({String modele, String? code})? _lu;
+  int _quantite = 1;
 
   void _dire(String message, {bool alerte = false}) {
     if (!mounted) return;
@@ -30,8 +38,10 @@ class _PageVenteState extends ConsumerState<PageVente> {
     });
   }
 
+  Stock? get _stock => ref.read(synchronisationProvider).value?.stock;
+
   LectureVente? _interpreter(String code) {
-    final stock = ref.read(synchronisationProvider).value?.stock;
+    final stock = _stock;
     return stock == null ? null : interpreterVente(code, stock);
   }
 
@@ -47,11 +57,21 @@ class _PageVenteState extends ConsumerState<PageVente> {
     }
     switch (lecture) {
       case AVendre(:final article):
-        await _vendre(article);
+        _proposer(article);
       case TelephoneAChoisir(:final produit):
         await _chercher(produit.nom);
       case Refuse(:final motif):
-        _dire(motif, alerte: true);
+        // Un nom tapé à la place d'un code ouvre la recherche.
+        final nom = code.trim().toUpperCase();
+        if (nom.length > 2 &&
+            (_stock?.produits.any(
+                  (p) => p.designation.toUpperCase().contains(nom),
+                ) ??
+                false)) {
+          await _chercher(code.trim());
+        } else {
+          _dire(motif, alerte: true);
+        }
       case null:
         break;
     }
@@ -61,10 +81,10 @@ class _PageVenteState extends ConsumerState<PageVente> {
     final article = await Navigator.of(context).push<Article>(
       MaterialPageRoute(builder: (_) => PageStock(recherche: recherche)),
     );
-    if (article != null && mounted) await _vendre(article);
+    if (article != null && mounted) _proposer(article);
   }
 
-  Future<void> _vendre(Article article) async {
+  void _proposer(Article article) {
     final (:produit, :code) = article;
     final panier = ref.read(panierProvider.notifier);
     if (code != null && panier.contient(code)) {
@@ -76,60 +96,119 @@ class _PageVenteState extends ConsumerState<PageVente> {
         alerte: true,
       );
     }
-    final encaisser = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => PageArticle(modele: produit.modele, code: code),
-      ),
-    );
-    if (!mounted) return;
-    switch (encaisser) {
-      case true:
-        await _encaisser();
-      case false:
-        _dire('Ajouté : ${produit.nom}. Scannez l\'article suivant.');
-      case null:
-        _dire('Article non ajouté. Scannez un autre article.');
-    }
+    _lu = (modele: produit.modele, code: code);
+    _quantite = 1;
+    _dire(_consigne);
   }
 
-  Future<void> _encaisser() async {
+  void _ajouter(Produit produit) {
+    ref
+        .read(panierProvider.notifier)
+        .ajouter(
+          LignePanier(
+            modele: produit.modele,
+            nom: produit.nom,
+            code: _lu!.code,
+            quantite: _lu!.code == null ? _quantite : 1,
+            prixAffiche: produit.prix!,
+            prix: produit.prix,
+          ),
+        );
+    setState(() => _lu = null);
+    _voirPanier();
+  }
+
+  Future<void> _voirPanier() async {
     final vendu = await Navigator.of(context)
         .push<String>(MaterialPageRoute(builder: (_) => const PagePanier()));
-    _dire(vendu ?? 'Le panier attend. Scannez un autre article ou encaissez.');
+    if (!mounted) return;
+    final attend = ref.read(panierProvider).isNotEmpty;
+    _dire(
+      vendu ??
+          (attend
+              ? 'Le panier attend. Scannez l\'article suivant.'
+              : _consigne),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final panier = ref.watch(panierProvider);
     final stock = ref.watch(synchronisationProvider).value?.stock;
+    final boutique = ref.watch(compteProvider).value?.compte?.pointDeVente;
+    final produit = stock?.produitDe(_lu?.modele);
+    // Ce qui est déjà au panier n'est plus à vendre.
+    final libre = produit == null
+        ? 0
+        : produit.quantite -
+              ref.read(panierProvider.notifier).quantiteDe(produit.modele);
+    final code = _lu?.code;
+    final vendable =
+        produit?.prix != null &&
+        (code == null
+            ? libre >= _quantite
+            : produit!.telephones.containsKey(code));
     return EcranScan(
-      titre: 'Vendre',
+      titre: 'Nouvelle vente',
+      sousTitre: boutique,
       message: _message,
       alerte: _alerte,
       auCode: _lire,
-      actions: [
-        if (panier.isNotEmpty && stock != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: _encaisser,
-                icon: const Icon(Icons.shopping_cart),
-                label: Text(
-                  'Encaisser, ${ecrireArticles(panier)}, '
-                  '${stock.ecrire(totalDe(panier))}',
+      chercher: _chercher,
+      barre: [
+        if (panier.isNotEmpty)
+          IconButton(
+            onPressed: _voirPanier,
+            tooltip: 'Voir le panier',
+            icon: Badge.count(
+              count: panier.fold(0, (n, l) => n + l.quantite),
+              child: const Icon(Icons.shopping_bag_outlined),
+            ),
+          ),
+        MenuPoints({
+          if (produit != null && code != null)
+            'IMEI du téléphone': () => Navigator.of(context).push<void>(
+              MaterialPageRoute(
+                builder: (_) => FicheTelephone(
+                  code: code,
+                  imeis: produit.telephones[code] ?? const [],
+                  nom: produit.nom,
                 ),
               ),
             ),
-          ),
-        ListTile(
-          leading: const Icon(Icons.search),
-          title: const Text('Sans étiquette : chercher dans le stock'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: _chercher,
-        ),
+          'Chercher dans le stock': _chercher,
+          if (panier.isNotEmpty) 'Voir le panier': _voirPanier,
+        }),
       ],
+      actions: [
+        if (stock != null && produit != null)
+          FicheArticle(
+            stock: stock,
+            produit: produit,
+            code: code,
+            quantite: _quantite,
+            libre: libre,
+            choisirQuantite: (quantite) => setState(() => _quantite = quantite),
+          ),
+      ],
+      bas: produit != null
+          ? produit.prix == null
+                ? null
+                : FilledButton.icon(
+                    onPressed: vendable ? () => _ajouter(produit) : null,
+                    icon: const Icon(Icons.shopping_bag_outlined),
+                    label: const Text('Ajouter au panier'),
+                  )
+          : panier.isEmpty || stock == null
+          ? null
+          : FilledButton.icon(
+              onPressed: _voirPanier,
+              icon: const Icon(Icons.shopping_bag_outlined),
+              label: Text(
+                'Voir le panier, ${ecrireArticles(panier)}, '
+                '${stock.ecrire(totalDe(panier))}',
+              ),
+            ),
     );
   }
 }

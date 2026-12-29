@@ -1,8 +1,10 @@
 begin;
+-- Les comptages portent sur toute la base : on part d'une base vide, le rollback final la rend.
+truncate public.point_de_vente, public.modele, public.categorie, public.operation cascade;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(31);
+select plan(40);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'admin@essai.invalid'),
@@ -115,6 +117,26 @@ select is(
 select is((select x ->> 'attendus' from jsonb_array_elements(public.inventaires()) x
   where x ->> 'vendeur' = 'pgTAP Vendeur'), '10', 'deux téléphones et huit chargeurs attendus');
 select is((select jsonb_array_length(public.retours() -> 'defauts') >= 2), true, 'les défauts sont listés');
+
+
+select is((select jsonb_array_length(x -> 'modeles') from jsonb_array_elements(public.inventaires()) x
+  where x ->> 'vendeur' = 'pgTAP Vendeur'), 2, 'le comptage garde chaque modèle');
+select is((select jsonb_array_length(public.inventaires('00000000-0000-0000-0000-0000000000e1'))), 1,
+  'la liste suit la boutique choisie');
+select throws_ok($$ select public.demander_recomptage(gen_random_uuid()) $$, 'P0001', null,
+  'sans écart ouvert, rien à recompter');
+select pg_temp.agir('b');
+select throws_ok($$ select public.corriger_ecart(gen_random_uuid(), 'perte', 'x') $$, '42501', null,
+  'un vendeur ne corrige pas');
+select throws_ok($$ select public.demander_recomptage(gen_random_uuid()) $$, '42501', null, 'ni ne fait recompter');
+select is(pg_temp.envoyer(10, 'inventaire', '{"telephones": [], "accessoires": []}'), null, 'second inventaire');
+select pg_temp.agir('a');
+select lives_ok($$ select public.demander_recomptage('20000000-0000-0000-0000-000000000010') $$, 'recomptage demandé');
+select lives_ok($$ select public.corriger_ecart((select id from public.ligne_inventaire
+  where inventaire = '20000000-0000-0000-0000-000000000010' and code is null), 'perte', ' Recompté ') $$,
+  'correction commentée');
+select is((select commentaire from public.ligne_inventaire
+  where inventaire = '20000000-0000-0000-0000-000000000010' and code is null), 'Recompté', 'le commentaire reste');
 
 select * from finish();
 rollback;

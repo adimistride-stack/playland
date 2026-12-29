@@ -1,164 +1,113 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { boutiqueChoisie, reference } from "@/lib/boutique";
 import { exigerAdministrateur } from "@/lib/compte";
 import { lireDevises } from "@/lib/devises";
-import { nomDuModele } from "@/lib/envois";
 import { ecrireDate, ecrireMontant } from "@/lib/prix";
-import {
-  lireDelaiAnnulation,
-  lirePrixAConfirmer,
-  lireVentes,
-  lireVentesRefusees,
-  PAIEMENTS,
-  VENTES_MAX,
-} from "@/lib/ventes";
-import { Carte, Cartes, Panneau } from "../panneau";
-import { FormulaireDelai, ReponsePrix, TraiterRefusee } from "./formulaires";
+import { lireVentes, lireVentesRefusees, PAIEMENTS, VENTES_MAX } from "@/lib/ventes";
+import { Badge, CADRE, EN_TETE_TABLE, type Teinte } from "../panneau";
 
 export const metadata: Metadata = { title: "Ventes" };
 
 export default async function Ventes() {
   const { client } = await exigerAdministrateur();
-  const [ventes, refusees, aConfirmer, minutes, devises] = await Promise.all([
-    lireVentes(client),
+  const boutique = await boutiqueChoisie();
+  const [ventes, toutesRefusees, devises] = await Promise.all([
+    lireVentes(client, boutique),
     lireVentesRefusees(client),
-    lirePrixAConfirmer(client),
-    lireDelaiAnnulation(client),
     lireDevises(client),
   ]);
+  const refusees = boutique ? toutesRefusees.filter(({ point_id }) => point_id === boutique) : toutesRefusees;
   return (
     <>
       <h1 className="text-2xl font-bold">Ventes</h1>
-      <div className="mt-4 max-w-sm">
-        <FormulaireDelai minutes={minutes} />
-      </div>
       {refusees.length > 0 && (
-        <Panneau titre="Ventes refusées, argent à vérifier" className="mt-4">
-          <p className="mb-3">
-            Faites sans Internet, elles n&apos;ont pas pu être enregistrées. Voyez avec le vendeur si le client a payé.
-          </p>
-          <Cartes>
-            {refusees.map(({ id, faite_le, refus, vendeur, montant, devise, conflits }) => (
-              <Carte key={id}>
-                <div>
-                  <p className="font-semibold break-words">
-                    {refus} {devise && montant > 0 && `Montant : ${ecrireMontant(montant, devise, devises)}.`}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    {vendeur}, {ecrireDate(faite_le)}
-                  </p>
-                  {conflits.map((conflit) => (
-                    <p key={conflit.code} className="text-sm break-words">
-                      Première vente de {conflit.code}, {conflit.modele} : {conflit.vendeur},{" "}
-                      {ecrireDate(conflit.vendue_le)}
-                    </p>
-                  ))}
-                </div>
-                <TraiterRefusee vente={id} conflits={conflits} />
-              </Carte>
-            ))}
-          </Cartes>
-        </Panneau>
+        <p className="mt-2 text-sm font-semibold">
+          <Link href="/historique" className="text-destructive underline underline-offset-4">
+            {refusees.length > 1 ? `${refusees.length} ventes refusées` : "1 vente refusée"} à vérifier dans
+            l&apos;historique
+          </Link>
+        </p>
       )}
-      {aConfirmer.length > 0 && (
-        <Panneau titre="Prix à confirmer" className="mt-4">
-          <Cartes>
-            {aConfirmer.map(({ id, quantite, prix, prix_affiche, motif_prix, modele, unite, vente }) => (
-              <Carte key={id}>
-                <div>
-                  <p className="font-semibold break-words">{nomDuModele(modele)}</p>
-                  <p className="text-sm text-muted-foreground">{unite?.code ?? `Quantité : ${quantite}`}</p>
-                  <p className="text-sm break-words text-muted-foreground">
-                    {vente.point.nom}, {vente.vendeur.nom}, {ecrireDate(vente.vendue_le)}
-                  </p>
-                  <p className="mt-2">
-                    Payé <span className="font-semibold">{ecrireMontant(prix * quantite, vente.devise, devises)}</span>{" "}
-                    au lieu de {ecrireMontant(prix_affiche * quantite, vente.devise, devises)}
-                  </p>
-                  {motif_prix && <p className="text-sm break-words">Motif : {motif_prix}</p>}
-                </div>
-                <ReponsePrix ligne={id} />
-              </Carte>
-            ))}
-          </Cartes>
-        </Panneau>
-      )}
-      <div className="mt-4">
-        {ventes.length === 0 ? (
-          <p className="text-muted-foreground">Aucune vente pour l&apos;instant.</p>
-        ) : (
-          <Cartes>
-            {ventes.flatMap(({ id: vente, devise, vendue_le, point, vendeur, lignes, ...etat }) =>
-              lignes.map(({ id, quantite, prix, prix_catalogue, modele, unite, cout, retour, ...negocie }) => (
-                <Carte key={`${vente}-${id}`}>
-                  <div>
-                    <p className="font-semibold break-words">{nomDuModele(modele)}</p>
-                    <p className="text-sm text-muted-foreground">{unite?.code ?? `Quantité : ${quantite}`}</p>
-                    <p className="text-sm break-words text-muted-foreground">
-                      {point.nom}, {vendeur.nom}, {ecrireDate(vendue_le)}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      {etat.paiement ? PAIEMENTS[etat.paiement] : "Paiement non renseigné"}
-                      {lignes.length > 1 && `, vente de ${lignes.length} articles`}
-                    </p>
-                  </div>
-                  <div>
-                    <p>
-                      <span className={etat.annulee_le || retour ? "line-through" : "font-semibold"}>
-                        {ecrireMontant(prix * quantite, devise, devises)}
-                      </span>
-                      {etat.annulee_le || retour ? null : cout ? (
-                        <span className={cout.benefice < 0 ? "text-destructive" : "text-muted-foreground"}>
-                          , bénéfice {ecrireMontant(cout.benefice, cout.devise, devises)}
-                        </span>
-                      ) : (
-                        <>
-                          ,{" "}
-                          <Link href="/devises" className="underline underline-offset-4">
-                            taux à saisir
-                          </Link>
-                        </>
-                      )}
-                    </p>
-                    {retour && (
-                      <Link href="/retours" className="block text-sm font-semibold underline underline-offset-4">
-                        Retourné par le client
+      {ventes.length === 0 ? (
+        <p className="mt-4 text-muted-foreground">Aucune vente pour l&apos;instant.</p>
+      ) : (
+        <div className={`mt-4 overflow-x-auto ${CADRE}`}>
+          <table className="w-full text-sm">
+            <thead className={EN_TETE_TABLE}>
+              <tr>
+                <th scope="col" className="px-4 py-2.5 font-semibold">Vente</th>
+                <th scope="col" className="px-3 py-2.5 font-semibold max-md:hidden">Date</th>
+                <th scope="col" className="px-3 py-2.5 font-semibold max-lg:hidden">Boutique · Vendeur</th>
+                <th scope="col" className="px-3 py-2.5 font-semibold max-xl:hidden">Paiement</th>
+                <th scope="col" className="px-3 py-2.5 text-right font-semibold">Montant</th>
+                <th scope="col" className="px-3 py-2.5 text-right font-semibold max-sm:hidden">Bénéfice</th>
+                <th scope="col" className="px-4 py-2.5 font-semibold">État</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {ventes.map(({ id, numero, devise, vendue_le, point, vendeur, lignes, paiement, annulee_le }) => {
+                const gardees = lignes.filter(({ retour }) => !retour);
+                const montant = gardees.reduce((n, l) => n + l.prix * l.quantite, 0);
+                const benefices = gardees.flatMap(({ cout }) => (cout ? [cout] : []));
+                const [teinte, etat] = etatListe(annulee_le, lignes);
+                return (
+                  <tr key={id} className="relative hover:bg-muted/60">
+                    <td className="px-4 py-2.5">
+                      <Link
+                        href={`/ventes/${id}`}
+                        className="font-semibold outline-none after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+                      >
+                        {reference("V", numero)}
                       </Link>
-                    )}
-                    {etat.annulee_le && (
-                      <p className="text-sm font-semibold break-words text-destructive">
-                        Annulée le {ecrireDate(etat.annulee_le)} : {etat.motif_annulation}
-                      </p>
-                    )}
-                    {negocie.prix_affiche !== null ? (
-                      <p className="text-sm break-words">
-                        {negocie.decision === "confirme"
-                          ? "Prix confirmé"
-                          : negocie.decision === "conteste"
-                            ? "Prix contesté"
-                            : "Prix à confirmer"}
-                        , affiché {ecrireMontant(negocie.prix_affiche * quantite, devise, devises)}
-                        {negocie.motif_prix && `. Motif : ${negocie.motif_prix}`}
-                        {negocie.reponse && `. Réponse : ${negocie.reponse}`}
-                      </p>
-                    ) : (
-                      prix_catalogue !== null &&
-                      prix_catalogue !== prix && (
-                        <p className="text-sm">
-                          Prix changé depuis : {ecrireMontant(prix_catalogue * quantite, devise, devises)}
-                        </p>
-                      )
-                    )}
-                  </div>
-                </Carte>
-              )),
-            )}
-          </Cartes>
-        )}
-        {ventes.length === VENTES_MAX && (
-          <p className="mt-3 text-sm text-muted-foreground">Les {VENTES_MAX} dernières ventes.</p>
-        )}
-      </div>
+                      <span className="block break-words text-muted-foreground">
+                        {lignes[0]?.modele.nom}
+                        {lignes.length > 1 && ` + ${lignes.length - 1}`}
+                      </span>
+                    </td>
+                    <td className="px-3 whitespace-nowrap text-muted-foreground max-md:hidden">{ecrireDate(vendue_le)}</td>
+                    <td className="px-3 text-muted-foreground max-lg:hidden">
+                      {point.nom} · {vendeur.nom}
+                    </td>
+                    <td className="px-3 text-muted-foreground max-xl:hidden">{paiement ? PAIEMENTS[paiement] : "-"}</td>
+                    <td className="px-3 text-right font-semibold whitespace-nowrap">
+                      {ecrireMontant(montant, devise, devises)}
+                    </td>
+                    <td className="px-3 text-right whitespace-nowrap text-muted-foreground max-sm:hidden">
+                      {!annulee_le && benefices.length > 0 && benefices.length === gardees.length
+                        ? ecrireMontant(
+                            benefices.reduce((n, c) => n + c.benefice, 0),
+                            benefices[0].devise,
+                            devises,
+                          )
+                        : "-"}
+                    </td>
+                    <td className="px-4">
+                      <Badge teinte={teinte}>{etat}</Badge>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {ventes.length === VENTES_MAX && (
+        <p className="mt-3 text-sm text-muted-foreground">Les {VENTES_MAX} dernières ventes.</p>
+      )}
     </>
   );
+}
+
+/** Ce que la ligne dit en un mot ; le détail de la vente dit le reste. */
+function etatListe(
+  annulee: string | null,
+  lignes: { prix_affiche: number | null; decision: string | null; retour?: unknown }[],
+): [Teinte, string] {
+  if (annulee) return ["rouge", "Annulée"];
+  if (lignes.some(({ retour }) => retour)) return ["ardoise", "Retour"];
+  const negociees = lignes.filter(({ prix_affiche }) => prix_affiche !== null);
+  if (negociees.some(({ decision }) => decision === null)) return ["orange", "Prix à confirmer"];
+  if (negociees.some(({ decision }) => decision === "conteste")) return ["rouge", "Prix contesté"];
+  return ["vert", "Validée"];
 }

@@ -15,6 +15,11 @@ class EcranScan extends ConsumerStatefulWidget {
     required this.alerte,
     required this.auCode,
     this.actions = const [],
+    this.chercher,
+    this.sousTitre,
+    this.barre = const [],
+    this.bas,
+    this.saisie = false,
     super.key,
   });
 
@@ -23,6 +28,18 @@ class EcranScan extends ConsumerStatefulWidget {
   final bool alerte;
   final Future<void> Function(String code) auCode;
   final List<Widget> actions;
+
+  /// Renseigné par la vente, qui suit la planche 06 : caméra encadrée, cartes dessous, champ de
+  /// recherche. Reçoit le texte du champ.
+  final Future<void> Function(String recherche)? chercher;
+  final String? sousTitre;
+  final List<Widget> barre;
+
+  /// Le bouton fixé en bas.
+  final Widget? bas;
+
+  /// Le clavier s'ouvre tout de suite, pour « Saisir un code manuellement ».
+  final bool saisie;
 
   @override
   ConsumerState<EcranScan> createState() => _EcranScanState();
@@ -98,6 +115,9 @@ class _EcranScanState extends ConsumerState<EcranScan> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final couleurs = theme.colorScheme;
+    if (widget.chercher case final chercher?) {
+      return _encadre(context, chercher);
+    }
     return Scaffold(
       appBar: AppBar(title: Text(widget.titre)),
       body: SafeArea(
@@ -129,6 +149,7 @@ class _EcranScanState extends ConsumerState<EcranScan> {
               child: TextField(
                 controller: _saisie,
                 focusNode: _champ,
+                autofocus: widget.saisie,
                 autocorrect: false,
                 enableSuggestions: false,
                 textCapitalization: TextCapitalization.characters,
@@ -151,4 +172,151 @@ class _EcranScanState extends ConsumerState<EcranScan> {
       ),
     );
   }
+
+  Widget _encadre(
+    BuildContext context,
+    Future<void> Function(String) chercher,
+  ) {
+    final theme = Theme.of(context);
+    final couleurs = theme.colorScheme;
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.titre), actions: widget.barre),
+      bottomNavigationBar: switch (widget.bas) {
+        final bas? => SafeArea(minimum: const EdgeInsets.all(16), child: bas),
+        null => null,
+      },
+      body: SafeArea(
+        child: Column(
+          children: [
+            const Bandeau(),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 12,
+                  children: [
+                    if (widget.sousTitre case final sousTitre?)
+                      Text(
+                        sousTitre,
+                        style: TextStyle(color: couleurs.onSurfaceVariant),
+                      ),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: SizedBox(
+                        height: 240,
+                        child: CustomPaint(
+                          foregroundPainter: const _Reperes(),
+                          child: ColoredBox(
+                            color: const Color(0xFF2B3940),
+                            child: ref.watch(viseurProvider)(_lire),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Semantics(
+                      liveRegion: true,
+                      child: Container(
+                        padding: widget.alerte
+                            ? const EdgeInsets.all(12)
+                            : EdgeInsets.zero,
+                        decoration: BoxDecoration(
+                          color: widget.alerte ? couleurs.errorContainer : null,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          widget.message,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: widget.alerte
+                                ? couleurs.onErrorContainer
+                                : couleurs.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                    ...widget.actions,
+                    Row(
+                      spacing: 8,
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _saisie,
+                            focusNode: _champ,
+                            autocorrect: false,
+                            enableSuggestions: false,
+                            textInputAction: TextInputAction.done,
+                            inputFormatters: [
+                              LengthLimitingTextInputFormatter(48),
+                            ],
+                            onSubmitted: (_) => _taper(),
+                            decoration: const InputDecoration(
+                              hintText: 'Rechercher un article',
+                              prefixIcon: Icon(Icons.search),
+                            ),
+                          ),
+                        ),
+                        IconButton.outlined(
+                          onPressed: () {
+                            final recherche = _saisie.text;
+                            _saisie.clear();
+                            chercher(recherche);
+                          },
+                          style: IconButton.styleFrom(
+                            minimumSize: const Size(52, 52),
+                            backgroundColor: couleurs.surface,
+                            side: BorderSide(color: couleurs.outline),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          tooltip: 'Chercher dans le stock',
+                          icon: const Icon(Icons.search),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Les quatre coins et le trait de visée.
+class _Reperes extends CustomPainter {
+  const _Reperes();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final trait = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4
+      ..color = Colors.white;
+    const marge = 30.0, coin = 30.0;
+    for (final (x, sensX) in [(marge, 1.0), (size.width - marge, -1.0)]) {
+      for (final (y, sensY) in [(marge, 1.0), (size.height - marge, -1.0)]) {
+        canvas.drawPath(
+          Path()
+            ..moveTo(x, y + coin * sensY)
+            ..lineTo(x, y)
+            ..lineTo(x + coin * sensX, y),
+          trait,
+        );
+      }
+    }
+    canvas.drawLine(
+      Offset(marge, size.height / 2),
+      Offset(size.width - marge, size.height / 2),
+      Paint()
+        ..strokeWidth = 2
+        ..color = const Color(0xFF3FE0A0),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_Reperes ancien) => false;
 }

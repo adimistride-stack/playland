@@ -316,3 +316,54 @@ Le plus récent en haut. Une ligne par champ, deux au plus.
 - **Décision** : Riverpod, choix par défaut du skill.
 - **Alternatives écartées** : Bloc (plus verbeux), Provider seul (moins sûr), GetX (couplage).
 - **Impact** : technique.
+
+## ADR-036 - Connexion par e-mail seul
+
+- **Contexte** : demande du client du projet le 2026-12-29 ; remplace « téléphone ou e-mail » de F01.
+- **Décision** : le site, l'application et la création d'un vendeur ne prennent que l'e-mail, désormais obligatoire.
+- **Conséquences** : un compte sans e-mail ne peut plus se connecter. Le serveur accepte encore le numéro, sans écran pour le saisir.
+
+## ADR-037 - Mot de passe de 8 caractères au moins
+
+- **Contexte** : demande du client du projet le 2026-12-29, qui veut des mots de passe plus courts.
+- **Décision** : minimum abaissé de 10 à 8, sur le serveur et dans l'application.
+- **Conséquences** : mots de passe plus faciles à deviner ; la limite d'essais de connexion par adresse reste la même.
+
+## ADR-038 - Rentabilité en pourcentage
+
+- **Contexte** : demande du client (message audio du 2026-12-29) : un article à 10 000 revendu 15 000 (50 %) est plus rentable qu'un article à 100 000 revendu 120 000 (20 %).
+- **Décision** : « Produits les plus rentables » classe par bénéfice divisé par le coût d'achat ; le montant reste affiché.
+- **Conséquences** : un produit dont un coût ou un taux manque n'a pas de pourcentage et se range à la fin.
+
+## ADR-039 - Une couleur d'accent bleu pétrole
+
+- **Contexte** : le client aime la disposition et demande un peu plus de couleurs, plus chic, sans remplir (message audio du 2026-12-29).
+- **Décision** : bleu pétrole (#0f5e6b, clair en mode sombre) pour les boutons, les titres, les icônes et la page active ; fonds inchangés, toujours aucun violet. Complète la palette noir, blanc et gris.
+
+## ADR-040 - Fiche par téléphone d'occasion
+
+- **Contexte** : le client note batterie, état et remarque pour chaque iPhone dans son Excel.
+- **Décision** : table `fiche_telephone`, saisie par l'administrateur depuis la recherche du stock ; le vendeur reçoit la batterie et l'état, jamais la remarque, qui peut parler de prix.
+
+## ADR-041 - Ajouter un appareil qu'on a en main, sans préparer d'envoi
+
+- **Contexte** : demande de l'utilisateur (2026-12-29) : celui qui tient les appareils les met au stock, par scan, à la main ou depuis son Excel ; l'administrateur en Europe, le vendeur au Cameroun. Les envois restent, saisis à la main.
+- **Décision** : fonction `ajouter_appareils` qui crée un arrivage « AJOUT » déjà reçu. Le vendeur n'ajoute que dans sa boutique, sans prix d'achat, prix de vente ni remarque. Lecture du .xlsx avec `read-excel-file`, ou collage des cellules.
+- **Conséquences** : l'ajout du vendeur demande la connexion ; les prix d'achat d'un Excel ne sont pas lus ; un appareil sans prix d'achat n'a pas de bénéfice.
+
+## ADR-042 - Menu dans l'ordre d'utilisation
+
+- **Contexte** : l'utilisateur ne savait pas par où commencer.
+- **Décision** : menu en quatre groupes numérotés (préparer, remplir le stock, vendre, contrôler) et bloc « Par où commencer » sur le tableau de bord tant qu'une étape manque.
+
+## ADR-043 - La maquette du client devient la référence visuelle
+
+- **Contexte** : le 2026-12-29, l'utilisateur fournit 14 planches et demande de les suivre pour le site et l'application (couleurs, graphiques, disposition, parcours).
+- **Décision** : refonte par lots R1 à R7 (`docs/refonte.md`). Une fonction absente ne s'affiche pas. Les courbes sont dessinées en SVG sans bibliothèque. La maquette l'emporte sur ADR-025, 030, 039 et 042.
+- **Conséquences** : la connexion par e-mail seul (ADR-036) reste tant que l'utilisateur ne tranche pas autrement ; les numéros de vente, de retour et de versement de la maquette n'existent pas encore.
+- **Exception** : la carte du jour de l'application garde le dégradé et les anneaux de la planche 02.
+
+## ADR-044 - Deux réponses de l'utilisateur sur la maquette
+
+- **Contexte** : 2026-12-29, écarts entre la maquette et l'existant.
+- **Décision** : connexion par e-mail seul confirmée (ADR-036), malgré les planches 02 et 13 ; délai d'annulation d'une vente à 15 minutes au lieu de 30.

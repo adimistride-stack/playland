@@ -3,7 +3,7 @@
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { lireCompte } from "@/lib/compte";
-import { lireIdentifiant } from "@/lib/identifiant";
+import { lireEmail } from "@/lib/identifiant";
 import { serveur } from "@/lib/serveur";
 import { CONNEXION } from "@/lib/session";
 
@@ -15,14 +15,12 @@ export async function seConnecter(_: EtatConnexion, formulaire: FormData): Promi
   const saisie = String(formulaire.get("identifiant") ?? "");
   const refuser = (erreur: string) => ({ erreur, identifiant: saisie });
 
-  const identifiant = lireIdentifiant(saisie);
-  if (!identifiant) {
-    return refuser("Entrez un e-mail, ou un numéro avec l'indicatif du pays, par exemple +237 6 00 00 00 00.");
-  }
+  const email = lireEmail(saisie);
+  if (!email) return refuser("Entrez votre e-mail.");
 
   const client = await serveur();
   const { data, error } = await client.auth.signInWithPassword({
-    ...identifiant,
+    email,
     password: String(formulaire.get("mot-de-passe") ?? ""),
   });
   if (isAuthRetryableFetchError(error)) return refuser(PANNE);

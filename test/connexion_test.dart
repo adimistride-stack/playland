@@ -31,7 +31,7 @@ class _FauxDepot implements DepotComptes {
   final EchecConnexion? echec;
   final bool connecte;
   bool panne = false;
-  Identifiant? recu;
+  String? recu;
   EchecChangement? echecChangement;
   (String, String)? changement;
   final _sessions = StreamController<String?>();
@@ -42,12 +42,16 @@ class _FauxDepot implements DepotComptes {
     yield* _sessions.stream;
   }
 
+  bool? garde;
+
   @override
   Future<EchecConnexion?> seConnecter(
-    Identifiant identifiant,
-    String motDePasse,
-  ) async {
-    recu = identifiant;
+    String email,
+    String motDePasse, {
+    bool garder = true,
+  }) async {
+    garde = garder;
+    recu = email;
     if (echec == null) _sessions.add('id');
     return echec;
   }
@@ -71,6 +75,10 @@ class _FauxDepot implements DepotComptes {
 }
 
 Future<void> _ouvrir(WidgetTester tester, _FauxDepot depot) async {
+  // La taille d'un téléphone : le bouton tient à l'écran.
+  tester.view.physicalSize = const Size(420, 1000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -110,30 +118,47 @@ Future<void> _valider(WidgetTester tester, String identifiant) async {
 }
 
 void main() {
-  test('comprend un e-mail ou un numéro avec indicatif', () {
-    expect(lireIdentifiant(' Awa@Playland.test ')?.email, 'awa@playland.test');
-    for (final saisie in ['+237 6 00 00 00 01', '00237600000001']) {
-      expect(lireIdentifiant(saisie)?.telephone, '237600000001');
-    }
-    expect(lireIdentifiant('+33 (0)6.00.00-00.01')?.telephone, '33600000001');
-    for (final saisie in ['', '600000001', '0600000001', '+0237600000001']) {
-      expect(lireIdentifiant(saisie), isNull, reason: saisie);
+  test('comprend un e-mail et refuse le reste', () {
+    expect(lireEmail(' Awa@Playland.test '), 'awa@playland.test');
+    for (final saisie in ['', 'awa', '+237600000001']) {
+      expect(lireEmail(saisie), isNull, reason: saisie);
     }
   });
 
   testWidgets('un vendeur se connecte puis se déconnecte', (tester) async {
     final depot = _FauxDepot();
     await _ouvrir(tester, depot);
-    await _valider(tester, '+237 6 00 00 00 01');
+    await _valider(tester, 'awa@playland.test');
 
-    expect(depot.recu?.telephone, '237600000001');
+    expect(depot.recu, 'awa@playland.test');
     expect(find.text('Bonjour, Awa'), findsOneWidget);
     expect(find.text('Akwa'), findsOneWidget);
     expect(find.textContaining('Aucun envoi en attente'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Se déconnecter'));
+    await tester.tap(find.text('Plus'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Se déconnecter'));
     await tester.pumpAndSettle();
     expect(find.text('Se connecter'), findsOneWidget);
+  });
+
+  testWidgets('la session ne se garde pas si on le décoche', (tester) async {
+    final depot = _FauxDepot();
+    await _ouvrir(tester, depot);
+    await tester.ensureVisible(find.text('Garder ma session ouverte'));
+    await tester.tap(find.text('Garder ma session ouverte'));
+    await _valider(tester, 'awa@playland.test');
+    expect(depot.garde, isFalse);
+  });
+
+  testWidgets('un mot de passe oublié renvoie à l\'administrateur', (
+    tester,
+  ) async {
+    await _ouvrir(tester, _FauxDepot());
+    await tester.ensureVisible(find.text('Mot de passe oublié ?'));
+    await tester.tap(find.text('Mot de passe oublié ?'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('réinitialiser'), findsWidgets);
   });
 
   testWidgets('une session gardée ouvre directement l\'espace', (tester) async {
@@ -142,12 +167,12 @@ void main() {
     expect(find.text('Bonjour, Awa'), findsOneWidget);
   });
 
-  testWidgets('un numéro sans indicatif est expliqué', (tester) async {
+  testWidgets('une saisie sans e-mail est expliquée', (tester) async {
     final depot = _FauxDepot();
     await _ouvrir(tester, depot);
-    await _valider(tester, '600000001');
+    await _valider(tester, 'awa');
 
-    expect(find.textContaining('indicatif du pays'), findsOneWidget);
+    expect(find.text('Entrez votre e-mail.'), findsOneWidget);
     expect(depot.recu, isNull);
   });
 

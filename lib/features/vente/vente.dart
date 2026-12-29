@@ -79,6 +79,7 @@ class Vente {
     required this.faiteLe,
     required this.paiement,
     required this.lignes,
+    this.numero,
     this.annulee = false,
     this.enAttente = false,
   });
@@ -88,6 +89,7 @@ class Vente {
     faiteLe: DateTime.parse(ligne['faite_le'] as String),
     paiement: Paiement.depuis(ligne['paiement']),
     annulee: ligne['annulee'] as bool,
+    numero: ligne['numero'] as int?,
     lignes: [
       for (final l in ligne['lignes'] as List)
         LigneVendue.depuisLigne(l as Map<String, dynamic>),
@@ -95,11 +97,17 @@ class Vente {
   );
 
   final String id;
+
+  /// Donné par le serveur : null tant que la vente n'est pas partie.
+  final int? numero;
   final DateTime faiteLe;
   final Paiement? paiement;
   final List<LigneVendue> lignes;
   final bool annulee;
   final bool enAttente;
+
+  /// « V-2839 », ou null avant l'envoi.
+  String? get reference => numero == null ? null : 'V-$numero';
 
   num get total => lignes.fold(0, (total, l) => total + l.prix * l.quantite);
 
@@ -111,6 +119,7 @@ class Vente {
 
   Vente _rendre(String code) => Vente(
     id: id,
+    numero: numero,
     faiteLe: faiteLe,
     paiement: paiement,
     annulee: annulee,
@@ -120,6 +129,7 @@ class Vente {
 
   Vente _annuler() => Vente(
     id: id,
+    numero: numero,
     faiteLe: faiteLe,
     paiement: paiement,
     lignes: lignes,

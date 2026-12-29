@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { exigerAdministrateur } from "@/lib/compte";
-import { choisirDelaiAnnulation, repondrePrix, traiterVenteRefusee, type Choix } from "@/lib/ventes";
+import { repondrePrix, traiterVenteRefusee, type Choix } from "@/lib/ventes";
 
 export type EtatVente = { erreur?: string; fait?: boolean; valeur?: string };
 
@@ -32,13 +32,4 @@ export async function traiter(
   const motif = champ(formulaire, "motif");
   const nouveau = champ(formulaire, "nouveau");
   return rendre(await traiterVenteRefusee(client, vente, choix, { ancien: ancien ?? undefined, nouveau, motif }), motif);
-}
-
-export async function changerDelai(_: EtatVente, formulaire: FormData): Promise<EtatVente> {
-  const { client } = await exigerAdministrateur();
-  const saisie = champ(formulaire, "delai");
-  const erreur = await choisirDelaiAnnulation(client, saisie);
-  if (erreur) return { erreur, valeur: saisie };
-  revalidatePath("/ventes");
-  return { fait: true };
 }

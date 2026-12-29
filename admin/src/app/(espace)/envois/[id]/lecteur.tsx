@@ -2,16 +2,29 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-const ETIQUETTE = /^PL[0-9A-Z]{8}$/;
+const ETIQUETTE = /^(PL[0-9A-Z]{8}|ST-\d{4,8})$/;
 const PAUSE = 150;
 /** Une étiquette restée devant la caméra ne repart pas à chaque image. */
 const REPOS = 3000;
 
 /** Lit les étiquettes Playland avec l'appareil photo, sur tous les navigateurs, iPhone compris. */
-export function Lecteur({ onCode }: { onCode: (code: string) => void }) {
+export function Lecteur({
+  onCode,
+  attendu = ETIQUETTE,
+  consigne = "Placez l'étiquette Playland devant la caméra.",
+  formats = ["QRCode", "Code128"],
+}: {
+  onCode: (code: string) => void;
+  /** Les autres codes passés devant la caméra sont ignorés. */
+  attendu?: RegExp;
+  consigne?: string;
+  formats?: ("QRCode" | "Code128" | "EAN13" | "EAN8" | "UPCA")[];
+}) {
   const video = useRef<HTMLVideoElement>(null);
   const [erreur, setErreur] = useState("");
   const signaler = useEffectEvent(onCode);
+  const retenu = useEffectEvent((texte: string) => attendu.test(texte));
+  const cherches = useEffectEvent(() => formats);
 
   useEffect(() => {
     const ecran = video.current;
@@ -38,9 +51,9 @@ export function Lecteur({ onCode }: { onCode: (code: string) => void }) {
         if (toile.width) {
           dessin.drawImage(ecran, 0, 0);
           const image = dessin.getImageData(0, 0, toile.width, toile.height);
-          const lus = await readBarcodes(image, { formats: ["QRCode", "Code128"], maxNumberOfSymbols: 4 });
+          const lus = await readBarcodes(image, { formats: cherches(), maxNumberOfSymbols: 4 });
           for (const { text } of lus) {
-            if (ferme || !ETIQUETTE.test(text)) continue;
+            if (ferme || !retenu(text)) continue;
             const maintenant = Date.now();
             if (maintenant - (vus.get(text) ?? 0) > REPOS) signaler(text);
             vus.set(text, maintenant);
@@ -77,7 +90,7 @@ export function Lecteur({ onCode }: { onCode: (code: string) => void }) {
   return (
     <figure className="grid gap-2">
       <video ref={video} muted playsInline className="max-h-[60vh] min-h-48 w-full rounded-lg bg-black object-contain" />
-      <figcaption className="text-sm text-muted-foreground">Placez l&apos;étiquette Playland devant la caméra.</figcaption>
+      <figcaption className="text-sm text-muted-foreground">{consigne}</figcaption>
     </figure>
   );
 }

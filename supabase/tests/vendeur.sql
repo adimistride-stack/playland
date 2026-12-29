@@ -2,7 +2,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(31);
+select plan(34);
 
 insert into auth.users (id, email, encrypted_password) values
   ('00000000-0000-0000-0000-00000000000a', 'admin@essai.invalid', 'a'),
@@ -113,6 +113,21 @@ select results_eq(
   $$ values ('vendeur créé'), ('vendeur désactivé'), ('vendeur réactivé'), ('mot de passe réinitialisé') $$,
   'chaque opération est dans l''historique, une seule fois');
 select throws_ok('delete from public.historique', '42501', null, 'l''historique ne s''efface pas');
+
+select lives_ok(
+  $$ select public.modifier_vendeur('00000000-0000-0000-0000-00000000000b', ' Vendeur Un ', '+237 600 000 001',
+     '00000000-0000-0000-0000-000000000002') $$,
+  'l''administrateur modifie un vendeur');
+select results_eq(
+  $$ select nom, telephone, point_de_vente from public.lister_vendeurs()
+     where id = '00000000-0000-0000-0000-00000000000b' $$,
+  $$ values ('Vendeur Un', '+237 600 000 001', 'Essai pgTAP 2') $$,
+  'et retrouve son nom, son téléphone et sa boutique');
+set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-00000000000c"}';
+select throws_ok(
+  $$ select public.modifier_vendeur('00000000-0000-0000-0000-00000000000b', 'X', '',
+     '00000000-0000-0000-0000-000000000001') $$,
+  '42501', null, 'un vendeur ne modifie personne');
 
 reset role;
 select is((select banned_until from auth.users where id = '00000000-0000-0000-0000-00000000000b'),
