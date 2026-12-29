@@ -272,6 +272,20 @@ void main() {
       expect(ajouterAuPanier, findsOneWidget);
     });
 
+    testWidgets('un téléphone du stock montre son détail puis se vend', (
+      tester,
+    ) async {
+      await ouvrir(tester);
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await tester.pumpAndSettle();
+      await toucher(tester, find.text('Stock'));
+      await toucher(tester, find.text('Apple iPhone 15'));
+      await toucher(tester, find.text('PL00000002'));
+      expect(find.text('Batterie et état'), findsOneWidget);
+      await toucher(tester, find.text('Vendre ce téléphone'));
+      expect(ajouterAuPanier, findsOneWidget);
+    });
+
     testWidgets('sans prix, rien ne se vend', (tester) async {
       await ouvrir(tester, stockServeur(prix: null));
       await scanner(tester, 'PL00000002');

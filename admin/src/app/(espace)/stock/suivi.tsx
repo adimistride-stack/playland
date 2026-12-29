@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRightLeft, Barcode, EllipsisVertical, Printer, QrCode, ScanBarcode } from "lucide-react";
+import { ArrowRightLeft, Barcode, Printer, QrCode, ScanBarcode } from "lucide-react";
 import Link from "next/link";
 import { startTransition, useActionState, useRef, useState } from "react";
 import { buttonVariants } from "@/components/ui/button";
@@ -138,26 +138,10 @@ export function Imeis({ code, imeis }: { code: string; imeis: string[] }) {
   );
 }
 
-/** Le menu à trois points du panneau : ce que la planche ne montre pas en permanence. */
-export function Panneau({ titre, menu, children }: { titre: string; menu?: React.ReactNode; children: React.ReactNode }) {
-  const [ouvert, setOuvert] = useState(false);
+export function Panneau({ titre, children }: { titre: string; children: React.ReactNode }) {
   return (
     <section id="suivi" className="grid min-w-0 gap-4 rounded-xl border bg-card p-4 shadow-xs sm:p-5">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-base font-bold">{titre}</h2>
-        {menu && (
-          <button
-            type="button"
-            onClick={() => setOuvert(!ouvert)}
-            aria-expanded={ouvert}
-            aria-label="Autres actions"
-            className="flex size-8 items-center justify-center rounded-lg outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <EllipsisVertical aria-hidden className="size-4" />
-          </button>
-        )}
-      </div>
-      {ouvert && <div className="grid gap-3 rounded-lg border bg-muted p-3 text-sm">{menu}</div>}
+      <h2 className="text-base font-bold">{titre}</h2>
       {children}
     </section>
   );

@@ -1,21 +1,7 @@
-import {
-  Calendar,
-  ChartColumn,
-  ChevronRight,
-  ClipboardList,
-  Package,
-  PackageSearch,
-  ShoppingBag,
-  Tag,
-  TrendingDown,
-  TrendingUp,
-  TriangleAlert,
-  Undo2,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react";
+import { Calendar, ChartColumn, ChevronRight, ClipboardList, Package, PackageSearch, Plus, ShoppingBag, Tag, TrendingDown, TrendingUp, TriangleAlert, Undo2, Wallet, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "cn";
 import { boutiqueChoisie, reference } from "@/lib/boutique";
 import { lirePertes } from "@/lib/cas";
@@ -105,7 +91,7 @@ export default async function TableauDeBord({ searchParams }: PageProps<"/">) {
 
   const etapes = [
     { chemin: "/vendeurs?boutique=1", libelle: "Créer la boutique", fait: points.length > 0 },
-    { chemin: "/stock/ajouter", libelle: "Ajouter les appareils ou importer l'Excel", fait: stock.length > 0 },
+    { chemin: "/stock/ajouter", libelle: "Ajouter vos articles ou importer l'Excel", fait: stock.length > 0 },
     { chemin: "/vendeurs?nouveau=1", libelle: "Créer le compte du vendeur", fait: vendeurs.length > 0 },
     { chemin: "/ventes", libelle: "Le vendeur vend avec l'application", fait: dernieres.length > 0 || lignes.length > 0 },
   ];
@@ -115,6 +101,10 @@ export default async function TableauDeBord({ searchParams }: PageProps<"/">) {
       <Actualiser />
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="mr-auto text-2xl font-bold">Tableau de bord</h1>
+        <Link href="/stock/ajouter" className={cn(buttonVariants(), "h-9 px-3")}>
+          <Plus aria-hidden />
+          Ajouter un article
+        </Link>
         <Filtre
           nom="periode"
           libelle="Période"

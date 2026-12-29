@@ -20,6 +20,9 @@ services:
     image: caddy:2.11.9-alpine
     ports:
       - 127.0.0.1:8421:8421
+      # Sous Windows, le relais de ouvrir-reseau.ps1 prend le port 8421 de tout le PC :
+      # il rejoint le serveur par celui-ci.
+      - 127.0.0.1:8431:8421
     environment:
       CORS_ORIGINE: ${CORS_ORIGINE:?}
     volumes:

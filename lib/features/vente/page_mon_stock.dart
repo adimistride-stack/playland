@@ -7,6 +7,7 @@ import '../synchronisation/bandeau.dart';
 import '../synchronisation/synchronisation.dart';
 import 'elements.dart';
 import 'page_ajout.dart';
+import 'page_vente.dart';
 import 'stock.dart';
 
 enum _Rayon {
@@ -326,9 +327,7 @@ class _Modele extends StatelessWidget {
       collapsedShape: Border(top: BorderSide(color: couleurs.outlineVariant)),
       leading: Vignette(photo: produit.photo, taille: 40),
       title: Text(produit.nom),
-      subtitle: Text(
-        produit.prix == null ? 'Prix à fixer' : stock.ecrire(produit.prix!),
-      ),
+      subtitle: Text(stock.ecrirePrix(produit) ?? 'Prix à fixer'),
       trailing: Pastille(
         disponible > 1 ? '$disponible unités' : '$disponible unité',
         fond: produit.faible
@@ -342,20 +341,130 @@ class _Modele extends StatelessWidget {
         if (produit.faible)
           ListTile(title: Text('Stock faible (seuil ${produit.seuil})')),
         if (produit.description.isNotEmpty)
-          ListTile(title: Text('${produit.marque} · ${produit.description}')),
+          ListTile(
+            dense: true,
+            title: Text('${produit.marque} · ${produit.description}'),
+          ),
         for (final MapEntry(key: code, value: imeis) in telephones.entries)
           ListTile(
-            title: Text(code),
-            subtitle: imeis.isEmpty && !produit.fiches.containsKey(code)
-                ? null
-                : Text(
-                    [
-                      ?produit.fiches[code],
-                      for (final imei in imeis) 'IMEI $imei',
-                    ].join('\n'),
-                  ),
+            dense: true,
+            shape: Border(top: BorderSide(color: couleurs.outlineVariant)),
+            title: Text(
+              code,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            subtitle: Text(
+              produit.fiches[code] ??
+                  (imeis.isEmpty ? 'État non noté' : 'IMEI ${imeis.first}'),
+            ),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 4,
+              children: [
+                Text(switch (produit.prixDe(code)) {
+                  final prix? => stock.ecrire(prix),
+                  null => 'Prix à fixer',
+                }, style: Theme.of(context).textTheme.titleSmall),
+                const Icon(Icons.chevron_right),
+              ],
+            ),
+            onTap: () => showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              showDragHandle: true,
+              useSafeArea: true,
+              builder: (_) =>
+                  _Telephone(stock: stock, produit: produit, code: code),
+            ),
           ),
       ],
+    );
+  }
+}
+
+/// Un téléphone et tout ce que le vendeur peut en savoir : jamais de prix d'achat.
+class _Telephone extends StatelessWidget {
+  const _Telephone({
+    required this.stock,
+    required this.produit,
+    required this.code,
+  });
+
+  final Stock stock;
+  final Produit produit;
+  final String code;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final prix = produit.prixDe(code);
+    Widget ligne(String libelle, String valeur) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 16,
+        children: [
+          Text(
+            libelle,
+            style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+          ),
+          Expanded(child: Text(valeur, textAlign: TextAlign.end)),
+        ],
+      ),
+    );
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            spacing: 12,
+            children: [
+              Vignette(photo: produit.photo, taille: 72),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(produit.nom, style: theme.textTheme.titleMedium),
+                    Text(
+                      [
+                        produit.marque,
+                        produit.description,
+                      ].where((t) => t.isNotEmpty).join(' · '),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ligne('Prix de vente', prix == null ? 'À fixer' : stock.ecrire(prix)),
+          ligne('Code', code),
+          ligne('Batterie et état', produit.fiches[code] ?? 'Non notés'),
+          ligne(
+            'IMEI',
+            produit.telephones[code]!.isEmpty
+                ? 'Non noté'
+                : produit.telephones[code]!.join('\n'),
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: prix == null
+                ? null
+                : () {
+                    final navigation = Navigator.of(context)..pop();
+                    navigation.push<void>(
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            PageVente(article: (produit: produit, code: code)),
+                      ),
+                    );
+                  },
+            icon: const Icon(Icons.shopping_bag_outlined),
+            label: const Text('Vendre ce téléphone'),
+          ),
+        ],
+      ),
     );
   }
 }

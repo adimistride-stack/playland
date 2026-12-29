@@ -371,3 +371,16 @@ Le plus récent en haut. Une ligne par champ, deux au plus.
 ## 2026-12-29 : suppression d'une boutique ou d'un article
 
 Accord de l'utilisateur. Jamais utilisé : supprimé. Déjà utilisé : retiré des listes (`retire_le`), l'historique reste juste. Refusé tant qu'il reste du stock, un envoi en cours ou un vendeur actif. Les notifications lues sont retenues par navigateur.
+
+## 2026-12-29 : écran « Ajouter un article » et prix par appareil
+
+- **Contexte** : le prix d'un appareil dépend de son état (demande de l'utilisateur). Le cahier (F11) prévoit un prix de vente par modèle.
+- **Décision** : chaque téléphone a son état, son prix d'achat et son prix de vente, prérempli avec celui du modèle ; les accessoires gardent un prix par modèle. Un seul écran (scan ou saisie, prix, stock en boutique ou en envoi) remplace « Nouveau modèle » et « Stock de départ ». Le vendeur ne voit que le prix de vente.
+- **Statut** : codé. Table `prix_unite`, `ajouter_appareils` (frais et envoi), écran `/stock/ajouter`. `/catalogue/nouveau` ne sert plus qu'au produit inconnu à ajouter à un envoi.
+
+## 2026-12-29 : en développement, l'application cherche le PC sur le réseau
+
+- Statut : codé, pas encore essayé en partage de connexion.
+- L'adresse compilée reste essayée en premier ; si elle ne répond pas, les adresses voisines du téléphone sont sondées sur le port du serveur (`lib/core/reseau_local.dart`).
+- Actif seulement pour une adresse privée en HTTP : sans effet en production.
+- Le PC écoute sur toutes ses cartes (`serveur/ouvrir-reseau.ps1`, relais vers le port 8431 pour ne pas gêner celui de WSL), donc aussi sur un Wi-Fi public : à réserver au développement.

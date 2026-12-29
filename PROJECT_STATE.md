@@ -1,6 +1,6 @@
 # État du projet - Playland
 
-> Tableau de bord tenu par Claude à chaque événement (lot démarré, confié, terminé, blocage,
+> Tableau de bord tenu à jour à chaque événement (lot démarré, confié, terminé, blocage,
 > décision), pas seulement en fin de phase. Il montre où en est le projet et permet de reprendre
 > le travail dans une nouvelle session. Toujours lire ce fichier avant d'agir.
 > Règles de tenue et code couleur : `.claude/skills/common/14-live-tracking.md`.
@@ -9,11 +9,11 @@
 
 ```mermaid
 flowchart TB
-  t1["Phase<br/>4 Implémentation<br/>Inc-20 à 22 poussés"]
+  t1["Phase<br/>4 Implémentation<br/>mise au point maquette"]
   t2["Incréments faits<br/>22 sur 29"]
   t3["Santé<br/>bonne"]
   t4["Blocages<br/>aucun"]
-  t5["À toi<br/>commit e-mail"]
+  t5["À toi<br/>essai puis commit"]
   t3 ~~~ leg
   subgraph leg ["Code couleur"]
     direction LR
@@ -33,9 +33,12 @@ flowchart TB
   class t2,l5 afaire
 ```
 
-- **Prochaine action** : essai par l'utilisateur de l'APK Wi-Fi (compte vendeur1@gmail.com, rattaché à Douala · Akwa avec les données d'essai) et du site ; puis commit (COMMANDE_GIT.md). Faits le 2026-12-29 : écarts de la maquette, logos, thème clair, recherches en direct, menus, suppression des boutiques, articles et catégories, notifications lues, pages d'erreur, pagination des listes (10 par page). APK reconstruit. Non vérifié à l'écran : l'application finale (émulateur sans affichage).
-- **Conversation en cours** : Inc-16 poussé (27ef695) ; Inc-17, 18 et 19 poussés (ce50590) ;
-  Inc-20, 21 et 22 poussés (d9b1361).
+- **Prochaine action** : essayer le site et l'APK (compte vendeur1@gmail.com, données d'essai de
+  Douala · Akwa), puis commiter avec `COMMANDE_GIT.md`.
+- **Dernier lot, non commité** : écran « Ajouter un article » et prix de vente par téléphone (DECISION_LOG.md). Dans « Mon stock », chaque téléphone montre son prix et ouvre sa fiche (APK reconstruit). Fiche pas encore vue sur un téléphone ; l'APK d'essai cherche désormais le PC sur le réseau (PC réglé, démarrage par `serveur/demarrer.ps1`, partage de connexion pas encore essayé) ; envoi depuis cet écran couvert par les tests de la base seulement.
+- **Dernier lot, non commité** : mise au point du site et de l'application (écarts de la maquette,
+  logos, thème clair, recherches en direct, menus, suppressions, panneau du stock sans menu caché, notifications lues, pages d'erreur,
+  20 lignes par page). Non vu sur appareil : la dernière version de l'application.
 - **Profil** : STANDARD
 - **Mise à jour** : 2026-12-29
 
@@ -132,10 +135,10 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-  c1["Décisions à prendre"] ~~~ d1["Urgent, dépôt public :<br/>le passer en privé"] --> d2["Commiter la connexion par e-mail"]
+  c1["Décisions à prendre"] ~~~ d1["Urgent, dépôt public :<br/>le passer en privé"] --> d2["Commiter la mise au point"]
   c2["Blocages"] ~~~ b1["aucun"]
   c3["PR à fusionner"] ~~~ p1["aucune, tout va<br/>sur main"]
-  c4["Tâches manuelles"] ~~~ m2["Signature du client"] --> m3["Vérifier compte Play"] --> m4["3 autres<br/>docs/manual-tasks.md"]
+  c4["Tâches manuelles"] ~~~ m3["Vérifier compte Play"] --> m4["voir<br/>docs/manual-tasks.md"]
   classDef fait fill:#0aac23,stroke:#067a18,color:#ffffff
   classDef encours fill:#257de0,stroke:#0f4a96,color:#ffffff,stroke-width:3px
   classDef toi fill:#fbb315,stroke:#8a5a00,color:#0b0b0b,stroke-width:3px
@@ -144,11 +147,13 @@ flowchart TB
   classDef titre fill:none,stroke:none,font-weight:bold
   class c1,c2,c3,c4 titre
   class b1,p1 fait
-  class d1,d2,m2,m3,m4 toi
+  class d1,d2,m3,m4 toi
 ```
 
 ## Journal (10 entrées au plus, 3 lignes par entrée, la plus récente en haut)
 
+- 2026-12-29 : mise au point des deux plateformes : lint, types, 112 tests et construction du site, 65 tests de l'application et tests SQL verts ;
+  pages principales du site revues à l'écran ; documents mis à jour ; non commité.
 - 2026-12-29 : données de démonstration permanentes chargées (`serveur/donnees-demo.sh`, comptes dans `serveur/.env.demo`), numéros V-, R-, VR-, INV- ;
   refonte textuelle de tous les écrans refonte R3 à R7 rendue (listes compactes, pleine largeur) ; SQL, site 112 tests et Flutter 65 tests verts ; sombre et appareil réel non vérifiés ; codes internes au format ST-1021, barre latérale permanente.
 - 2026-12-29 : R2 (vente) fait : scan, panier, confirmation sur Android ; détail d'une vente sur le site, essayé à 1400 et 375 px ;
@@ -160,4 +165,3 @@ flowchart TB
 - 2026-12-29 : connexion par e-mail seul (ADR-036), mot de passe de 8 caractères (ADR-037), page de connexion à deux colonnes, APK pour le Wi-Fi ; à commiter.
 - 2026-12-29 : Inc-20, 21 et 22 poussés (d9b1361).
 - 2026-12-29 : Inc-20, 21 et 22 terminés en local, essayés sur le site (1920, 1366, 375 px) et dans l'émulateur avec coupure du serveur ; vraie caméra à essayer.
-- 2026-12-29 : Inc-17, 18 et 19 poussés (ce50590).

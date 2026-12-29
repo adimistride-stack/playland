@@ -14,7 +14,10 @@ import 'stock.dart';
 
 /// F21, F23 : « Nouvelle vente ». L'article lu s'affiche, puis passe au panier.
 class PageVente extends ConsumerStatefulWidget {
-  const PageVente({super.key});
+  const PageVente({this.article, super.key});
+
+  /// Le téléphone déjà choisi depuis « Mon stock ».
+  final Article? article;
 
   @override
   ConsumerState<PageVente> createState() => _PageVenteState();
@@ -29,6 +32,16 @@ class _PageVenteState extends ConsumerState<PageVente> {
   /// L'article lu, pas encore au panier.
   ({String modele, String? code})? _lu;
   int _quantite = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.article case final article?) {
+      Future(() {
+        if (mounted) _proposer(article);
+      });
+    }
+  }
 
   void _dire(String message, {bool alerte = false}) {
     if (!mounted) return;
@@ -96,9 +109,10 @@ class _PageVenteState extends ConsumerState<PageVente> {
           leading: Vignette(photo: produit.photo, taille: 40),
           title: Text(produit.nom),
           subtitle: Text('${produit.quantite} en stock'),
-          trailing: produit.prix == null
-              ? null
-              : Text(stock.ecrire(produit.prix!)),
+          trailing: switch (stock.ecrirePrix(produit)) {
+            final prix? => Text(prix),
+            null => null,
+          },
           onTap: () {
             vider();
             FocusManager.instance.primaryFocus?.unfocus();
@@ -151,8 +165,8 @@ class _PageVenteState extends ConsumerState<PageVente> {
             nom: produit.nom,
             code: _lu!.code,
             quantite: _lu!.code == null ? _quantite : 1,
-            prixAffiche: produit.prix!,
-            prix: produit.prix,
+            prixAffiche: produit.prixDe(_lu!.code)!,
+            prix: produit.prixDe(_lu!.code),
           ),
         );
     setState(() => _lu = null);
@@ -185,7 +199,7 @@ class _PageVenteState extends ConsumerState<PageVente> {
               ref.read(panierProvider.notifier).quantiteDe(produit.modele);
     final code = _lu?.code;
     final vendable =
-        produit?.prix != null &&
+        produit?.prixDe(code) != null &&
         (code == null
             ? libre >= _quantite
             : produit!.telephones.containsKey(code));
@@ -234,7 +248,7 @@ class _PageVenteState extends ConsumerState<PageVente> {
           ),
       ],
       bas: produit != null
-          ? produit.prix == null
+          ? produit.prixDe(code) == null
                 ? null
                 : FilledButton.icon(
                     onPressed: vendable ? () => _ajouter(produit) : null,

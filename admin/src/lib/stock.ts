@@ -132,6 +132,15 @@ export async function choisirSeuil(serveur: SupabaseClient, modele: string, sais
 
 export type Fiche = { code: string; batterie: number | null; etat: string | null; remarque: string | null };
 
+export type PrixUnite = { code: string; montant: number; devise: string };
+
+export async function lirePrixUnites(serveur: SupabaseClient, codes: string[]): Promise<PrixUnite[]> {
+  if (codes.length === 0) return [];
+  const { data, error } = await serveur.from("prix_unite").select("*").in("code", codes).abortSignal(delai());
+  if (error) throw new Error(`Lecture des prix des téléphones : ${error.message}`);
+  return data;
+}
+
 export async function lireFiches(serveur: SupabaseClient, codes: string[]): Promise<Fiche[]> {
   if (codes.length === 0) return [];
   const { data, error } = await serveur.from("fiche_telephone").select("*").in("code", codes).abortSignal(delai());
@@ -143,6 +152,13 @@ export async function lireFiches(serveur: SupabaseClient, codes: string[]): Prom
 export async function decrireTelephone(serveur: SupabaseClient, code: string, saisie: Record<string, string>) {
   const [batterie = "", etat = "", remarque = ""] = ["batterie", "etat", "remarque"].map((c) => saisie[c]?.trim());
   if (batterie && !/^(100|\d{1,2})$/.test(batterie)) return "La batterie se note de 0 à 100.";
+  const prix = saisie.prix?.replace(/\s/g, "").replace(",", ".") ?? "";
+  if (prix && !(Number(prix) > 0)) return "Donnez un prix de vente positif, ou rien.";
+  // Sans prix propre, le téléphone reprend celui de son modèle.
+  const ecrit = prix
+    ? await serveur.from("prix_unite").upsert({ code, montant: prix, devise: saisie.devise }).abortSignal(delai())
+    : await serveur.from("prix_unite").delete().eq("code", code).abortSignal(delai());
+  if (ecrit.error) return "L'enregistrement a échoué. Réessayez.";
   const { error } = await serveur
     .from("fiche_telephone")
     .upsert({ code, batterie: batterie ? Number(batterie) : null, etat: etat || null, remarque: remarque || null })
@@ -151,9 +167,14 @@ export async function decrireTelephone(serveur: SupabaseClient, code: string, sa
 }
 
 /** F55 : des appareils qu'on a en main entrent en stock sans envoi préparé. */
-export async function ajouterAppareils(serveur: SupabaseClient, point: string, appareils: AAjouter[]) {
+export async function ajouterAppareils(
+  serveur: SupabaseClient,
+  point: string,
+  appareils: AAjouter[],
+  { frais = [], envoyer = false }: { frais?: { nature: string; montant: number; devise: string }[]; envoyer?: boolean } = {},
+) {
   const { data, error } = await serveur
-    .rpc("ajouter_appareils", { point, appareils })
+    .rpc("ajouter_appareils", { point, appareils, frais, envoyer })
     .abortSignal(AbortSignal.timeout(60_000));
   if (!error) return { ajoutes: data as number };
   return { erreur: error.code === "P0001" ? error.message : "L'ajout a échoué. Réessayez." };

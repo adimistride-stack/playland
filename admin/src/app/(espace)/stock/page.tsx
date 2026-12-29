@@ -16,6 +16,7 @@ import {
   histoire,
   lignesStock,
   lireFiches,
+  lirePrixUnites,
   STATUTS_TELEPHONE,
   type Etat,
   type Telephone,
@@ -25,6 +26,7 @@ import { BarreListe, CHOIX } from "../catalogue/barre-liste";
 import { Vignette } from "../catalogue/vignette";
 import { Actualiser } from "./actualiser";
 import { FicheTelephone } from "./fiche";
+import { lireDevises } from "@/lib/devises";
 import { Actions, Etiquette, Imeis, Panneau } from "./suivi";
 
 export const metadata: Metadata = { title: "Stock" };
@@ -84,7 +86,7 @@ export default async function Stock({ searchParams }: PageProps<"/stock">) {
         <div className="flex flex-wrap gap-2">
           <Link href="/stock/ajouter" className={cn(buttonVariants({ variant: "outline" }), "h-9 px-3")}>
             <PackageOpen aria-hidden />
-            Stock de départ
+            Ajouter un article
           </Link>
           <Link href="/etiquettes" className={cn(buttonVariants({ variant: "outline" }), "h-9 px-3")}>
             <QrCode aria-hidden />
@@ -162,43 +164,83 @@ export default async function Stock({ searchParams }: PageProps<"/stock">) {
             </table>
           )}
         </section>
-        {telephone ? (
-          <Unite
-            key={telephone.code}
-            telephone={telephone}
-            client={client}
-            autres={(choisie?.points ?? []).flatMap((p) =>
-              p.telephones.filter((t) => t.code !== telephone.code).map((t) => ({ code: t.code, point: p.nom })),
-            )}
-            adresse={(autre) => adresse({ modele: telephone.modele_id, code: autre })}
-          />
-        ) : (
-          choisie && (
-            <Panneau titre={choisie.par_unite ? "Suivi à l'unité" : "Suivi par quantité"}>
-              <div className="flex items-center gap-3">
-                <Vignette photo={choisie.photo} className="size-16" />
-                <div className="min-w-0">
-                  <p className="font-semibold break-words">{choisie.nom}</p>
-                  <p className="text-sm break-words text-muted-foreground">{choisie.description}</p>
-                </div>
+        {choisie && (
+          <Panneau titre={choisie.par_unite ? "Suivi à l'unité" : "Suivi par quantité"}>
+            <div className="flex items-center gap-3">
+              <Vignette photo={choisie.photo} className="size-16" />
+              <div className="min-w-0">
+                <p className="font-semibold break-words">{choisie.nom}</p>
+                <p className="text-sm break-words text-muted-foreground">{choisie.description}</p>
+                <Link
+                  href={`/catalogue?modele=${choisie.modele}`}
+                  className="text-sm font-semibold text-accent-foreground underline-offset-4 hover:underline"
+                >
+                  Voir la fiche du modèle
+                </Link>
               </div>
-              <ul className="divide-y text-sm">
-                {choisie.points.map((p) => (
-                  <li key={p.point} className="flex justify-between gap-3 py-2.5">
-                    <span className="min-w-0 break-words text-muted-foreground">{p.nom}</span>
-                    <span className="font-semibold">
-                      {p.disponible} en stock{p.transit > 0 && `, ${p.transit} en transit`}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              {!choisie.par_unite && <Accessoire client={client} modele={choisie.modele} />}
-              <Actions transfert={choisie.disponible > 0 ? `/stock/transfert?modele=${choisie.modele}` : undefined} />
-            </Panneau>
-          )
+            </div>
+            <Boutiques
+              ligne={choisie}
+              actuel={telephone?.code}
+              adresse={(code) => adresse({ modele: choisie.modele, code })}
+            />
+            {telephone ? (
+              <Unite key={telephone.code} telephone={telephone} client={client} />
+            ) : (
+              <>
+                {!choisie.par_unite && <Accessoire client={client} modele={choisie.modele} />}
+                <Actions transfert={choisie.disponible > 0 ? `/stock/transfert?modele=${choisie.modele}` : undefined} />
+              </>
+            )}
+          </Panneau>
         )}
       </div>
     </>
+  );
+}
+
+/** Où se trouve le stock ; pour les articles suivis à l'unité, chaque code est à portée d'un clic. */
+function Boutiques({
+  ligne,
+  actuel,
+  adresse,
+}: {
+  ligne: ReturnType<typeof lignesStock>[number];
+  actuel?: string;
+  adresse: (code: string) => string;
+}) {
+  return (
+    <div className="text-sm">
+      <h3 className="font-bold">Stock par boutique</h3>
+      <ul className="max-h-80 divide-y overflow-y-auto">
+        {ligne.points.map((p) => (
+          <li key={p.point} className="grid gap-2 py-2.5">
+            <p className="flex justify-between gap-3">
+              <span className="min-w-0 break-words text-muted-foreground">{p.nom}</span>
+              <span className="text-right font-semibold">
+                {p.disponible} en stock{p.transit > 0 && `, ${p.transit} en transit`}
+              </span>
+            </p>
+            {p.telephones.length > 0 && (
+              <ul className="flex flex-wrap gap-1.5">
+                {p.telephones.map(({ code }) => (
+                  <li key={code}>
+                    <Link
+                      href={adresse(code)}
+                      scroll={false}
+                      aria-current={code === actuel ? "true" : undefined}
+                      className="block rounded-md border px-2 py-1 text-xs font-semibold hover:bg-muted aria-current:border-primary aria-current:bg-accent aria-current:text-accent-foreground"
+                    >
+                      {code}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -219,60 +261,32 @@ async function Accessoire({ client, modele }: { client: Parameters<typeof lireMo
   );
 }
 
-async function Unite({
-  telephone,
-  client,
-  autres,
-  adresse,
-}: {
-  telephone: Telephone;
-  client: Parameters<typeof lireFiches>[0];
-  autres: { code: string; point: string }[];
-  adresse: (code: string) => string;
-}) {
-  const fiche = (await lireFiches(client, [telephone.code])).at(0);
+async function Unite({ telephone, client }: { telephone: Telephone; client: Parameters<typeof lireFiches>[0] }) {
+  const [fiches, prix, devises] = await Promise.all([
+    lireFiches(client, [telephone.code]),
+    lirePrixUnites(client, [telephone.code]),
+    lireDevises(client),
+  ]);
   const { code, statut } = telephone;
   return (
-    <Panneau
-      titre="Suivi à l'unité"
-      menu={
-        <>
-          <Link href={`/catalogue?modele=${telephone.modele_id}`} className="font-semibold underline underline-offset-4">
-            Voir la fiche du modèle
-          </Link>
-          <FicheTelephone code={code} fiche={fiche} />
-          {autres.length > 0 && (
-            <div className="border-t pt-2">
-              <p className="font-semibold">Autres téléphones en stock</p>
-              <ul className="mt-1 max-h-48 overflow-y-auto">
-                {autres.map((autre) => (
-                  <li key={autre.code}>
-                    <Link href={adresse(autre.code)} scroll={false} className="underline underline-offset-4">
-                      {autre.code}
-                    </Link>
-                    <span className="text-muted-foreground"> · {autre.point}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </>
-      }
-    >
-      <div className="flex items-center gap-3">
-        <Vignette photo={telephone.photo} className="size-16" />
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold break-words">{telephone.modele}</p>
-          <p className="text-sm break-words text-muted-foreground">
-            {[code, telephone.description.split(" · ")[0]].filter(Boolean).join(" · ")}
-          </p>
-        </div>
+    <div className="grid gap-4 border-t pt-4">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-base font-bold">Téléphone {code}</h3>
         <span className={cn(PASTILLE, statut === "en_stock" ? VERT : statut === "en_transit" ? BLEU : ORANGE)}>
           {STATUTS_TELEPHONE[statut]}
         </span>
       </div>
       <Imeis code={code} imeis={telephone.imeis} />
       <Etiquette code={code} barres={tracer(code, "barres")} qr={tracer(code, "qr")} />
+      <div className="text-sm">
+        <h3 className="font-bold">Prix, batterie, état et remarque</h3>
+        <FicheTelephone
+          code={code}
+          fiche={fiches.at(0)}
+          prix={prix.at(0)}
+          devises={devises.map((d) => ({ code: d.code, nom: d.code }))}
+        />
+      </div>
       <div className="text-sm">
         <h3 className="font-bold">Historique du téléphone</h3>
         <ul>
@@ -285,6 +299,6 @@ async function Unite({
         </ul>
       </div>
       <Actions code={code} transfert={statut === "en_stock" ? `/stock/transfert?code=${code}` : undefined} />
-    </Panneau>
+    </div>
   );
 }

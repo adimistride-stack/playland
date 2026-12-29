@@ -18,6 +18,7 @@ class Produit {
     this.categorie = '',
     this.seuil,
     this.fiches = const {},
+    this.prixTelephones = const {},
   });
 
   factory Produit.depuisLigne(Map<String, dynamic> ligne) => Produit(
@@ -33,6 +34,7 @@ class Produit {
     categorie: ligne['categorie'] as String? ?? '',
     seuil: ligne['seuil'] as int?,
     fiches: (ligne['fiches'] as Map? ?? const {}).cast(),
+    prixTelephones: (ligne['prix_telephones'] as Map? ?? const {}).cast(),
     telephones: {
       for (final t in ligne['telephones'] as List)
         (t as Map)['code'] as String: (t['imeis'] as List).cast(),
@@ -60,6 +62,12 @@ class Produit {
 
   /// « Batterie 76 %, BG », par code d'étiquette, pour les téléphones décrits.
   final Map<String, String> fiches;
+
+  /// Le prix propre à un téléphone, par code d'étiquette ; il dépend de son état.
+  final Map<String, num> prixTelephones;
+
+  /// Le prix de ce téléphone, sinon celui du modèle.
+  num? prixDe(String? code) => prixTelephones[code] ?? prix;
 
   /// « Téléphones / Smartphones ».
   final String categorie;
@@ -90,6 +98,7 @@ class Produit {
         categorie: categorie,
         seuil: seuil,
         fiches: fiches,
+        prixTelephones: prixTelephones,
         quantite: quantite ?? this.quantite,
         telephones: telephones ?? this.telephones,
       );
@@ -319,6 +328,17 @@ class Stock {
   }
 
   String ecrire(num montant) => ecrireMontant(montant, decimales, devise);
+
+  /// Le prix d'un modèle dans les listes : « 90 000 FCFA », ou « dès 60 000 FCFA » quand ses
+  /// téléphones n'ont pas tous le même. Null sans aucun prix.
+  String? ecrirePrix(Produit produit) {
+    final prix = {
+      if (produit.telephones.isEmpty) ?produit.prix,
+      for (final code in produit.telephones.keys) ?produit.prixDe(code),
+    }.toList()..sort();
+    if (prix.isEmpty) return null;
+    return prix.length == 1 ? ecrire(prix.first) : 'dès ${ecrire(prix.first)}';
+  }
 }
 
 /// Le franc CFA s'écrit « FCFA », que sa devise soit XAF ou XOF.

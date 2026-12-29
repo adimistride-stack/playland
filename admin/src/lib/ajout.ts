@@ -64,7 +64,14 @@ export function lireTableau(lignes: unknown[][]) {
 export const lireCopie = (texte: string) => lireTableau(texte.split(/\r?\n/).map((ligne) => ligne.split("\t")));
 
 /** Ce qu'attend le serveur ; les prix sont facultatifs. */
-export type AAjouter = Appareil & { prix_achat?: number | null; prix_vente?: number | null; devise?: string };
+export type AAjouter = Appareil & {
+  prix_achat?: number | null;
+  prix_vente?: number | null;
+  devise?: string;
+  devise_vente?: string;
+  /** Pour un accessoire, compté et non suivi pièce par pièce. */
+  quantite?: number;
+};
 
 /** « 55 000 » ou « 76,19 ». Null si la saisie est vide ou n'est pas un montant. */
 export function lireMontant(saisie: string) {

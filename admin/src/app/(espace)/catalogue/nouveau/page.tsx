@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { lireCategories, rangerCategories } from "@/lib/catalogue";
 import { exigerAdministrateur } from "@/lib/compte";
 import { Formulaire } from "../formulaire";
@@ -10,6 +11,8 @@ export const metadata: Metadata = { title: "Nouveau modèle" };
 export default async function NouveauModele({ searchParams }: PageProps<"/catalogue/nouveau">) {
   const { client } = await exigerAdministrateur();
   const { code, envoi } = await searchParams;
+  // Seul le retour vers un envoi garde ce formulaire ; sinon tout se saisit au même endroit.
+  if (typeof envoi !== "string") redirect("/stock/ajouter");
   const categories = rangerCategories(await lireCategories(client));
   return (
     <>
@@ -27,7 +30,7 @@ export default async function NouveauModele({ searchParams }: PageProps<"/catalo
           <Formulaire
             categories={categories.map(({ id, libelle }) => ({ code: id, nom: libelle }))}
             codes={typeof code === "string" ? code : undefined}
-            envoi={typeof envoi === "string" ? envoi : undefined}
+            envoi={envoi}
           />
         </div>
       )}

@@ -1,7 +1,9 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { AlertDialog } from "@base-ui/react/alert-dialog";
+import { CircleAlert, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
 import { Confirmer } from "../confirmer";
 import type { Quoi } from "@/lib/suppression";
 import { supprimerElement } from "./actions";
@@ -12,7 +14,7 @@ export function Supprimer({ quoi, id, nom, reduit }: Props) {
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, demarrer] = useTransition();
   return (
-    <div className="grid justify-items-end gap-1">
+    <>
       <Confirmer
         bouton="Supprimer"
         icone={<Trash2 aria-hidden />}
@@ -29,11 +31,22 @@ export function Supprimer({ quoi, id, nom, reduit }: Props) {
           })
         }
       />
-      {erreur && (
-        <p role="alert" className="text-sm font-semibold text-destructive">
-          {erreur}
-        </p>
-      )}
-    </div>
+      {/* Le refus s'explique dans une fenêtre : dans une colonne de liste, il serait illisible. */}
+      <AlertDialog.Root open={erreur !== null} onOpenChange={(ouvert) => !ouvert && setErreur(null)}>
+        <AlertDialog.Portal>
+          <AlertDialog.Backdrop className="fixed inset-0 z-50 bg-black/50" />
+          <AlertDialog.Popup className="fixed top-1/2 left-1/2 z-50 grid w-[calc(100%-2rem)] max-w-sm -translate-1/2 justify-items-center gap-3 rounded-xl border bg-card p-6 text-center">
+            <span className="flex size-14 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+              <CircleAlert aria-hidden className="size-7" />
+            </span>
+            <AlertDialog.Title className="text-lg font-semibold break-words">
+              Impossible de supprimer {nom}
+            </AlertDialog.Title>
+            <AlertDialog.Description className="text-muted-foreground">{erreur}</AlertDialog.Description>
+            <AlertDialog.Close render={<Button className="mt-2 h-10 w-full md:h-9" />}>Compris</AlertDialog.Close>
+          </AlertDialog.Popup>
+        </AlertDialog.Portal>
+      </AlertDialog.Root>
+    </>
   );
 }

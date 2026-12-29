@@ -3,17 +3,15 @@
 import { Upload } from "lucide-react";
 import { cn } from "cn";
 import Link from "next/link";
-import { useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { readSheet } from "read-excel-file/browser";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { etatDe, lireCopie, lireModele, lireMontant, lireTableau, type Appareil } from "@/lib/ajout";
-import { Liste, Texte, type Choix } from "../../champs";
-import { Lecteur } from "../../envois/[id]/lecteur";
+import { lireCopie, lireTableau, type Appareil } from "@/lib/ajout";
+import type { Choix } from "../../champs";
 import { Panneau } from "../../panneau";
 import { ajouter, type Ajout } from "../actions";
 
 const GROS = "h-10 px-4 md:h-9";
-const DEFAUTS = ["", "bon", "rayé", "cassé", "remplacé"];
 
 function Resultat({ erreur, ajoutes }: Ajout) {
   return (
@@ -28,93 +26,6 @@ function Resultat({ erreur, ajoutes }: Ajout) {
         </>
       ) : null}
     </p>
-  );
-}
-
-export function UnAppareil({ points, devises, modeles }: { points: Choix[]; devises: Choix[]; modeles: string[] }) {
-  const [resultat, setResultat] = useState<Ajout>({});
-  const [scan, setScan] = useState(false);
-  const [enCours, lancer] = useTransition();
-  const imei = useRef<HTMLInputElement>(null);
-
-  function envoyer(evenement: React.FormEvent<HTMLFormElement>) {
-    evenement.preventDefault();
-    const formulaire = evenement.currentTarget;
-    const lu = (nom: string) => String(new FormData(formulaire).get(nom) ?? "").trim();
-    const { marque, nom } = lireModele(lu("modele"));
-    const batterie = lu("batterie");
-    const appareil = {
-      marque,
-      nom,
-      imei: lu("imei") || null,
-      batterie: batterie ? Number(batterie) : null,
-      etat: etatDe(lu("ecran"), lu("coque"), lu("etat")),
-      remarque: lu("remarque") || null,
-      prix_achat: lireMontant(lu("prix_achat")),
-      prix_vente: lireMontant(lu("prix_vente")),
-      devise: lu("devise"),
-    };
-    lancer(async () => {
-      const reponse = await ajouter(lu("point"), [appareil]);
-      setResultat(reponse);
-      if (!reponse.ajoutes) return;
-      // La boutique, le modèle et les prix restent : le suivant est souvent le même.
-      for (const nom of ["imei", "batterie", "ecran", "coque", "etat", "remarque"]) {
-        (formulaire.elements.namedItem(nom) as HTMLInputElement).value = "";
-      }
-    });
-  }
-
-  return (
-    <Panneau titre="Un appareil">
-      <form onSubmit={envoyer} className="grid gap-3 sm:grid-cols-2">
-        <Liste nom="point" libelle="Boutique" choix={points} valeur={points.length === 1 ? points[0].code : ""} />
-        <Texte nom="modele" libelle="Modèle (ex. 11 128GB)" list="modeles" autoComplete="off" />
-        <datalist id="modeles">
-          {modeles.map((modele) => (
-            <option key={modele} value={modele} />
-          ))}
-        </datalist>
-        <div className="grid gap-2 sm:col-span-2">
-          <Texte
-            nom="imei"
-            libelle="IMEI (facultatif, scan ou saisie)"
-            ref={imei}
-            inputMode="numeric"
-            pattern="\d{15}"
-            maxLength={15}
-            required={false}
-          />
-          <Button type="button" variant="outline" className={`${GROS} justify-self-start`} onClick={() => setScan(!scan)}>
-            {scan ? "Fermer la caméra" : "Scanner l'IMEI"}
-          </Button>
-          {scan && (
-            <Lecteur
-              attendu={/^\d{15}$/}
-              consigne="Visez le code-barres IMEI de la boîte."
-              onCode={(code) => {
-                if (imei.current) imei.current.value = code;
-                setScan(false);
-              }}
-            />
-          )}
-        </div>
-        <Texte nom="batterie" libelle="Batterie %" type="number" min={0} max={100} required={false} />
-        <Texte nom="etat" libelle="Autre état" required={false} />
-        <Liste nom="ecran" libelle="Écran" vide="Non noté" choix={DEFAUTS.slice(1).map((d) => ({ code: d, nom: d }))} />
-        <Liste nom="coque" libelle="Coque" vide="Non noté" choix={DEFAUTS.slice(1).map((d) => ({ code: d, nom: d }))} />
-        <Texte nom="prix_achat" libelle="Prix d'achat" inputMode="decimal" required={false} />
-        <Texte nom="prix_vente" libelle="Prix de vente du modèle" inputMode="decimal" required={false} />
-        <Liste nom="devise" libelle="Devise des prix" choix={devises} valeur="EUR" />
-        <Texte nom="remarque" libelle="Remarque (cachée aux vendeurs)" maxLength={500} required={false} />
-        <Button type="submit" disabled={enCours} className={`${GROS} justify-self-start`}>
-          Ajouter au stock
-        </Button>
-        <div className="sm:col-span-2">
-          <Resultat {...resultat} />
-        </div>
-      </form>
-    </Panneau>
   );
 }
 

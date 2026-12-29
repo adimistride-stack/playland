@@ -50,6 +50,11 @@ et valeur du stock par boutique), `comptes_vendeurs` (encaissé et confirmé par
 `traiter_versement`. Chaque écriture ajoute une ligne à `historique`,
 création d'un point de vente ou d'une catégorie comprise.
 
+Suppressions, réservées à l'administrateur : `supprimer_point_de_vente`, `supprimer_modele` et
+`supprimer_categorie`. Ce qui n'a jamais servi est effacé ; ce qui a un historique reçoit la date
+`retire_le` et quitte les listes. Refus tant qu'il reste du stock, un envoi en cours, un vendeur actif
+ou, pour une catégorie, un modèle ou une sous-catégorie.
+
 Fonction réservée au vendeur : `synchroniser`. Elle applique ses opérations dans l'ordre et rend les
 envois attendus, le stock de sa boutique, prix de vente compris, et son compte (encaissé, versé,
 reste dû), sans aucun coût.
@@ -63,3 +68,7 @@ aucun montant si un taux manque.
 Dépôt de fichiers `modeles` : photos JPEG de 1 Mo au plus, privé, lu par tout compte actif, écrit par
 l'administrateur. Dépôt `signalements` : mêmes limites, écrit par les vendeurs, lu par
 l'administrateur. Dépôts `recus` (photo d'un reçu de versement) et `defauts` (photo d'un défaut) : comme `signalements`. Une photo du catalogue encore utilisée par un modèle ne peut pas être effacée.
+
+## Prix par appareil
+
+`prix_unite` (code, montant, devise) : prix de vente propre à un téléphone, réservé à l'administrateur. Sans ligne, le prix du modèle s'applique. Le vendeur le reçoit dans `prix_telephones` avec son stock.

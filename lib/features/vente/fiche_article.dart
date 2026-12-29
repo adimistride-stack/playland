@@ -55,7 +55,7 @@ class FicheArticle extends StatelessWidget {
     final discret = theme.textTheme.bodySmall?.copyWith(
       color: couleurs.onSurfaceVariant,
     );
-    final prix = produit.prix;
+    final prix = produit.prixDe(code);
     final present = code == null
         ? libre >= quantite
         : produit.telephones.containsKey(code);

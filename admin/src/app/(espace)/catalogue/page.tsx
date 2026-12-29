@@ -58,9 +58,9 @@ export default async function Catalogue({ searchParams }: PageProps<"/catalogue"
             <Tag aria-hidden />
             Catégories
           </Link>
-          <Link href="/catalogue/nouveau" className={cn(buttonVariants(), "h-9 px-3")}>
+          <Link href="/stock/ajouter" className={cn(buttonVariants(), "h-9 px-3")}>
             <Plus aria-hidden />
-            Nouveau modèle
+            Ajouter un article
           </Link>
         </div>
       </div>

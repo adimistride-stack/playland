@@ -87,9 +87,10 @@ class _PageStockState extends ConsumerState<PageStock> {
                                   ].join('\n'),
                           ),
                           trailing: Text(
-                            produit.prix == null
-                                ? 'Sans prix'
-                                : stock!.ecrire(produit.prix!),
+                            (code == null || produit.prixDe(code) == null
+                                    ? stock!.ecrirePrix(produit)
+                                    : stock!.ecrire(produit.prixDe(code)!)) ??
+                                'Sans prix',
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
                           onTap: () => Navigator.pop(context, articles[rang]),

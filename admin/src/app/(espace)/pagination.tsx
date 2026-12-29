@@ -4,8 +4,8 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Children, useState } from "react";
 import { Button } from "@/components/ui/button";
 
-/** Le corps d'un tableau, dix lignes par page. Les boutons n'apparaissent qu'au-delà. */
-export function CorpsPagine({ children, taille = 10, ...props }: React.ComponentProps<"tbody"> & { taille?: number }) {
+/** Le corps d'un tableau, vingt lignes par page. Les boutons n'apparaissent qu'au-delà. */
+export function CorpsPagine({ children, taille = 20, ...props }: React.ComponentProps<"tbody"> & { taille?: number }) {
   const lignes = Children.toArray(children);
   const [demandee, setPage] = useState(1);
   const pages = Math.max(1, Math.ceil(lignes.length / taille));
