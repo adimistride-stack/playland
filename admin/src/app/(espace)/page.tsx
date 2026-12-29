@@ -3,19 +3,25 @@ import Link from "next/link";
 import { lireModeles } from "@/lib/catalogue";
 import { exigerAdministrateur } from "@/lib/compte";
 import { lireDevises } from "@/lib/devises";
-import { lireATraiter } from "@/lib/envois";
+import { lireATraiter, nomDuModele } from "@/lib/envois";
+import { aujourdhui, analyser, debutMois, debutSemaine, lireValeurStock, totaliser } from "@/lib/pilotage";
 import { lirePointsDeVente } from "@/lib/points-de-vente";
+import { ecrireDate, ecrireMontant } from "@/lib/prix";
 import { consulterStock, stockFaible } from "@/lib/stock";
 import { listerVendeurs } from "@/lib/vendeurs";
-import { lirePrixAConfirmer, lireVentesRefusees } from "@/lib/ventes";
-import { Cartes, CASE, Panneau } from "./panneau";
+import { lireVersements } from "@/lib/versements";
+import { lirePrixAConfirmer, lireVentes, lireVentesRefusees } from "@/lib/ventes";
+import { Carte, Cartes, CASE, Panneau } from "./panneau";
+import { Actualiser } from "./stock/actualiser";
 import { StockFaible } from "./stock/faible";
 
 export const metadata: Metadata = { title: "Tableau de bord" };
 
 export default async function TableauDeBord() {
   const { client, compte } = await exigerAdministrateur();
-  const [aTraiter, devises, modeles, points, vendeurs, refusees, aConfirmer, stock] = await Promise.all([
+  const jour = aujourdhui();
+  const [semaine, mois] = [debutSemaine(jour), debutMois(jour)];
+  const [aTraiter, devises, modeles, points, vendeurs, refusees, aConfirmer, stock, ventes, analyse, valeur, versements] = await Promise.all([
     lireATraiter(client),
     lireDevises(client),
     lireModeles(client),
@@ -24,10 +30,22 @@ export default async function TableauDeBord() {
     lireVentesRefusees(client),
     lirePrixAConfirmer(client),
     consulterStock(client),
+    lireVentes(client),
+    analyser(client, semaine < mois ? semaine : mois, jour),
+    lireValeurStock(client),
+    lireVersements(client, false),
   ]);
+  const periodes = [
+    { libelle: "Aujourd'hui", depuis: jour },
+    { libelle: "Cette semaine", depuis: semaine },
+    { libelle: "Ce mois", depuis: mois },
+  ].map(({ libelle, depuis }) => ({ libelle, ...totaliser(analyse.lignes.filter((ligne) => ligne.jour >= depuis)) }));
+  const argent = (montant: number) => ecrireMontant(montant, analyse.devise, devises);
+  const dernieres = ventes.filter(({ annulee_le }) => !annulee_le).slice(0, 8);
   const ventesATraiter = [
-    { libelle: "Ventes refusées, argent à vérifier", nombre: refusees.length },
-    { libelle: "Prix à confirmer", nombre: aConfirmer.length },
+    { chemin: "/ventes", libelle: "Ventes refusées, argent à vérifier", nombre: refusees.length },
+    { chemin: "/ventes", libelle: "Prix à confirmer", nombre: aConfirmer.length },
+    { chemin: "/versements", libelle: "Versements à confirmer", nombre: versements.length },
   ].filter(({ nombre }) => nombre > 0);
   const totaux = [
     { chemin: "/catalogue", libelle: "Modèles au catalogue", nombre: modeles.length },
@@ -36,9 +54,36 @@ export default async function TableauDeBord() {
   ];
   return (
     <>
+      <Actualiser />
       <h1 className="text-2xl font-bold">Tableau de bord</h1>
       <p className="mt-1 text-muted-foreground">Bonjour, {compte.nom}</p>
-      <ul className="mt-4 grid gap-3 sm:grid-cols-3">
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {periodes.map(({ libelle, quantite, ca, benefice, sans_benefice, sans_ca }) => (
+          <li key={libelle} className="rounded-lg border bg-card p-3">
+            <h2 className="text-sm text-muted-foreground">{libelle}</h2>
+            <p className="text-2xl font-bold break-words">{argent(ca)}</p>
+            <p className="text-sm">
+              Bénéfice <span className={benefice < 0 ? "font-semibold text-destructive" : "font-semibold"}>{argent(benefice)}</span>
+            </p>
+            <p className="text-sm text-muted-foreground">Articles vendus : {quantite}</p>
+            {(sans_benefice > 0 || sans_ca > 0) && (
+              <Link href="/devises" className="text-sm underline underline-offset-4">
+                Incomplet : taux ou coût manquant
+              </Link>
+            )}
+          </li>
+        ))}
+        <li className="rounded-lg border bg-card p-3">
+          <h2 className="text-sm text-muted-foreground">Valeur du stock</h2>
+          <p className="text-2xl font-bold break-words">{ecrireMontant(valeur.valeur, valeur.devise, devises)}</p>
+          <p className="text-sm">Au coût d&apos;achat, frais compris</p>
+          <p className="text-sm text-muted-foreground">
+            Pièces en stock : {valeur.pieces}
+            {valeur.inconnus > 0 && `, dont ${valeur.inconnus} sans coût connu`}
+          </p>
+        </li>
+      </ul>
+      <ul className="mt-3 grid gap-3 sm:grid-cols-3">
         {totaux.map(({ chemin, libelle, nombre }) => (
           <li key={chemin}>
             <Link
@@ -52,11 +97,11 @@ export default async function TableauDeBord() {
         ))}
       </ul>
       {ventesATraiter.length > 0 && (
-        <Panneau titre="Ventes à traiter" className="mt-4">
+        <Panneau titre="À traiter" className="mt-4">
           <Cartes>
-            {ventesATraiter.map(({ libelle, nombre }) => (
+            {ventesATraiter.map(({ chemin, libelle, nombre }) => (
               <li key={libelle}>
-                <Link href="/ventes" className={CASE}>
+                <Link href={chemin} className={CASE}>
                   {libelle} : <span className="font-semibold">{nombre}</span>
                 </Link>
               </li>
@@ -80,6 +125,29 @@ export default async function TableauDeBord() {
           </Cartes>
         </Panneau>
       )}
+      <Panneau titre="Dernières ventes" className="mt-4">
+        {dernieres.length === 0 ? (
+          <p>Aucune vente pour l&apos;instant.</p>
+        ) : (
+          <Cartes>
+            {dernieres.map(({ id, devise, vendue_le, point, vendeur, lignes }) => (
+              <Carte key={id}>
+                <div>
+                  <p className="font-semibold break-words">
+                    {lignes.map(({ modele }) => nomDuModele(modele)).join(", ")}
+                  </p>
+                  <p className="text-sm break-words text-muted-foreground">
+                    {point.nom}, {vendeur.nom}, {ecrireDate(vendue_le)}
+                  </p>
+                </div>
+                <p className="font-semibold">
+                  {ecrireMontant(lignes.reduce((total, l) => total + l.prix * l.quantite, 0), devise, devises)}
+                </p>
+              </Carte>
+            ))}
+          </Cartes>
+        )}
+      </Panneau>
       <Panneau titre="Devises disponibles" className="mt-4">
         {devises.length === 0 ? (
           <p>Aucune devise n&apos;est enregistrée.</p>

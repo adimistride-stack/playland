@@ -256,7 +256,9 @@ class Stock {
               compter(ligne.modele, ligne.quantite);
             }
           }
-        case Nature.produitInconnu || Nature.receptionCloturee:
+        case Nature.produitInconnu ||
+            Nature.receptionCloturee ||
+            Nature.versement:
           break;
       }
     }
@@ -279,17 +281,17 @@ class Stock {
     return montant > 0 ? montant : null;
   }
 
-  /// « 393 600 XAF », avec des espaces qui ne se coupent pas en fin de ligne.
-  String ecrire(num montant) {
-    final [entiers, ...fraction] = montant
-        .toStringAsFixed(decimales)
-        .split('.');
-    final groupes = entiers.replaceAllMapped(
-      RegExp(r'\d(?=(\d{3})+$)'),
-      (chiffre) => '${chiffre[0]}\u00a0',
-    );
-    return '${[groupes, ...fraction].join(',')}\u00a0$devise';
-  }
+  String ecrire(num montant) => ecrireMontant(montant, decimales, devise);
+}
+
+/// « 393 600 XAF », avec des espaces qui ne se coupent pas en fin de ligne.
+String ecrireMontant(num montant, int decimales, String devise) {
+  final [entiers, ...fraction] = montant.toStringAsFixed(decimales).split('.');
+  final groupes = entiers.replaceAllMapped(
+    RegExp(r'\d(?=(\d{3})+$)'),
+    (chiffre) => '${chiffre[0]}\u00a0',
+  );
+  return '${[groupes, ...fraction].join(',')}\u00a0$devise';
 }
 
 /// Ce que désigne un code lu pour vendre (F21, F22).

@@ -27,6 +27,7 @@ class FauxServeur implements DepotSynchronisation {
   bool reponsePerdue = false;
   bool horlogeDecalee = false;
   List<Object?> ventes = const [];
+  Map<String, dynamic>? argent;
   final refus = <String, String>{};
   final recues = <String, Operation>{};
   int appels = 0;
@@ -50,13 +51,18 @@ class FauxServeur implements DepotSynchronisation {
       receptions: receptions,
       stock: stock,
       ventes: ventes,
+      argent: argent,
       delaiAnnulation: 30,
       horlogeDecalee: horlogeDecalee,
     );
   }
 
   @override
-  Future<void> deposerPhoto(String operation, Uint8List photo) async {
+  Future<void> deposerPhoto(
+    String seau,
+    String operation,
+    Uint8List photo,
+  ) async {
     if (coupure) throw Exception('réseau coupé');
     photos[operation] = photo;
   }

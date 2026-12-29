@@ -11,6 +11,7 @@ import '../synchronisation/synchronisation.dart';
 import '../vente/page_mon_stock.dart';
 import '../vente/page_vente.dart';
 import '../vente/page_ventes.dart';
+import '../versement/page_versements.dart';
 
 class PageAccueil extends ConsumerStatefulWidget {
   const PageAccueil({required this.compte, super.key});
@@ -127,6 +128,12 @@ class _PageAccueilState extends ConsumerState<PageAccueil> {
                             icon: const Icon(Icons.receipt_long),
                             label: const Text('Mes ventes'),
                           ),
+                          if (etat?.argent != null)
+                            TextButton.icon(
+                              onPressed: () => _ouvrir(const PageVersements()),
+                              icon: const Icon(Icons.payments_outlined),
+                              label: const Text('Mon argent'),
+                            ),
                         ],
                       ),
                       if (stock.faibles.length case final nombre

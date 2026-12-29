@@ -28,6 +28,7 @@ Une ligne par table, ajoutée par l'incrément qui la crée. Le détail est dans
 | `vente` | point de vente, vendeur, devise, paiement, heure du téléphone et d'arrivée, annulation et motif (F24 à F26) | administrateur ; les siennes récentes pour un vendeur, par `synchroniser` | `synchroniser`, `traiter_vente_refusee` |
 | `ligne_vente` | modèle, téléphone ou quantité, prix payé, prix du catalogue ; prix affiché, motif et réponse si négocié (F27) | administrateur ; comme `vente` | `synchroniser`, `repondre_prix` |
 | `cout_vente` | coût et bénéfice d'une ligne, figés (F37) ; absents tant qu'un taux manque | administrateur | fonctions et déclencheurs de la base, ajout seulement |
+| `versement` | montant, devise, date, moyen, photo ou non ; montant compté dans la devise due, confirmation ou refus motivé (F44, F45) | administrateur ; les siens pour un vendeur, par `synchroniser` | `synchroniser`, `traiter_versement` |
 | `operation` | geste d'un vendeur : heure du téléphone, heure d'arrivée, décalage, refus (F55) | administrateur | `synchroniser`, ajout seulement |
 | `historique` | qui a fait quoi, sur quoi, quand, et la fiche d'avant une modification (F47) | administrateur | fonctions et déclencheurs de la base, ajout seulement |
 
@@ -37,11 +38,14 @@ Fonctions réservées à l'administrateur : `lister_vendeurs`, `creer_vendeur`, 
 `couts_envoi`, `preparer_etiquettes`, `preparer_etiquettes_libres`, `code_accessoire`,
 `scanner_depart`, `retirer_du_depart`, `rouvrir_reception`, `declarer_manquant`,
 `traiter_signalement`, `choisir_seuil`, `consulter_stock` (le stock par modèle et par boutique) et
-`chercher_telephone` (par code ou IMEI, avec ses statuts). Chaque écriture ajoute une ligne à `historique`,
+`chercher_telephone` (par code ou IMEI, avec ses statuts), `analyser` (ventes et invendus d'une
+période), `valeur_stock`, `comptes_vendeurs` (encaissé et confirmé par vendeur) et
+`traiter_versement`. Chaque écriture ajoute une ligne à `historique`,
 création d'un point de vente ou d'une catégorie comprise.
 
 Fonction réservée au vendeur : `synchroniser`. Elle applique ses opérations dans l'ordre et rend les
-envois attendus et le stock de sa boutique, prix de vente compris, sans aucun coût.
+envois attendus, le stock de sa boutique, prix de vente compris, et son compte (encaissé, versé,
+reste dû), sans aucun coût.
 
 Vues `prix_actuel` et `taux_en_vigueur` : la dernière ligne de chaque modèle et de chaque devise.
 Vue `etiquette_imprimable` : le code d'une étiquette et le nom à imprimer.
@@ -51,4 +55,4 @@ aucun montant si un taux manque.
 
 Dépôt de fichiers `modeles` : photos JPEG de 1 Mo au plus, privé, lu par tout compte actif, écrit par
 l'administrateur. Dépôt `signalements` : mêmes limites, écrit par les vendeurs, lu par
-l'administrateur. Une photo du catalogue encore utilisée par un modèle ne peut pas être effacée.
+l'administrateur. Dépôt `recus` (photo d'un reçu de versement) : comme `signalements`. Une photo du catalogue encore utilisée par un modèle ne peut pas être effacée.

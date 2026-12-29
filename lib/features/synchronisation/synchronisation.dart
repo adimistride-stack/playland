@@ -8,6 +8,7 @@ import '../connexion/depot_comptes.dart';
 import '../reception/envoi.dart';
 import '../vente/stock.dart';
 import '../vente/vente.dart';
+import '../versement/versement.dart';
 import 'depot_synchronisation.dart';
 import '../../core/operation.dart';
 
@@ -17,6 +18,7 @@ class EtatLocal {
     List<Envoi> recus = const [],
     Stock? stockRecu,
     List<Vente> ventesRecues = const [],
+    MonArgent? argentRecu,
     this.delaiAnnulation = 30,
     this.horsLigne = false,
     this.horlogeDecalee = false,
@@ -28,7 +30,12 @@ class EtatLocal {
              apres,
        ],
        stock = stockRecu?.avec(_attente(operations), recus, ventesRecues),
-       ventes = ventesAvec(ventesRecues, stockRecu, _attente(operations));
+       ventes = ventesAvec(ventesRecues, stockRecu, _attente(operations)),
+       argent = argentRecu?.avec(
+         _attente(operations),
+         ventesRecues,
+         DateTime.now(),
+       );
 
   final List<Operation> operations;
 
@@ -40,6 +47,9 @@ class EtatLocal {
 
   /// Les ventes récentes de ce vendeur.
   final List<Vente> ventes;
+
+  /// Null tant que le serveur ne l'a pas donné.
+  final MonArgent? argent;
 
   /// En minutes, réglé par l'administrateur.
   final int delaiAnnulation;
@@ -117,15 +127,23 @@ class Synchronisation extends AsyncNotifier<EtatLocal> {
         final depot = ref.read(depotSynchronisationProvider);
         final lot = attente.take(_lot).toList();
         for (final operation in lot) {
-          if (operation.nature != Nature.produitInconnu) continue;
+          final seau = switch (operation.nature) {
+            Nature.produitInconnu => 'signalements',
+            Nature.versement => 'recus',
+            _ => null,
+          };
+          if (seau == null) continue;
           final photo = await _base.lireFichier(operation.id);
-          if (photo != null) await depot.deposerPhoto(operation.id, photo);
+          if (photo != null) {
+            await depot.deposerPhoto(seau, operation.id, photo);
+          }
         }
         final reponse = await depot.synchroniser(compte, lot);
         await _base.recevoir(compte, reponse.refus, {
           'receptions': reponse.receptions,
           'stock': reponse.stock,
           'ventes': reponse.ventes,
+          'argent': reponse.argent,
           'delai_annulation': reponse.delaiAnnulation,
         });
         _horlogeDecalee = reponse.horlogeDecalee;
@@ -152,7 +170,9 @@ class Synchronisation extends AsyncNotifier<EtatLocal> {
     final receptions = await _base.lire(compte, 'receptions') as List?;
     final stock = await _base.lire(compte, 'stock') as Map<String, dynamic>?;
     final ventes = await _base.lire(compte, 'ventes') as List?;
+    final argent = await _base.lire(compte, 'argent') as Map<String, dynamic>?;
     return EtatLocal(
+      argentRecu: argent == null ? null : MonArgent.depuisLigne(argent),
       ventesRecues: [
         for (final vente in ventes ?? const [])
           Vente.depuisLigne(vente as Map<String, dynamic>),

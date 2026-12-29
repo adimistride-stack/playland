@@ -9,7 +9,8 @@ enum Nature {
   receptionCloturee('reception_cloturee', 'Réception clôturée'),
   imeis('imeis', 'IMEI'),
   vente('vente', 'Vente'),
-  annulation('annulation', 'Annulation');
+  annulation('annulation', 'Annulation'),
+  versement('versement', 'Versement');
 
   const Nature(this.code, this.libelle);
 

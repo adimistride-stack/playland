@@ -2,7 +2,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(62);
+select plan(63);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'admin@essai.invalid'),
@@ -223,6 +223,10 @@ select is(pg_temp.annuler(42, 6, '08:10'), null, 'le vendeur annule une vente re
 select pg_temp.agir('a');
 select is((select count(*)::int from jsonb_array_elements(ventes_refusees()) x
   where right(x ->> 'id', 2) in ('05', '06', '41')), 0, 'plus rien à régler pour elles');
+
+reset role;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
+select is((public.valeur_stock() ->> 'valeur')::numeric, 96::numeric, 'le stock vaut son coût d''achat, frais compris');
 
 select * from finish();
 rollback;

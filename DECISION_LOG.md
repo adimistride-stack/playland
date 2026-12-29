@@ -2,6 +2,22 @@
 
 Le plus récent en haut. Une ligne par champ, deux au plus.
 
+## ADR-032 - Versements et solde dû
+
+- **Date** : 2026-12-29
+- **Statut** : Décidé pendant l'Inc-19
+- **Décision** : le vendeur déclare par la file d'opérations (donc sans Internet), photo facultative ; seul un versement confirmé réduit le dû ; le dû est tenu dans la devise de sa boutique, depuis le début ; un versement en autre devise est converti au taux de sa date, à la confirmation, puis figé ; un refus demande un motif et rien ne s'efface.
+- **Limite** : les remboursements (F43) s'ajouteront avec les retours (Inc-20). Les ventes d'un vendeur passé dans une boutique d'une autre devise sortent de son solde.
+- **Impact** : métier et financier.
+
+## ADR-031 - Tableau de bord et analyses
+
+- **Date** : 2026-12-29
+- **Statut** : Décidé pendant les Inc-17 et 18
+- **Décision** : montants en devise de référence au taux du jour de chaque vente, jours comptés à l'heure de Paris, semaine du lundi ; valeur du stock au coût d'achat frais compris ; une barre par jour, par mois au-delà de deux mois ; pages relues toutes les 30 secondes ; graphiques sans bibliothèque.
+- **Limite** : un total dont un taux ou un coût manque est annoncé incomplet.
+- **Impact** : métier.
+
 ## ADR-030 - Aucun vide entre les blocs d'une page
 
 - **Date** : 2026-12-29

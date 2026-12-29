@@ -11,6 +11,7 @@ typedef Reponse = ({
   Object? receptions,
   Object? stock,
   Object? ventes,
+  Object? argent,
   int? delaiAnnulation,
   bool horlogeDecalee,
 });
@@ -46,6 +47,7 @@ class DepotSynchronisation {
         receptions: reponse['receptions'],
         stock: reponse['stock'],
         ventes: reponse['ventes'],
+        argent: reponse['compte'],
         delaiAnnulation: reponse['delai_annulation'] as int?,
         horlogeDecalee: reponse['horloge_decalee'] as bool,
       );
@@ -56,10 +58,14 @@ class DepotSynchronisation {
   }
 
   /// Une photo déjà déposée, ou refusée pour de bon, n'arrête pas les gestes qui suivent.
-  Future<void> deposerPhoto(String operation, Uint8List photo) async {
+  Future<void> deposerPhoto(
+    String seau,
+    String operation,
+    Uint8List photo,
+  ) async {
     try {
       await _serveur.storage
-          .from('signalements')
+          .from(seau)
           .uploadBinary(
             operation,
             photo,
