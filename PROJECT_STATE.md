@@ -9,11 +9,11 @@
 
 ```mermaid
 flowchart TB
-  t1["Phase<br/>4 Implémentation<br/>Inc-17 à 19 finis"]
-  t2["Incréments faits<br/>19 sur 29"]
+  t1["Phase<br/>4 Implémentation<br/>Inc-20 à 22 en local"]
+  t2["Incréments faits<br/>22 sur 29"]
   t3["Santé<br/>bonne"]
   t4["Blocages<br/>aucun"]
-  t5["À toi<br/>commiter et pousser"]
+  t5["À toi<br/>commit Inc-20 à 22"]
   t3 ~~~ leg
   subgraph leg ["Code couleur"]
     direction LR
@@ -33,8 +33,9 @@ flowchart TB
   class t2,l5 afaire
 ```
 
-- **Prochaine action** : commiter et pousser (`COMMANDE_GIT.md`), puis Inc-20 dans une conversation neuve.
-- **Conversation en cours** : Inc-16 poussé (27ef695) ; Inc-17, 18 et 19 terminés en local.
+- **Prochaine action** : commit d'Inc-20 à 22 (`COMMANDE_GIT.md`), puis Inc-23 dans une conversation neuve.
+- **Conversation en cours** : Inc-16 poussé (27ef695) ; Inc-17, 18 et 19 poussés (ce50590) ;
+  Inc-20, 21 et 22 terminés en local, à commiter.
 - **Profil** : STANDARD
 - **Mise à jour** : 2026-12-29
 
@@ -42,8 +43,8 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-  W["Espace administrateur<br/>site Next.js<br/>en cours : 15 sur 23"] --> S["Serveur commun<br/>base, droits, calculs<br/>en cours"]
-  A["Application vendeur<br/>Flutter Android<br/>en cours : 11 sur 19"] --> S
+  W["Espace administrateur<br/>site Next.js<br/>en cours : 18 sur 23"] --> S["Serveur commun<br/>base, droits, calculs<br/>en cours"]
+  A["Application vendeur<br/>Flutter Android<br/>en cours : 13 sur 19"] --> S
   classDef fait fill:#0aac23,stroke:#067a18,color:#ffffff
   classDef encours fill:#257de0,stroke:#0f4a96,color:#ffffff,stroke-width:3px
   classDef toi fill:#fbb315,stroke:#8a5a00,color:#0b0b0b,stroke-width:3px
@@ -67,7 +68,7 @@ flowchart LR
   end
   subgraph g2 ["Construire"]
     direction TB
-    P3["3 Architecture<br/>dans docs/"] --> P4["4 Implémentation<br/>Inc-20 à lancer"] --> P5["5 Qualité<br/>et performance"]
+    P3["3 Architecture<br/>dans docs/"] --> P4["4 Implémentation<br/>Inc-23 à lancer"] --> P5["5 Qualité<br/>et performance"]
   end
   subgraph g3 ["Livrer"]
     direction TB
@@ -93,8 +94,8 @@ flowchart TB
   c1["J1 Accès : 4 sur 4"] ~~~ I1["Inc-1 Squelette<br/>Web + Android<br/>fait, CI verte"] --> I2["Inc-2 Connexion<br/>Web + Android<br/>fait, CI verte"] --> I3["Inc-3 Points de vente<br/>Web<br/>fait, CI verte"] --> I4["Inc-4 Vendeurs<br/>Web + Android<br/>fait, CI verte"]
   c2["J2 Entrée en stock : 7 sur 7"] ~~~ I5["Inc-5 Catalogue<br/>Web<br/>fait, CI verte"] --> I6["Inc-6 Prix et devises<br/>Web<br/>fait, CI verte"] --> I7["Inc-7 Envois<br/>Web<br/>fait, CI verte"] --> I8["Inc-8 Étiquettes<br/>Web<br/>fait, CI verte"] --> I9["Inc-9 Hors ligne<br/>Android<br/>fait, CI verte"] --> I10["Inc-10 Réception<br/>Android<br/>fait, CI verte"] --> I11["Inc-11 Écarts<br/>Web + Android<br/>fait, CI verte"]
   c3["J3 Vente : 4 sur 4"] ~~~ I12["Inc-12 Vente par scan<br/>Android<br/>fait, CI verte"] --> I13["Inc-13 Panier<br/>Android<br/>fait, CI verte"] --> I14["Inc-14 Prix négocié<br/>Web + Android<br/>fait, CI verte"] --> I15["Inc-15 Double vente<br/>Web + Android<br/>fait, CI verte"]
-  c4["J4 Pilotage : 4 sur 4"] ~~~ I16["Inc-16 Stock<br/>Web + Android<br/>fait, CI verte"] --> I17["Inc-17 Tableau de bord<br/>Web<br/>à commiter"] --> I18["Inc-18 Analyses<br/>Web<br/>à commiter"] --> I19["Inc-19 Versements<br/>Web + Android<br/>à commiter"]
-  c5["J5 Cas particuliers : 0 sur 7"] ~~~ I20["Inc-20 Retours<br/>Web + Android"] --> I21["Inc-21 Inventaire<br/>Web + Android"] --> I22["Inc-22 Pertes<br/>Web"] --> I23["Inc-23 Transferts<br/>Web + Android"] --> I24["Inc-24 Stock de départ<br/>Web + Android"] --> I25["Inc-25 Notifications<br/>Web"] --> I26["Inc-26 Historique, export<br/>Web + Android"]
+  c4["J4 Pilotage : 4 sur 4"] ~~~ I16["Inc-16 Stock<br/>Web + Android<br/>fait, CI verte"] --> I17["Inc-17 Tableau de bord<br/>Web<br/>poussé"] --> I18["Inc-18 Analyses<br/>Web<br/>poussé"] --> I19["Inc-19 Versements<br/>Web + Android<br/>poussé"]
+  c5["J5 Cas particuliers : 3 sur 7"] ~~~ I20["Inc-20 Retours<br/>Web + Android<br/>en local"] --> I21["Inc-21 Inventaire<br/>Web + Android<br/>en local"] --> I22["Inc-22 Pertes<br/>Web<br/>en local"] --> I23["Inc-23 Transferts<br/>Web + Android"] --> I24["Inc-24 Stock de départ<br/>Web + Android"] --> I25["Inc-25 Notifications<br/>Web"] --> I26["Inc-26 Historique, export<br/>Web + Android"]
   c6["J6 Production : 0 sur 3"] ~~~ I27["Inc-27 Serveur<br/>Serveur"] --> I28["Inc-28 Play Store<br/>Android"] --> I29["Inc-29 Prise en main<br/>Web + Android"]
   classDef fait fill:#0aac23,stroke:#067a18,color:#ffffff
   classDef encours fill:#257de0,stroke:#0f4a96,color:#ffffff,stroke-width:3px
@@ -104,17 +105,17 @@ flowchart TB
   classDef titre fill:none,stroke:none,font-weight:bold
   class c1,c2,c3,c4,c5,c6 titre
   class I1,I2,I3,I4,I5,I6,I7,I8,I9,I10,I11,I12,I13,I14,I15,I16 fait
-  class I17,I18,I19 toi
-  class I20,I21,I22,I23,I24,I25,I26,I27,I28,I29 afaire
+  class I17,I18,I19,I20,I21,I22 fait
+  class I23,I24,I25,I26,I27,I28,I29 afaire
 ```
 
 ## En cours : qui fait quoi
 
 ```mermaid
 flowchart LR
-  h1(["Inc-17 à 19"]) --> L1["Base<br/>analyses, versements,<br/>tests SQL verts"]
-  h1 --> L2["Android et site<br/>trois pages et Mon argent,<br/>55 et 104 tests verts"]
-  L1 --> L4["Commit et push<br/>par l'utilisateur"]
+  h1(["Inc-20 à 22"]) --> L1["Base<br/>retours, inventaire, pertes,<br/>tests SQL verts"]
+  h1 --> L2["Android et site<br/>retours, inventaire, pertes,<br/>58 et 106 tests verts"]
+  L1 --> L4["À commiter<br/>COMMANDE_GIT.md"]
   L2 --> L4
   classDef fait fill:#0aac23,stroke:#067a18,color:#ffffff
   classDef encours fill:#257de0,stroke:#0f4a96,color:#ffffff,stroke-width:3px
@@ -129,7 +130,7 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-  c1["Décisions à prendre"] ~~~ d1["Urgent, dépôt public :<br/>le passer en privé"] --> d2["Commiter et pousser"]
+  c1["Décisions à prendre"] ~~~ d1["Urgent, dépôt public :<br/>le passer en privé"] --> d2["Commiter Inc-20 à 22"]
   c2["Blocages"] ~~~ b1["aucun"]
   c3["PR à fusionner"] ~~~ p1["aucune, tout va<br/>sur main"]
   c4["Tâches manuelles"] ~~~ m2["Signature du client"] --> m3["Vérifier compte Play"] --> m4["3 autres<br/>docs/manual-tasks.md"]
@@ -146,6 +147,8 @@ flowchart TB
 
 ## Journal (10 entrées au plus, 3 lignes par entrée, la plus récente en haut)
 
+- 2026-12-29 : Inc-20, 21 et 22 terminés en local, essayés sur le site (1920, 1366, 375 px) et dans l'émulateur avec coupure du serveur ; vraie caméra à essayer.
+- 2026-12-29 : Inc-17, 18 et 19 poussés (ce50590).
 - 2026-12-29 : Inc-17, 18 et 19 terminés en local, essayés sur le site (1920, 1366, 375 px) et dans l'émulateur avec coupure du serveur.
 - 2026-12-29 : Inc-16 et les pages sans vide poussés (27ef695).
 - 2026-12-29 : vides retirés entre les blocs sur toutes les pages du site (ADR-030), vu à 1920, 1366 et 375 px.
@@ -154,5 +157,3 @@ flowchart TB
 - 2026-12-29 : Inc-13, 14 et 15 terminés en local, essayés dans l'émulateur avec coupure du serveur et sur le site ; vraie douchette et vraie caméra à essayer.
 - 2026-12-29 : Inc-11 et Inc-12 poussés (39de349), CI verte.
 - 2026-12-29 : interface du site resserrée sur toutes les pages (listes en cases compactes, fiches sur deux colonnes, champs et boutons de 36 px).
-- 2026-12-29 : Inc-11 et Inc-12 terminés en local, essayés sur le site et dans l'émulateur avec coupure du serveur ; vraie caméra à essayer sur un téléphone.
-- 2026-12-29 : Inc-9 et Inc-10 poussés (627867c), CI verte.

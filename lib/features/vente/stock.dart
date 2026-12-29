@@ -256,9 +256,22 @@ class Stock {
               compter(ligne.modele, ligne.quantite);
             }
           }
+        case Nature.retour:
+          partis.remove(code);
+        case Nature.defectueux:
+          if (code == null) {
+            compter(
+              contenu['modele'] as String?,
+              -(contenu['quantite'] as int),
+            );
+          } else {
+            sortir(code);
+          }
+        // Un inventaire ne change rien tant que l'administrateur n'a pas décidé.
         case Nature.produitInconnu ||
             Nature.receptionCloturee ||
-            Nature.versement:
+            Nature.versement ||
+            Nature.inventaire:
           break;
       }
     }

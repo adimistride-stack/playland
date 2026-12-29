@@ -1,6 +1,21 @@
 "use client";
 
-import { Boxes, ChartColumn, Coins, LayoutDashboard, Package, QrCode, Receipt, Store, Truck, Users, Wallet } from "lucide-react";
+import {
+  Boxes,
+  ChartColumn,
+  ClipboardList,
+  Coins,
+  LayoutDashboard,
+  Package,
+  QrCode,
+  Receipt,
+  Store,
+  TrendingDown,
+  Truck,
+  Undo2,
+  Users,
+  Wallet,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -19,10 +34,13 @@ import symbole from "../symbole.png";
 const ENTREES = [
   { chemin: "/", libelle: "Tableau de bord", Icone: LayoutDashboard },
   { chemin: "/ventes", libelle: "Ventes", Icone: Receipt },
+  { chemin: "/retours", libelle: "Retours", Icone: Undo2 },
   { chemin: "/analyses", libelle: "Analyses", Icone: ChartColumn },
+  { chemin: "/pertes", libelle: "Pertes", Icone: TrendingDown },
   { chemin: "/versements", libelle: "Versements", Icone: Wallet },
   { chemin: "/catalogue", libelle: "Catalogue", Icone: Package },
   { chemin: "/stock", libelle: "Stock", Icone: Boxes },
+  { chemin: "/inventaires", libelle: "Inventaires", Icone: ClipboardList },
   { chemin: "/envois", libelle: "Envois", Icone: Truck },
   { chemin: "/etiquettes", libelle: "Étiquettes", Icone: QrCode },
   { chemin: "/devises", libelle: "Devises et taux", Icone: Coins },

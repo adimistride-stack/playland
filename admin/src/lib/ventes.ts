@@ -20,6 +20,8 @@ export type LigneVente = {
   reponse: string | null;
   modele: { marque: string; nom: string };
   unite: { code: string } | null;
+  /** Le client a rapporté l'article (F32). */
+  retour?: { id: string } | null;
   /** Vide tant qu'un taux de change manque. */
   cout: { cout: number; benefice: number; devise: string } | null;
 };
@@ -31,7 +33,7 @@ export type Vente = Entete & {
   motif_annulation: string | null;
   lignes: LigneVente[];
 };
-export type PrixAConfirmer = Omit<LigneVente, "prix_catalogue" | "decision" | "reponse" | "cout"> & {
+export type PrixAConfirmer = Omit<LigneVente, "prix_catalogue" | "decision" | "reponse" | "cout" | "retour"> & {
   prix_affiche: number;
   vente: Entete;
 };
@@ -64,7 +66,7 @@ export async function lireVentes(serveur: SupabaseClient): Promise<Vente[]> {
     .from("vente")
     .select(
       `id, paiement, annulee_le, motif_annulation, ${ENTETE}, ` +
-        `lignes:ligne_vente(${ARTICLE}, prix_catalogue, decision, reponse, cout:cout_vente(cout, benefice, devise))`,
+        `lignes:ligne_vente(${ARTICLE}, prix_catalogue, decision, reponse, retour(id), cout:cout_vente(cout, benefice, devise))`,
     )
     .order("vendue_le", { ascending: false })
     .order("id")

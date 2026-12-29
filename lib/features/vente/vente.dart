@@ -28,6 +28,7 @@ class LigneVendue {
     this.prixAffiche,
     this.decision,
     this.reponse,
+    this.retourne = false,
   });
 
   factory LigneVendue.depuisLigne(Map<String, dynamic> ligne) => LigneVendue(
@@ -39,6 +40,7 @@ class LigneVendue {
     prixAffiche: ligne['prix_affiche'] as num?,
     decision: ligne['decision'] as String?,
     reponse: ligne['reponse'] as String?,
+    retourne: ligne['retourne'] as bool? ?? false,
   );
 
   final String modele;
@@ -53,6 +55,21 @@ class LigneVendue {
   /// `confirme`, `conteste`, ou null tant que l'administrateur n'a pas répondu.
   final String? decision;
   final String? reponse;
+
+  /// Le client l'a rapporté (F32).
+  final bool retourne;
+
+  LigneVendue rendue() => LigneVendue(
+    modele: modele,
+    nom: nom,
+    code: code,
+    quantite: quantite,
+    prix: prix,
+    prixAffiche: prixAffiche,
+    decision: decision,
+    reponse: reponse,
+    retourne: true,
+  );
 }
 
 /// Une vente du vendeur, envoyée ou non.
@@ -88,7 +105,18 @@ class Vente {
 
   /// Le serveur reste juge : ceci ne sert qu'à montrer le bouton.
   bool annulable(int delai, DateTime maintenant) =>
-      !annulee && maintenant.difference(faiteLe) <= Duration(minutes: delai);
+      !annulee &&
+      !lignes.any((l) => l.retourne) &&
+      maintenant.difference(faiteLe) <= Duration(minutes: delai);
+
+  Vente _rendre(String code) => Vente(
+    id: id,
+    faiteLe: faiteLe,
+    paiement: paiement,
+    annulee: annulee,
+    enAttente: enAttente,
+    lignes: [for (final l in lignes) l.code == code ? l.rendue() : l],
+  );
 
   Vente _annuler() => Vente(
     id: id,
@@ -136,6 +164,20 @@ List<Vente> ventesAvec(
     } else if (nature == Nature.annulation) {
       final cible = contenu['vente'];
       if (ventes[cible] case final vente?) ventes[vente.id] = vente._annuler();
+    } else if (nature == Nature.retour) {
+      final code = contenu['code'] as String;
+      final vendue =
+          ventes.values
+              .where(
+                (v) =>
+                    !v.annulee &&
+                    v.lignes.any((l) => l.code == code && !l.retourne),
+              )
+              .toList()
+            ..sort((a, b) => b.faiteLe.compareTo(a.faiteLe));
+      if (vendue.firstOrNull case final vente?) {
+        ventes[vente.id] = vente._rendre(code);
+      }
     }
   }
   return ventes.values.toList()..sort((a, b) => b.faiteLe.compareTo(a.faiteLe));

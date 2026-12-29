@@ -99,6 +99,14 @@ class PageVentes extends ConsumerWidget {
                                 Text(
                                   '${ligne.nom}, ${ligne.code ?? 'quantité ${ligne.quantite}'}',
                                 ),
+                                if (ligne.retourne)
+                                  Text(
+                                    'Retourné par le client',
+                                    style: TextStyle(
+                                      color: theme.colorScheme.error,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
                                 if (ligne.prixAffiche case final affiche?)
                                   Text(
                                     switch (ligne.decision) {

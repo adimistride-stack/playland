@@ -89,7 +89,7 @@ export default async function Ventes() {
         ) : (
           <Cartes>
             {ventes.flatMap(({ id: vente, devise, vendue_le, point, vendeur, lignes, ...etat }) =>
-              lignes.map(({ id, quantite, prix, prix_catalogue, modele, unite, cout, ...negocie }) => (
+              lignes.map(({ id, quantite, prix, prix_catalogue, modele, unite, cout, retour, ...negocie }) => (
                 <Carte key={`${vente}-${id}`}>
                   <div>
                     <p className="font-semibold break-words">{nomDuModele(modele)}</p>
@@ -104,10 +104,10 @@ export default async function Ventes() {
                   </div>
                   <div>
                     <p>
-                      <span className={etat.annulee_le ? "line-through" : "font-semibold"}>
+                      <span className={etat.annulee_le || retour ? "line-through" : "font-semibold"}>
                         {ecrireMontant(prix * quantite, devise, devises)}
                       </span>
-                      {etat.annulee_le ? null : cout ? (
+                      {etat.annulee_le || retour ? null : cout ? (
                         <span className={cout.benefice < 0 ? "text-destructive" : "text-muted-foreground"}>
                           , bénéfice {ecrireMontant(cout.benefice, cout.devise, devises)}
                         </span>
@@ -120,6 +120,11 @@ export default async function Ventes() {
                         </>
                       )}
                     </p>
+                    {retour && (
+                      <Link href="/retours" className="block text-sm font-semibold underline underline-offset-4">
+                        Retourné par le client
+                      </Link>
+                    )}
                     {etat.annulee_le && (
                       <p className="text-sm font-semibold break-words text-destructive">
                         Annulée le {ecrireDate(etat.annulee_le)} : {etat.motif_annulation}

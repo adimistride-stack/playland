@@ -130,6 +130,7 @@ class Synchronisation extends AsyncNotifier<EtatLocal> {
           final seau = switch (operation.nature) {
             Nature.produitInconnu => 'signalements',
             Nature.versement => 'recus',
+            Nature.defectueux => 'defauts',
             _ => null,
           };
           if (seau == null) continue;

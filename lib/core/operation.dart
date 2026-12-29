@@ -10,7 +10,10 @@ enum Nature {
   imeis('imeis', 'IMEI'),
   vente('vente', 'Vente'),
   annulation('annulation', 'Annulation'),
-  versement('versement', 'Versement');
+  versement('versement', 'Versement'),
+  retour('retour', 'Retour client'),
+  defectueux('defectueux', 'Produit défectueux'),
+  inventaire('inventaire', 'Inventaire');
 
   const Nature(this.code, this.libelle);
 

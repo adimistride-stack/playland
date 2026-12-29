@@ -200,7 +200,12 @@ class Envoi {
           }
         case Nature.receptionCloturee:
           clos = true;
-        case Nature.vente || Nature.annulation || Nature.versement:
+        case Nature.vente ||
+            Nature.annulation ||
+            Nature.versement ||
+            Nature.retour ||
+            Nature.defectueux ||
+            Nature.inventaire:
           break;
         case Nature.imeis:
           if (telephone == null) continue;

@@ -23,6 +23,8 @@ export type LigneAnalyse = Totaux & {
 export type Analyse = {
   devise: string;
   lignes: LigneAnalyse[];
+  /** Coût des produits perdus, volés ou défectueux, par jour (F39). */
+  pertes: { jour: string; cout: number }[];
   invendus: { modele: string; nom: string; stock: number }[];
 };
 export type ValeurStock = { devise: string; valeur: number; pieces: number; inconnus: number };
@@ -61,6 +63,9 @@ export function lirePeriode(periode = "", debut = "", fin = "", jour = aujourdhu
   }
   return { periode: "mois", debut: debutMois(jour), fin: jour };
 }
+
+export const perdu = (pertes: Analyse["pertes"], depuis = "") =>
+  pertes.reduce((total, { jour, cout }) => (jour >= depuis ? total + cout : total), 0);
 
 export function totaliser(lignes: Totaux[]): Totaux {
   const totaux = { quantite: 0, ca: 0, benefice: 0, sans_benefice: 0, sans_ca: 0 };

@@ -123,8 +123,15 @@ class MonArgent {
       }
     }
 
-    for (final Operation(:id, :nature, :contenu) in attente) {
-      if (nature == Nature.vente) {
+    for (final Operation(:id, :nature, :contenu, :faiteLe) in attente) {
+      if (nature == Nature.retour && contenu['rembourse'] == true) {
+        final rendu = contenu['montant'] as num;
+        final jour = faiteLe.toLocal();
+        total -= rendu;
+        if (jour.year == maintenant.year && jour.month == maintenant.month) {
+          mois -= rendu;
+        }
+      } else if (nature == Nature.vente) {
         if (ventes[id] case final vente? when !vente.annulee) {
           compter(vente, 1);
         }

@@ -2,12 +2,36 @@
 
 Le plus récent en haut. Une ligne par champ, deux au plus.
 
+## ADR-035 - Pertes et valeur du stock
+
+- **Date** : 2026-12-29
+- **Statut** : Décidé pendant l'Inc-22
+- **Décision** : un téléphone défectueux ou perdu est une perte tant qu'il garde ce statut, au coût de son arrivage ; les accessoires, à leur coût moyen du moment. Bénéfice net : bénéfice des ventes moins ces pertes, à leur date. Les ventes sous le coût sont listées à part, déjà comprises dans le bénéfice. Stock valorisé par boutique, au coût et au prix de vente.
+- **Limite** : un coût inconnu est signalé, pas compté ; les accessoires manquants d'une réception ne comptent pas en perte.
+- **Impact** : métier et financier.
+
+## ADR-034 - Inventaire
+
+- **Date** : 2026-12-29
+- **Statut** : Décidé pendant l'Inc-21
+- **Décision** : comptage sans les quantités attendues, gardé sur le téléphone jusqu'à l'envoi ; le serveur compare à son stock quand l'inventaire arrive. Manque : perte, vol, ou erreur de comptage (rien ne change). Surplus : le stock suit le comptage (téléphone déclaré perdu, ou accessoires) ou erreur. Un nouvel inventaire remplace les écarts non traités du précédent.
+- **Alternatives écartées** : montrer l'attendu pendant le comptage (le vendeur recopierait) ; corriger le stock sans validation (contraire à F34).
+- **Impact** : métier.
+
+## ADR-033 - Retours et produits défectueux
+
+- **Date** : 2026-12-29
+- **Statut** : Décidé pendant l'Inc-20
+- **Décision** : un retour porte sur un téléphone ; la vente reste lisible mais sort des analyses et ne s'annule plus. Le remboursement, de zéro au prix payé, sort de l'encaissé seulement s'il vient de l'argent des ventes, dès la déclaration. L'administrateur remet en stock ou passe en défectueux. Un produit déclaré défectueux (photo et commentaire) sort du stock sans validation.
+- **Limite** : pas de retour d'accessoire (F32 ne parle que de scanner un téléphone).
+- **Impact** : métier et financier.
+
 ## ADR-032 - Versements et solde dû
 
 - **Date** : 2026-12-29
 - **Statut** : Décidé pendant l'Inc-19
 - **Décision** : le vendeur déclare par la file d'opérations (donc sans Internet), photo facultative ; seul un versement confirmé réduit le dû ; le dû est tenu dans la devise de sa boutique, depuis le début ; un versement en autre devise est converti au taux de sa date, à la confirmation, puis figé ; un refus demande un motif et rien ne s'efface.
-- **Limite** : les remboursements (F43) s'ajouteront avec les retours (Inc-20). Les ventes d'un vendeur passé dans une boutique d'une autre devise sortent de son solde.
+- **Limite** : les remboursements (F43) sont déduits depuis l'Inc-20 (ADR-033). Les ventes d'un vendeur passé dans une boutique d'une autre devise sortent de son solde.
 - **Impact** : métier et financier.
 
 ## ADR-031 - Tableau de bord et analyses

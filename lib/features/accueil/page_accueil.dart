@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/echec.dart';
+import '../cas/page_defaut.dart';
+import '../cas/page_inventaire.dart';
+import '../cas/page_retour.dart';
 import '../connexion/compte.dart';
 import '../connexion/depot_comptes.dart';
 import '../reception/envoi.dart';
@@ -134,6 +137,21 @@ class _PageAccueilState extends ConsumerState<PageAccueil> {
                               icon: const Icon(Icons.payments_outlined),
                               label: const Text('Mon argent'),
                             ),
+                          TextButton.icon(
+                            onPressed: () => _ouvrir(const PageRetour()),
+                            icon: const Icon(Icons.undo),
+                            label: const Text('Retour client'),
+                          ),
+                          TextButton.icon(
+                            onPressed: () => _ouvrir(const PageDefaut()),
+                            icon: const Icon(Icons.broken_image_outlined),
+                            label: const Text('Défectueux'),
+                          ),
+                          TextButton.icon(
+                            onPressed: () => _ouvrir(const PageInventaire()),
+                            icon: const Icon(Icons.fact_check_outlined),
+                            label: const Text('Inventaire'),
+                          ),
                         ],
                       ),
                       if (stock.faibles.length case final nombre

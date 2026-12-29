@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { compterCas } from "@/lib/cas";
 import { lireModeles } from "@/lib/catalogue";
 import { exigerAdministrateur } from "@/lib/compte";
 import { lireDevises } from "@/lib/devises";
 import { lireATraiter, nomDuModele } from "@/lib/envois";
-import { aujourdhui, analyser, debutMois, debutSemaine, lireValeurStock, totaliser } from "@/lib/pilotage";
+import { aujourdhui, analyser, debutMois, debutSemaine, lireValeurStock, perdu, totaliser } from "@/lib/pilotage";
 import { lirePointsDeVente } from "@/lib/points-de-vente";
 import { ecrireDate, ecrireMontant } from "@/lib/prix";
 import { consulterStock, stockFaible } from "@/lib/stock";
@@ -21,7 +22,7 @@ export default async function TableauDeBord() {
   const { client, compte } = await exigerAdministrateur();
   const jour = aujourdhui();
   const [semaine, mois] = [debutSemaine(jour), debutMois(jour)];
-  const [aTraiter, devises, modeles, points, vendeurs, refusees, aConfirmer, stock, ventes, analyse, valeur, versements] = await Promise.all([
+  const [aTraiter, devises, modeles, points, vendeurs, refusees, aConfirmer, stock, ventes, analyse, valeur, versements, cas] = await Promise.all([
     lireATraiter(client),
     lireDevises(client),
     lireModeles(client),
@@ -34,18 +35,30 @@ export default async function TableauDeBord() {
     analyser(client, semaine < mois ? semaine : mois, jour),
     lireValeurStock(client),
     lireVersements(client, false),
+    compterCas(client),
   ]);
   const periodes = [
     { libelle: "Aujourd'hui", depuis: jour },
     { libelle: "Cette semaine", depuis: semaine },
     { libelle: "Ce mois", depuis: mois },
-  ].map(({ libelle, depuis }) => ({ libelle, ...totaliser(analyse.lignes.filter((ligne) => ligne.jour >= depuis)) }));
+  ].map(({ libelle, depuis }) => ({
+    libelle,
+    pertes: perdu(analyse.pertes, depuis),
+    ...totaliser(analyse.lignes.filter((ligne) => ligne.jour >= depuis)),
+  }));
   const argent = (montant: number) => ecrireMontant(montant, analyse.devise, devises);
-  const dernieres = ventes.filter(({ annulee_le }) => !annulee_le).slice(0, 8);
+  // Un article rendu par le client ne compte plus, comme dans les totaux.
+  const dernieres = ventes
+    .filter(({ annulee_le }) => !annulee_le)
+    .map((vente) => ({ ...vente, lignes: vente.lignes.filter(({ retour }) => !retour) }))
+    .filter(({ lignes }) => lignes.length > 0)
+    .slice(0, 8);
   const ventesATraiter = [
     { chemin: "/ventes", libelle: "Ventes refusées, argent à vérifier", nombre: refusees.length },
     { chemin: "/ventes", libelle: "Prix à confirmer", nombre: aConfirmer.length },
     { chemin: "/versements", libelle: "Versements à confirmer", nombre: versements.length },
+    { chemin: "/retours", libelle: "Retours à décider", nombre: cas.retours },
+    { chemin: "/inventaires", libelle: "Écarts d'inventaire à traiter", nombre: cas.ecarts },
   ].filter(({ nombre }) => nombre > 0);
   const totaux = [
     { chemin: "/catalogue", libelle: "Modèles au catalogue", nombre: modeles.length },
@@ -58,13 +71,18 @@ export default async function TableauDeBord() {
       <h1 className="text-2xl font-bold">Tableau de bord</h1>
       <p className="mt-1 text-muted-foreground">Bonjour, {compte.nom}</p>
       <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {periodes.map(({ libelle, quantite, ca, benefice, sans_benefice, sans_ca }) => (
+        {periodes.map(({ libelle, quantite, ca, benefice, pertes, sans_benefice, sans_ca }) => (
           <li key={libelle} className="rounded-lg border bg-card p-3">
             <h2 className="text-sm text-muted-foreground">{libelle}</h2>
             <p className="text-2xl font-bold break-words">{argent(ca)}</p>
             <p className="text-sm">
               Bénéfice <span className={benefice < 0 ? "font-semibold text-destructive" : "font-semibold"}>{argent(benefice)}</span>
             </p>
+            {pertes > 0 && (
+              <Link href="/pertes" className="block text-sm underline underline-offset-4">
+                Net après pertes : {argent(benefice - pertes)}
+              </Link>
+            )}
             <p className="text-sm text-muted-foreground">Articles vendus : {quantite}</p>
             {(sans_benefice > 0 || sans_ca > 0) && (
               <Link href="/devises" className="text-sm underline underline-offset-4">

@@ -29,6 +29,10 @@ Une ligne par table, ajoutée par l'incrément qui la crée. Le détail est dans
 | `ligne_vente` | modèle, téléphone ou quantité, prix payé, prix du catalogue ; prix affiché, motif et réponse si négocié (F27) | administrateur ; comme `vente` | `synchroniser`, `repondre_prix` |
 | `cout_vente` | coût et bénéfice d'une ligne, figés (F37) ; absents tant qu'un taux manque | administrateur | fonctions et déclencheurs de la base, ajout seulement |
 | `versement` | montant, devise, date, moyen, photo ou non ; montant compté dans la devise due, confirmation ou refus motivé (F44, F45) | administrateur ; les siens pour un vendeur, par `synchroniser` | `synchroniser`, `traiter_versement` |
+| `retour` | téléphone rapporté : motif, montant remboursé, par le vendeur ou non, décision (F32) | administrateur | `synchroniser`, `traiter_retour` |
+| `defaut` | produit défectueux : modèle, téléphone ou quantité, commentaire, coût d'accessoire ; la photo porte son identifiant (F33) | administrateur | `synchroniser` |
+| `inventaire` | comptage d'un vendeur : pièces attendues et comptées (F34) | administrateur | `synchroniser` |
+| `ligne_inventaire` | un écart et sa décision : perte, vol, erreur, corrigé ou remplacé | administrateur | `synchroniser`, `decider_ecart` |
 | `operation` | geste d'un vendeur : heure du téléphone, heure d'arrivée, décalage, refus (F55) | administrateur | `synchroniser`, ajout seulement |
 | `historique` | qui a fait quoi, sur quoi, quand, et la fiche d'avant une modification (F47) | administrateur | fonctions et déclencheurs de la base, ajout seulement |
 
@@ -39,7 +43,9 @@ Fonctions réservées à l'administrateur : `lister_vendeurs`, `creer_vendeur`, 
 `scanner_depart`, `retirer_du_depart`, `rouvrir_reception`, `declarer_manquant`,
 `traiter_signalement`, `choisir_seuil`, `consulter_stock` (le stock par modèle et par boutique) et
 `chercher_telephone` (par code ou IMEI, avec ses statuts), `analyser` (ventes et invendus d'une
-période), `valeur_stock`, `comptes_vendeurs` (encaissé et confirmé par vendeur) et
+période), `valeur_stock`,
+`retours`, `inventaires`, `traiter_retour`, `decider_ecart`, `suivre_pertes` (pertes, ventes à perte
+et valeur du stock par boutique), `comptes_vendeurs` (encaissé et confirmé par vendeur) et
 `traiter_versement`. Chaque écriture ajoute une ligne à `historique`,
 création d'un point de vente ou d'une catégorie comprise.
 
@@ -55,4 +61,4 @@ aucun montant si un taux manque.
 
 Dépôt de fichiers `modeles` : photos JPEG de 1 Mo au plus, privé, lu par tout compte actif, écrit par
 l'administrateur. Dépôt `signalements` : mêmes limites, écrit par les vendeurs, lu par
-l'administrateur. Dépôt `recus` (photo d'un reçu de versement) : comme `signalements`. Une photo du catalogue encore utilisée par un modèle ne peut pas être effacée.
+l'administrateur. Dépôts `recus` (photo d'un reçu de versement) et `defauts` (photo d'un défaut) : comme `signalements`. Une photo du catalogue encore utilisée par un modèle ne peut pas être effacée.

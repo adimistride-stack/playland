@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { exigerAdministrateur } from "@/lib/compte";
 import { lireDevises } from "@/lib/devises";
-import { analyser, evolution, grouper, lirePeriode, PERIODES, totaliser } from "@/lib/pilotage";
+import { analyser, evolution, grouper, lirePeriode, perdu, PERIODES, totaliser } from "@/lib/pilotage";
 import { ecrireMontant } from "@/lib/prix";
 import { Liste, Texte } from "../champs";
 import { Panneau } from "../panneau";
@@ -18,7 +18,7 @@ export default async function Analyses({ searchParams }: PageProps<"/analyses">)
   const demande = await searchParams;
   const lire = (nom: string) => (typeof demande[nom] === "string" ? (demande[nom] as string) : "");
   const { periode, debut, fin } = lirePeriode(lire("periode"), lire("debut"), lire("fin"));
-  const [{ devise, lignes, invendus }, devises] = await Promise.all([analyser(client, debut, fin), lireDevises(client)]);
+  const [{ devise, lignes, pertes, invendus }, devises] = await Promise.all([analyser(client, debut, fin), lireDevises(client)]);
   const ecrire = (montant: number) => ecrireMontant(montant, devise, devises);
   const totaux = totaliser(lignes);
   const produits = grouper(lignes, (l) => [l.modele, l.nom]);
@@ -44,10 +44,12 @@ export default async function Analyses({ searchParams }: PageProps<"/analyses">)
           Afficher
         </Button>
       </Form>
-      <ul className="mt-4 grid gap-3 sm:grid-cols-3">
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2 sm:*:last:col-span-2 xl:grid-cols-5 xl:*:last:col-span-1">
         {[
           { libelle: "Chiffre d'affaires", valeur: ecrire(totaux.ca) },
           { libelle: "Bénéfice", valeur: ecrire(totaux.benefice) },
+          { libelle: "Pertes", valeur: ecrire(perdu(pertes)) },
+          { libelle: "Bénéfice net", valeur: ecrire(totaux.benefice - perdu(pertes)) },
           { libelle: "Articles vendus", valeur: totaux.quantite },
         ].map(({ libelle, valeur }) => (
           <li key={libelle} className="rounded-lg border bg-card p-3">
