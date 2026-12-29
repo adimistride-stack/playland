@@ -77,6 +77,47 @@ class _PageVenteState extends ConsumerState<PageVente> {
     }
   }
 
+  /// La recherche répond à chaque lettre, sans Entrée ni bouton.
+  List<Widget> _propositions(String texte, VoidCallback vider) {
+    final cherche = texte.trim().toUpperCase();
+    final stock = _stock;
+    if (stock == null || cherche.length < 2) return const [];
+    return [
+      for (final produit
+          in stock.produits
+              .where(
+                (p) =>
+                    p.quantite > 0 &&
+                    (p.designation.toUpperCase().contains(cherche) ||
+                        p.telephones.keys.any((c) => c.contains(cherche))),
+              )
+              .take(4))
+        ListTile(
+          leading: Vignette(photo: produit.photo, taille: 40),
+          title: Text(produit.nom),
+          subtitle: Text('${produit.quantite} en stock'),
+          trailing: produit.prix == null
+              ? null
+              : Text(stock.ecrire(produit.prix!)),
+          onTap: () {
+            vider();
+            FocusManager.instance.primaryFocus?.unfocus();
+            // Un code presque complet désigne le téléphone ; sinon il se choisit.
+            final codes = produit.telephones.keys
+                .where((c) => c.contains(cherche))
+                .toList();
+            if (!produit.parUnite) {
+              _proposer((produit: produit, code: null));
+            } else if (codes.length == 1) {
+              _proposer((produit: produit, code: codes.single));
+            } else {
+              _chercher(produit.nom);
+            }
+          },
+        ),
+    ];
+  }
+
   Future<void> _chercher([String recherche = '']) async {
     final article = await Navigator.of(context).push<Article>(
       MaterialPageRoute(builder: (_) => PageStock(recherche: recherche)),
@@ -155,6 +196,7 @@ class _PageVenteState extends ConsumerState<PageVente> {
       alerte: _alerte,
       auCode: _lire,
       chercher: _chercher,
+      propositions: _propositions,
       barre: [
         if (panier.isNotEmpty)
           IconButton(

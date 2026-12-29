@@ -237,7 +237,11 @@ class _FormulaireState extends ConsumerState<_Formulaire> {
       if (ligne == null) continue;
       _vente = vente;
       _ligne = ligne;
-      _montant.text = ligne.prix.toStringAsFixed(etat!.stock!.decimales);
+      _montant.text = ecrireMontant(
+        ligne.prix,
+        etat!.stock!.decimales,
+        '',
+      ).trim();
       break;
     }
   }

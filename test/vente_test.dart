@@ -171,12 +171,15 @@ void main() {
       await toucher(tester, find.byType(BackButton));
       expect(find.text('Aujourd\'hui · 1 vente'), findsOneWidget);
       await toucher(tester, find.text('Ventes'));
+      await toucher(tester, find.textContaining(' + 1'));
       await toucher(tester, find.text('Annuler la vente'));
       await tester.enterText(find.byType(TextField), 'Erreur');
       await tester.pumpAndSettle();
       await toucher(tester, find.text('Annuler la vente').last);
-      expect(find.text('Annulée'), findsOneWidget);
+      expect(find.text('Vente annulée'), findsOneWidget);
       expect(find.text('Annuler la vente'), findsNothing);
+      await toucher(tester, find.byType(BackButton));
+      expect(find.text('Annulée'), findsOneWidget);
 
       // Le téléphone rendu se revend aussitôt.
       await toucher(tester, find.text('Accueil'));

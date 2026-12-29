@@ -33,7 +33,7 @@ flowchart TB
   class t2,l5 afaire
 ```
 
-- **Prochaine action** : l'utilisateur essaie le site (données de démonstration) et l'APK Wi-Fi de 12:11, puis signale les écarts restants avec la maquette ; commit par l'utilisateur (`COMMANDE_GIT.md`).
+- **Prochaine action** : essai par l'utilisateur de l'APK Wi-Fi (compte vendeur1@gmail.com, rattaché à Douala · Akwa avec les données d'essai) et du site ; puis commit (COMMANDE_GIT.md). Faits le 2026-12-29 : écarts de la maquette, logos, thème clair, recherches en direct, menus, suppression des boutiques, articles et catégories, notifications lues, pages d'erreur, pagination des listes (10 par page). APK reconstruit. Non vérifié à l'écran : l'application finale (émulateur sans affichage).
 - **Conversation en cours** : Inc-16 poussé (27ef695) ; Inc-17, 18 et 19 poussés (ce50590) ;
   Inc-20, 21 et 22 poussés (d9b1361).
 - **Profil** : STANDARD

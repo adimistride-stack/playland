@@ -8,6 +8,7 @@ import '../reception/page_signalement.dart' show appareilPhotoProvider;
 import '../synchronisation/bandeau.dart';
 import '../synchronisation/historique.dart';
 import '../synchronisation/synchronisation.dart';
+import '../vente/stock.dart';
 import '../vente/elements.dart';
 import 'versement.dart';
 
@@ -83,7 +84,7 @@ class _PageVersementsState extends ConsumerState<PageVersements> {
     if (montant == null || moyen == null) {
       setState(
         () => _erreur = montant == null
-            ? 'Donnez un montant valable en $devise.'
+            ? 'Donnez un montant valable en ${nomDevise(devise)}.'
             : 'Choisissez le moyen utilisé.',
       );
       return;
@@ -220,7 +221,12 @@ class _PageVersementsState extends ConsumerState<PageVersements> {
                                     for (final code in argent.devises.keys)
                                       DropdownMenuItem(
                                         value: code,
-                                        child: Text(code),
+                                        // « FCFA » pour la devise de la boutique, le code pour les autres.
+                                        child: Text(
+                                          code == argent.devise
+                                              ? nomDevise(code)
+                                              : code,
+                                        ),
                                       ),
                                   ],
                                   onChanged: (code) => _devise = code,

@@ -1,9 +1,9 @@
+import { FormulaireDirect } from "../direct";
+import { CorpsPagine } from "../pagination";
 import { cn } from "cn";
 import { Banknote, CalendarDays, CircleCheck, Wallet } from "lucide-react";
 import type { Metadata } from "next";
-import Form from "next/form";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { boutiqueChoisie, reference } from "@/lib/boutique";
 import { exigerAdministrateur } from "@/lib/compte";
 import { lireDevises } from "@/lib/devises";
@@ -64,14 +64,11 @@ export default async function Versements({ searchParams }: PageProps<"/versement
         <Exporter href={`/versements/export?${new URLSearchParams({ periode, debut, fin })}`} />
       </div>
       {(periode === "dates" || lire("periode") === "dates") && (
-        <Form action="/versements" className="mt-3 flex flex-wrap items-end justify-end gap-3">
+        <FormulaireDirect action="/versements" className="mt-3 flex flex-wrap items-end justify-end gap-3">
           <input type="hidden" name="periode" value="dates" />
           <Texte nom="debut" libelle="Du" type="date" valeur={debut} />
           <Texte nom="fin" libelle="Au" type="date" valeur={fin} />
-          <Button type="submit" variant="outline" className="h-10 px-4 md:h-9">
-            Afficher
-          </Button>
-        </Form>
+        </FormulaireDirect>
       )}
 
       {!compte || !totaux ? (
@@ -123,7 +120,7 @@ export default async function Versements({ searchParams }: PageProps<"/versement
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y">
+                <CorpsPagine className="divide-y">
                   {versements.map((v) => {
                     const [statut, teinte] = statutDe(v);
                     const nom = reference("VR", v.numero);
@@ -160,7 +157,7 @@ export default async function Versements({ searchParams }: PageProps<"/versement
                       </tr>
                     );
                   })}
-                </tbody>
+                </CorpsPagine>
               </table>
             )}
           </section>

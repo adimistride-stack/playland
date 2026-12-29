@@ -101,12 +101,35 @@ const PANNEAU = "z-50 min-w-64 rounded-lg border bg-card p-1 text-sm shadow-md o
 const ARTICLE =
   "flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-left outline-none data-highlighted:bg-muted";
 
+const LUS = "notifications-lues";
+
+/** Une ligne ouverte disparaît de la cloche ; elle revient quand il y a du nouveau. */
+function useNonLues(taches: Tache[]) {
+  const [lus, setLus] = useState<string[] | null>(null);
+  // Lu après l'affichage : le serveur ne connaît pas ce navigateur.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLus(JSON.parse(localStorage.getItem(LUS) ?? "[]") as string[]);
+  }, []);
+  const cle = (t: Tache, element: string) => `${t.cle}:${element}`;
+  const nonLues = (lus === null ? [] : taches)
+    .map((t) => ({ ...t, nombre: t.elements.filter((e) => !lus!.includes(cle(t, e))).length }))
+    .filter(({ nombre }) => nombre > 0);
+  const lire = (t: Tache) => {
+    const suite = [...new Set([...(lus ?? []), ...t.elements.map((e) => cle(t, e))])].slice(-2000);
+    localStorage.setItem(LUS, JSON.stringify(suite));
+    setLus(suite);
+  };
+  return { nonLues, lire };
+}
+
 function Cloche({ taches }: { taches: Tache[] }) {
-  const total = taches.reduce((n, t) => n + t.nombre, 0);
+  const { nonLues, lire } = useNonLues(taches);
+  const total = nonLues.reduce((n, t) => n + t.nombre, 0);
   return (
     <Menu.Root>
       <Menu.Trigger
-        aria-label={`À traiter : ${total}`}
+        aria-label={`Notifications : ${total}`}
         className="relative flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg hover:bg-muted md:size-9"
       >
         <Bell aria-hidden className="size-5" />
@@ -115,11 +138,17 @@ function Cloche({ taches }: { taches: Tache[] }) {
       <Menu.Portal>
         <Menu.Positioner align="end" sideOffset={6} className="z-50">
           <Menu.Popup className={PANNEAU}>
-            {taches.length === 0 && <p className="px-3 py-2 text-muted-foreground">Rien à traiter.</p>}
-            {taches.map(({ cle, libelle, nombre, chemin }) => (
-              <Menu.LinkItem key={cle} closeOnClick className={ARTICLE} render={<Link href={chemin} />}>
-                <span className="mr-auto">{libelle}</span>
-                <span className="font-bold">{nombre}</span>
+            {nonLues.length === 0 && <p className="px-3 py-2 text-muted-foreground">Aucune notification.</p>}
+            {nonLues.map((t) => (
+              <Menu.LinkItem
+                key={t.cle}
+                closeOnClick
+                onClick={() => lire(t)}
+                className={ARTICLE}
+                render={<Link href={t.chemin} />}
+              >
+                <span className="mr-auto">{t.libelle}</span>
+                <span className="font-bold">{t.nombre}</span>
               </Menu.LinkItem>
             ))}
           </Menu.Popup>

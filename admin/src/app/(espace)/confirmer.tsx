@@ -12,6 +12,7 @@ export function Confirmer({
   principal = false,
   className,
   icone,
+  reduit = false,
   onConfirmer,
 }: {
   bouton: string;
@@ -22,6 +23,8 @@ export function Confirmer({
   principal?: boolean;
   className?: string;
   icone?: React.ReactNode;
+  /** Dans une liste : l'icône seule, le libellé restant lu par les lecteurs d'écran. */
+  reduit?: boolean;
   onConfirmer: () => void;
 }) {
   return (
@@ -31,12 +34,13 @@ export function Confirmer({
           <Button
             variant={principal ? "default" : "outline"}
             disabled={desactive}
+            aria-label={reduit ? titre : undefined}
             className={cn(principal ? "h-10 md:h-9 px-4" : "h-10 md:h-9 flex-auto px-3 md:flex-none", className)}
           />
         }
       >
         {icone}
-        {bouton}
+        {!reduit && bouton}
       </AlertDialog.Trigger>
       <AlertDialog.Portal>
         <AlertDialog.Backdrop className="fixed inset-0 z-50 bg-black/50" />

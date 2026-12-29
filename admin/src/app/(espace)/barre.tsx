@@ -86,7 +86,7 @@ export function Barre() {
   return (
     <Sidebar>
       <SidebarHeader>
-        <Link href="/" onClick={fermer} className="flex justify-center rounded-md bg-white py-1">
+        <Link href="/" onClick={fermer} className="flex justify-center py-1">
           <Image src={logo} alt="Playland" priority className="w-28" />
         </Link>
       </SidebarHeader>
@@ -97,7 +97,7 @@ export function Barre() {
               <SidebarGroupLabel className="h-7 text-[11px] tracking-wide text-muted-foreground uppercase">
                 {titre}
               </SidebarGroupLabel>
-              <SidebarMenu>{entrees.map(lien)}</SidebarMenu>
+              <SidebarMenu className="gap-1">{entrees.map(lien)}</SidebarMenu>
             </SidebarGroup>
           ))}
         </nav>

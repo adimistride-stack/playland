@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CorpsPagine } from "../pagination";
 import Link from "next/link";
 import { boutiqueChoisie, reference } from "@/lib/boutique";
 import { exigerAdministrateur } from "@/lib/compte";
@@ -45,7 +46,7 @@ export default async function Ventes() {
                 <th scope="col" className="px-4 py-2.5 font-semibold">État</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
+            <CorpsPagine className="divide-y">
               {ventes.map(({ id, numero, devise, vendue_le, point, vendeur, lignes, paiement, annulee_le }) => {
                 const gardees = lignes.filter(({ retour }) => !retour);
                 const montant = gardees.reduce((n, l) => n + l.prix * l.quantite, 0);
@@ -88,7 +89,7 @@ export default async function Ventes() {
                   </tr>
                 );
               })}
-            </tbody>
+            </CorpsPagine>
           </table>
         </div>
       )}

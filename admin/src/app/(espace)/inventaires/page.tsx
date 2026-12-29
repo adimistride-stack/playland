@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { CorpsPagine } from "../pagination";
 import { Boxes, ScanBarcode, TriangleAlert } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -97,7 +98,7 @@ export default async function Inventaires({ searchParams }: PageProps<"/inventai
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y">
+            <CorpsPagine className="divide-y">
               {rangees.map((r) => (
                 <tr key={r.id} className="max-md:grid max-md:grid-cols-4 max-md:py-2">
                   <td className="px-4 py-3 max-md:col-span-4 max-md:py-1">
@@ -129,7 +130,7 @@ export default async function Inventaires({ searchParams }: PageProps<"/inventai
                   </td>
                 </tr>
               ))}
-            </tbody>
+            </CorpsPagine>
           </table>
         )}
       </section>

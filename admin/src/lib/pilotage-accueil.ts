@@ -10,6 +10,8 @@ export type Tache = {
   libelle: string;
   nombre: number;
   chemin: string;
+  /** Ce que la ligne compte : la cloche retient ce qui a déjà été lu. */
+  elements: string[];
 };
 
 /** Ce qui attend une décision : la carte « À traiter » et la cloche. `boutique` : null pour toutes. */
@@ -33,52 +35,52 @@ export async function lireTaches(
   const vendeurs = new Set(comptes.filter(({ point }) => ici(point)).map(({ nom }) => nom));
   const aDecider = receptions.filter(({ id }) => ici(envois.find((e) => e.id === id)?.point.nom));
   const aConfirmer = prix.filter(({ vente }) => ici(vente.point.nom));
-  const taches: Tache[] = [
+  const taches: Omit<Tache, "nombre">[] = [
     {
       cle: "prix",
       libelle: "Prix à confirmer",
-      nombre: aConfirmer.length,
+      elements: aConfirmer.map(({ id }) => id),
       chemin: aConfirmer.length === 1 ? `/ventes/${aConfirmer[0].vente.id}` : "/ventes",
     },
     {
       cle: "versements",
       libelle: "Versements à valider",
-      nombre: versements.filter(({ vendeur }) => !boutique || vendeurs.has(vendeur.nom)).length,
+      elements: versements.filter(({ vendeur }) => !boutique || vendeurs.has(vendeur.nom)).map(({ id }) => id),
       chemin: "/versements",
     },
     {
       cle: "receptions",
       libelle: "Écarts de réception",
-      nombre: aDecider.length,
+      elements: aDecider.map(({ id }) => id),
       chemin: aDecider.length === 1 ? `/envois/${aDecider[0].id}` : "/envois",
     },
     {
       cle: "stock",
       libelle: "Stock faible",
-      nombre: stockFaible(filtrerStock(stock, { point: boutique?.id })).length,
+      elements: stockFaible(filtrerStock(stock, { point: boutique?.id })).map(({ modele, point }) => `${modele}:${point}`),
       chemin: "/stock",
     },
     {
       cle: "refusees",
       libelle: "Ventes refusées, argent à vérifier",
       // Le serveur ne dit pas de quelle boutique : elles restent toujours visibles.
-      nombre: refusees.length,
+      elements: refusees.map(({ id }) => id),
       chemin: "/ventes",
     },
     {
       cle: "retours",
       libelle: "Retours à décider",
-      nombre: retours.retours.filter(({ decision, point }) => !decision && ici(point)).length,
+      elements: retours.retours.filter(({ decision, point }) => !decision && ici(point)).map(({ id }) => id),
       chemin: "/retours",
     },
     {
       cle: "inventaires",
       libelle: "Écarts d'inventaire",
-      nombre: inventaires.filter(({ point, lignes }) => ici(point) && lignes.some((l) => !l.decision)).length,
+      elements: inventaires.filter(({ point, lignes }) => ici(point) && lignes.some((l) => !l.decision)).map(({ id }) => id),
       chemin: "/inventaires",
     },
   ];
-  return taches.filter(({ nombre }) => nombre > 0);
+  return taches.map((t) => ({ ...t, nombre: t.elements.length })).filter(({ nombre }) => nombre > 0);
 }
 
 export type DerniereVente = {

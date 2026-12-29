@@ -16,6 +16,7 @@ class EcranScan extends ConsumerStatefulWidget {
     required this.auCode,
     this.actions = const [],
     this.chercher,
+    this.propositions,
     this.sousTitre,
     this.barre = const [],
     this.bas,
@@ -32,6 +33,9 @@ class EcranScan extends ConsumerStatefulWidget {
   /// Renseigné par la vente, qui suit la planche 06 : caméra encadrée, cartes dessous, champ de
   /// recherche. Reçoit le texte du champ.
   final Future<void> Function(String recherche)? chercher;
+
+  /// Les articles qui correspondent au texte en cours de frappe, et vident le champ au toucher.
+  final List<Widget> Function(String texte, VoidCallback vider)? propositions;
   final String? sousTitre;
   final List<Widget> barre;
 
@@ -173,6 +177,8 @@ class _EcranScanState extends ConsumerState<EcranScan> {
     );
   }
 
+  void _vider() => setState(_saisie.clear);
+
   Widget _encadre(
     BuildContext context,
     Future<void> Function(String) chercher,
@@ -249,6 +255,7 @@ class _EcranScanState extends ConsumerState<EcranScan> {
                             inputFormatters: [
                               LengthLimitingTextInputFormatter(48),
                             ],
+                            onChanged: (_) => setState(() {}),
                             onSubmitted: (_) => _taper(),
                             decoration: const InputDecoration(
                               hintText: 'Rechercher un article',
@@ -275,6 +282,13 @@ class _EcranScanState extends ConsumerState<EcranScan> {
                         ),
                       ],
                     ),
+                    if (widget.propositions?.call(_saisie.text, _vider)
+                        case final trouves? when trouves.isNotEmpty)
+                      Card(
+                        margin: EdgeInsets.zero,
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(children: trouves),
+                      ),
                   ],
                 ),
               ),

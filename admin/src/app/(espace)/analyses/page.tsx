@@ -1,6 +1,7 @@
+import { FormulaireDirect } from "../direct";
+import { CorpsPagine } from "../pagination";
 import { Calendar, ChartColumn, ChevronRight, FileSpreadsheet, FileText, Package, PackageSearch, TriangleAlert, Wallet } from "lucide-react";
 import type { Metadata } from "next";
-import Form from "next/form";
 import Link from "next/link";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
@@ -52,7 +53,7 @@ function Tableau({ titres, rangees }: { titres: string[]; rangees: { cle: string
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y">
+        <CorpsPagine className="divide-y">
           {rangees.map(({ cle, cases }) => (
             <tr key={cle}>
               {cases.map((contenu, i) => (
@@ -69,7 +70,7 @@ function Tableau({ titres, rangees }: { titres: string[]; rangees: { cle: string
               ))}
             </tr>
           ))}
-        </tbody>
+        </CorpsPagine>
       </table>
     </div>
   );
@@ -297,15 +298,12 @@ export default async function Rapports({ searchParams }: PageProps<"/analyses">)
         </Button>
       </div>
       {r.periode === "dates" && (
-        <Form action="/analyses" className="mt-3 flex flex-wrap items-end gap-3 *:w-full sm:*:w-44">
+        <FormulaireDirect action="/analyses" className="mt-3 flex flex-wrap items-end gap-3 *:w-full sm:*:w-44">
           <input type="hidden" name="periode" value="dates" />
           <input type="hidden" name="onglet" value={onglet} />
           <Texte nom="debut" libelle="Du" type="date" valeur={r.debut} />
           <Texte nom="fin" libelle="Au" type="date" valeur={r.fin} />
-          <Button type="submit" variant="outline" className="h-10 px-4 sm:w-auto! md:h-9">
-            Afficher
-          </Button>
-        </Form>
+        </FormulaireDirect>
       )}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <nav aria-label="Vue du rapport" className="flex max-w-full flex-wrap gap-1 text-sm font-semibold">

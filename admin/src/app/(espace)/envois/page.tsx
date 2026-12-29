@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CorpsPagine } from "../pagination";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { boutiqueChoisie } from "@/lib/boutique";
@@ -36,7 +37,7 @@ export default async function Envois() {
                   <th scope="col" className="px-4 py-2.5 font-semibold">État</th>
                 </tr>
               </thead>
-              <tbody className="divide-y">
+              <CorpsPagine className="divide-y">
                 {envois.map(({ id, reference, date_envoi, statut, point, origine, lignes }) => (
                   <tr key={id} className="relative hover:bg-muted/60">
                     <td className="px-4 py-3">
@@ -55,7 +56,7 @@ export default async function Envois() {
                     <td className="px-4 font-semibold">{STATUTS[statut]}</td>
                   </tr>
                 ))}
-              </tbody>
+              </CorpsPagine>
             </table>
           </div>
         )}

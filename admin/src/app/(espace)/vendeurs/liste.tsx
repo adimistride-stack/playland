@@ -1,18 +1,18 @@
 "use client";
 
-import { ChevronRight, Search } from "lucide-react";
+import { CorpsPagine } from "../pagination";
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { cn } from "cn";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ecrireTelephone, type Vendeur } from "@/lib/vendeurs";
 import { Badge, CADRE, EN_TETE_TABLE } from "../panneau";
 import { Initiales } from "./initiales";
 
 export function ComptesVendeurs({ vendeurs, choisi }: { vendeurs: Vendeur[]; choisi?: string }) {
-  const [recherche, setRecherche] = useState<string | null>(null);
-  const cherche = recherche?.trim().toLocaleLowerCase("fr") ?? "";
+  const [recherche, setRecherche] = useState("");
+  const cherche = recherche.trim().toLocaleLowerCase("fr");
   const montres = vendeurs.filter((v) =>
     [v.nom, v.email, v.telephone, v.point_de_vente].join(" ").toLocaleLowerCase("fr").includes(cherche),
   );
@@ -20,23 +20,14 @@ export function ComptesVendeurs({ vendeurs, choisi }: { vendeurs: Vendeur[]; cho
     <section className={cn(CADRE, "overflow-hidden")}>
       <div className="flex flex-wrap items-center justify-between gap-3 p-5">
         <h2 className="text-base font-bold">Comptes vendeurs</h2>
-        {recherche === null ? (
-          <Button variant="outline" onClick={() => setRecherche("")} className="h-10 gap-2 px-3 md:h-9">
-            <Search aria-hidden />
-            Rechercher
-          </Button>
-        ) : (
-          <Input
-            autoFocus
-            type="search"
-            aria-label="Rechercher un vendeur"
-            placeholder="Rechercher"
-            value={recherche}
-            onChange={(e) => setRecherche(e.target.value)}
-            onBlur={() => !recherche && setRecherche(null)}
-            className="h-10 w-full text-base sm:w-64 md:h-9 md:text-sm"
-          />
-        )}
+        <Input
+          type="search"
+          aria-label="Rechercher un vendeur"
+          placeholder="Rechercher un vendeur"
+          value={recherche}
+          onChange={(e) => setRecherche(e.target.value)}
+          className="h-10 w-full text-base sm:w-64 md:h-9 md:text-sm"
+        />
       </div>
       {montres.length === 0 ? (
         <p className="px-5 pb-5 text-sm">Aucun vendeur.</p>
@@ -50,7 +41,7 @@ export function ComptesVendeurs({ vendeurs, choisi }: { vendeurs: Vendeur[]; cho
               <th aria-label="Ouvrir" className="w-10" />
             </tr>
           </thead>
-          <tbody className="divide-y">
+          <CorpsPagine className="divide-y">
             {montres.map((v) => (
               <tr key={v.id} className={cn("relative hover:bg-muted", v.id === choisi && "bg-muted/60")}>
                 <td className="px-5 py-3">
@@ -80,7 +71,7 @@ export function ComptesVendeurs({ vendeurs, choisi }: { vendeurs: Vendeur[]; cho
                 </td>
               </tr>
             ))}
-          </tbody>
+          </CorpsPagine>
         </table>
       )}
     </section>

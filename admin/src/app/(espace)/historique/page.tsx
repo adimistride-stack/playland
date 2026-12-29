@@ -1,10 +1,12 @@
 import { cn } from "cn";
+import { CorpsPagine } from "../pagination";
 import { ListFilter, Search } from "lucide-react";
 import type { Metadata } from "next";
 import Form from "next/form";
+import { CHOIX } from "../catalogue/barre-liste";
+import { ChampRecherche, FormulaireDirect } from "../direct";
 import Link from "next/link";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { buttonVariants } from "@/components/ui/button";
 import { boutiqueChoisie, reference } from "@/lib/boutique";
 import { exigerAdministrateur } from "@/lib/compte";
 import { lireDevises } from "@/lib/devises";
@@ -20,7 +22,6 @@ import { DecisionRefusee } from "./decision";
 export const metadata: Metadata = { title: "Historique" };
 
 /** Ce qui se voit d'abord, pour que les ventes à régler restent sous les yeux. */
-const PREMIERES = 8;
 const CHAMP = "grid gap-1.5 text-sm";
 const VALEUR = "rounded-lg border bg-card px-3 py-2 break-words";
 
@@ -41,9 +42,7 @@ export default async function Historique({ searchParams }: PageProps<"/historiqu
   const adresse = new URLSearchParams(
     Object.entries({ genre, etat, debut, fin, q: recherche }).filter(([, valeur]) => valeur),
   );
-  const tout = lire("tout") === "1";
   const filtrage = lire("filtres") ? lire("filtres") === "1" : Boolean(etat || debut || fin);
-  const visibles = tout ? operations : operations.slice(0, PREMIERES);
 
   return (
     <div>
@@ -63,7 +62,7 @@ export default async function Historique({ searchParams }: PageProps<"/historiqu
       </div>
 
       {filtrage && (
-        <Form action="/historique" className={cn(CADRE, "mt-4 flex flex-wrap items-end justify-end gap-3 p-4")}>
+        <FormulaireDirect action="/historique" className={cn(CADRE, "mt-4 flex flex-wrap items-end justify-end gap-3 p-4")}>
           <input type="hidden" name="genre" value={genre} />
           <input type="hidden" name="q" value={recherche} />
           <Liste
@@ -75,28 +74,22 @@ export default async function Historique({ searchParams }: PageProps<"/historiqu
           />
           <Texte nom="debut" libelle="Du" type="date" valeur={debut} required={false} />
           <Texte nom="fin" libelle="Au" type="date" valeur={fin} required={false} />
-          <Button type="submit" variant="outline" className={BOUTON_PAGE}>
-            Appliquer
-          </Button>
-        </Form>
+        </FormulaireDirect>
       )}
 
       <section className={cn(CADRE, "mt-4 overflow-hidden")}>
         <div className="flex flex-wrap gap-3 p-4">
-          <Form action="/historique" role="search" className="relative min-w-0 flex-1 basis-64">
+          <Form action="/historique" replace scroll={false} role="search" className="relative min-w-0 flex-1 basis-64">
             {Object.entries({ genre, etat, debut, fin }).map(([nom, valeur]) =>
               valeur ? <input key={nom} type="hidden" name={nom} value={valeur} /> : null,
             )}
             <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              key={recherche}
-              name="q"
-              type="search"
+            <ChampRecherche
+              recherche={recherche}
               aria-label="Référence, vendeur, opération"
               placeholder="Référence, vendeur, opération"
-              defaultValue={recherche}
               maxLength={80}
-              className="h-10 pl-9 text-base md:h-9 md:text-sm"
+              className={cn(CHOIX, "h-10 w-full pl-9 md:h-9")}
             />
           </Form>
           <Filtre
@@ -119,8 +112,8 @@ export default async function Historique({ searchParams }: PageProps<"/historiqu
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y">
-              {visibles.map((o) => {
+            <CorpsPagine className="divide-y">
+              {operations.map((o) => {
                 const [nom, teinte] = ETATS[o.etat];
                 return (
                   <tr key={o.id} className="max-md:grid max-md:grid-cols-2 max-md:py-2">
@@ -145,17 +138,8 @@ export default async function Historique({ searchParams }: PageProps<"/historiqu
                   </tr>
                 );
               })}
-            </tbody>
+            </CorpsPagine>
           </table>
-        )}
-        {operations.length > PREMIERES && (
-          <Link
-            href={`/historique?${new URLSearchParams([...adresse, ["tout", tout ? "0" : "1"]])}`}
-            scroll={false}
-            className="block border-t p-3 text-center text-sm font-semibold text-accent-foreground"
-          >
-            {tout ? "Voir moins" : "Voir plus d'opérations"}
-          </Link>
         )}
       </section>
 

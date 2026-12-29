@@ -1,9 +1,11 @@
 "use client";
 
+import { Upload } from "lucide-react";
+import { cn } from "cn";
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { readSheet } from "read-excel-file/browser";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { etatDe, lireCopie, lireModele, lireMontant, lireTableau, type Appareil } from "@/lib/ajout";
 import { Liste, Texte, type Choix } from "../../champs";
 import { Lecteur } from "../../envois/[id]/lecteur";
@@ -127,6 +129,8 @@ export function UnExcel({ points }: { points: Choix[] }) {
     setResultat(tableau.appareils.length ? {} : { erreur: "Aucune ligne avec un modèle et sa capacité (GB ou Go)." });
   }
 
+  const [fichier, setFichier] = useState("");
+
   async function ouvrir(fichier?: File) {
     if (!fichier) return;
     try {
@@ -155,10 +159,35 @@ export function UnExcel({ points }: { points: Choix[] }) {
             ))}
           </select>
         </label>
-        <label className="grid gap-1.5 text-sm font-medium">
+        {/* Le bouton du navigateur s'affiche dans la langue du navigateur : le nôtre le remplace. */}
+        <div className="grid gap-1.5 text-sm font-medium">
           Fichier .xlsx
-          <input type="file" accept=".xlsx" onChange={(e) => ouvrir(e.target.files?.[0])} className="text-sm" />
-        </label>
+          <div className="flex flex-wrap items-center gap-3">
+            <input
+              id="fichier-excel"
+              type="file"
+              accept=".xlsx"
+              onChange={(e) => {
+                setFichier(e.target.files?.[0]?.name ?? "");
+                ouvrir(e.target.files?.[0]);
+              }}
+              className="peer sr-only"
+            />
+            <label
+              htmlFor="fichier-excel"
+              className={cn(
+                buttonVariants({ variant: "outline" }),
+                "h-10 cursor-pointer gap-2 px-4 peer-focus-visible:border-ring peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50 md:h-9",
+              )}
+            >
+              <Upload aria-hidden className="size-4" />
+              Choisir un fichier
+            </label>
+            <span className="min-w-0 font-normal break-all text-muted-foreground">
+              {fichier || "Aucun fichier choisi"}
+            </span>
+          </div>
+        </div>
         <label className="grid gap-1.5 text-sm font-medium">
           Ou collez les cellules copiées dans Excel
           <textarea

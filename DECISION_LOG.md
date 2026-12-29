@@ -367,3 +367,7 @@ Le plus récent en haut. Une ligne par champ, deux au plus.
 
 - **Contexte** : 2026-12-29, écarts entre la maquette et l'existant.
 - **Décision** : connexion par e-mail seul confirmée (ADR-036), malgré les planches 02 et 13 ; délai d'annulation d'une vente à 15 minutes au lieu de 30.
+
+## 2026-12-29 : suppression d'une boutique ou d'un article
+
+Accord de l'utilisateur. Jamais utilisé : supprimé. Déjà utilisé : retiré des listes (`retire_le`), l'historique reste juste. Refusé tant qu'il reste du stock, un envoi en cours ou un vendeur actif. Les notifications lues sont retenues par navigateur.

@@ -38,6 +38,7 @@ export async function lireModeles(serveur: SupabaseClient): Promise<Modele[]> {
   const { data, error } = await serveur
     .from("modele")
     .select(MODELE)
+    .is("retire_le", null)
     .order("cree_le")
     .order("nom")
     .abortSignal(delai())
@@ -51,6 +52,7 @@ export async function lireModele(serveur: SupabaseClient, id: string): Promise<M
     .from("modele")
     .select(MODELE)
     .eq("id", id)
+    .is("retire_le", null)
     .abortSignal(delai())
     .maybeSingle()
     .overrideTypes<Ligne, { merge: false }>();
@@ -73,6 +75,7 @@ export async function lireCategories(serveur: SupabaseClient): Promise<Categorie
   const { data, error } = await serveur
     .from("categorie")
     .select("id, nom, parent")
+    .is("retire_le", null)
     .order("nom")
     .abortSignal(delai());
   if (error) throw new Error(`Lecture des catégories : ${error.message}`);

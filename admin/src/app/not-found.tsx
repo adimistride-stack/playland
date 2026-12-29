@@ -1,15 +1,21 @@
+import { SearchX } from "lucide-react";
 import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
+import { MessageErreur } from "./message-erreur";
 
 export default function Introuvable() {
   return (
-    <div className="p-4">
-      <h1 className="text-2xl font-bold">Page introuvable</h1>
-      <p className="mt-4">
-        Cette page n&apos;existe pas ou n&apos;existe plus.{" "}
-        <Link href="/" className="font-semibold underline underline-offset-4">
+    <main className="flex min-h-dvh items-center p-6">
+      <MessageErreur
+        Icone={SearchX}
+        titre="Page introuvable"
+        texte="Cette page n'existe pas ou n'existe plus."
+        
+      >
+        <Link href="/" className={`${buttonVariants()} h-10 md:h-9`}>
           Retour au tableau de bord
         </Link>
-      </p>
-    </div>
+      </MessageErreur>
+    </main>
   );
 }

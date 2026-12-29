@@ -206,26 +206,6 @@ class _TableauState extends ConsumerState<Tableau> {
                             .toList(),
                         voirTout: () => widget.ouvrirOnglet(Onglet.ventes),
                       ),
-                    if (stock?.faibles.length case final nombre?
-                        when nombre > 0)
-                      Card(
-                        margin: EdgeInsets.zero,
-                        clipBehavior: Clip.antiAlias,
-                        child: ListTile(
-                          leading: _Pictogramme(
-                            icone: Icons.warning_amber,
-                            fond: couleurs.tertiaryContainer,
-                            encre: couleurs.onTertiaryContainer,
-                          ),
-                          title: Text(
-                            nombre == 1
-                                ? 'Stock faible : 1 modèle'
-                                : 'Stock faible : $nombre modèles',
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => widget.ouvrirOnglet(Onglet.stock),
-                        ),
-                      ),
                   ],
                 ),
               ),
@@ -244,31 +224,17 @@ class _Marque extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      // Le symbole n'est lisible que sur fond blanc, même en thème sombre.
-      DecoratedBox(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(2),
-          child: Image.asset(
-            'assets/marque/symbole.png',
-            height: 26,
-            excludeFromSemantics: true,
-          ),
-        ),
+      Image.asset(
+        'assets/marque/symbole.png',
+        height: 28,
+        excludeFromSemantics: true,
       ),
       const SizedBox(width: 8),
-      // Violet sur blanc : lisible aussi en thème sombre.
       Flexible(
-        child: ColoredBox(
-          color: Colors.white,
-          child: Image.asset(
-            'assets/marque/nom.png',
-            height: 30,
-            semanticLabel: 'Playland',
-          ),
+        child: Image.asset(
+          'assets/marque/nom.png',
+          height: 30,
+          semanticLabel: 'Playland',
         ),
       ),
     ],

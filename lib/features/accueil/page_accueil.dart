@@ -1,3 +1,5 @@
+import '../../core/apparence.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -125,7 +127,7 @@ class _Plus extends ConsumerWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Plus')),
+      appBar: AppBar(titleSpacing: 16, title: const Text('Plus')),
       body: Column(
         children: [
           const Bandeau(),
@@ -163,6 +165,14 @@ class _Plus extends ConsumerWidget {
                             'Opérations refusées',
                             const PageRefus(),
                           ),
+                        SwitchListTile(
+                          secondary: const Icon(Icons.dark_mode_outlined),
+                          title: const Text('Thème sombre'),
+                          value: ref.watch(themeSombreProvider),
+                          onChanged: ref
+                              .read(themeSombreProvider.notifier)
+                              .choisir,
+                        ),
                         ListTile(
                           leading: const Icon(Icons.logout),
                           title: const Text('Se déconnecter'),

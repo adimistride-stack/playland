@@ -14,6 +14,7 @@ import { Formulaire as NouvelleBoutique } from "../points-de-vente/formulaire";
 import { Formulaire } from "./formulaire";
 import { ComptesVendeurs } from "./liste";
 import { Profil } from "./profil";
+import { Supprimer } from "../suppression/bouton";
 
 export const metadata: Metadata = { title: "Équipe et boutiques" };
 
@@ -62,11 +63,12 @@ export default async function Equipe({ searchParams }: PageProps<"/vendeurs">) {
               {points.map((p) => {
                 const n = tous.filter((v) => v.actif && v.point === p.id).length;
                 return (
-                  <li key={p.id} title={`${p.ville}, ${nomDuPays(p.pays)}, ${p.devise}`} className="flex justify-between gap-3 py-3">
-                    <span className="min-w-0 truncate text-muted-foreground">{p.nom}</span>
+                  <li key={p.id} title={`${p.ville}, ${nomDuPays(p.pays)}, ${p.devise}`} className="flex flex-wrap items-center justify-between gap-3 py-2">
+                    <span className="mr-auto min-w-0 truncate text-muted-foreground">{p.nom}</span>
                     <span className="font-bold whitespace-nowrap">
                       {n} vendeur{n > 1 && "s"}
                     </span>
+                    <Supprimer quoi="point_de_vente" id={p.id} nom={p.nom} />
                   </li>
                 );
               })}

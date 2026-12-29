@@ -4,10 +4,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/application.dart';
 import 'core/configuration.dart';
+import 'core/echec.dart';
 import 'core/session_securisee.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  ErrorWidget.builder = (_) => const EcranCasse();
   Configuration.verifier();
   await Supabase.initialize(
     url: Configuration.urlServeur,

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CorpsPagine } from "../pagination";
 import { ArrowRightLeft, PackageOpen, QrCode } from "lucide-react";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
@@ -132,7 +133,7 @@ export default async function Stock({ searchParams }: PageProps<"/stock">) {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y">
+              <CorpsPagine className="divide-y">
                 {lignes.map((ligne) => (
                   <tr key={ligne.modele} className="relative hover:bg-muted/60">
                     <td className="px-3 py-2 sm:px-4">
@@ -157,7 +158,7 @@ export default async function Stock({ searchParams }: PageProps<"/stock">) {
                     </td>
                   </tr>
                 ))}
-              </tbody>
+              </CorpsPagine>
             </table>
           )}
         </section>

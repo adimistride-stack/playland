@@ -8,6 +8,7 @@ export async function lirePointsDeVente(serveur: SupabaseClient): Promise<PointD
   const { data, error } = await serveur
     .from("point_de_vente")
     .select("id, nom, ville, pays, devise")
+    .is("retire_le", null)
     .order("nom")
     .abortSignal(AbortSignal.timeout(10_000));
   if (error) throw new Error(`Lecture des points de vente : ${error.message}`);

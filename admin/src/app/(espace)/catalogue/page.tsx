@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CorpsPagine } from "../pagination";
 import { ListFilter, Plus, Tag } from "lucide-react";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import {
   lirePrixActuels,
 } from "@/lib/prix";
 import { cn } from "cn";
+import { Supprimer } from "../suppression/bouton";
 import { BarreListe, CHOIX } from "./barre-liste";
 import { Fiche } from "./fiche";
 import { Vignette } from "./vignette";
@@ -137,9 +139,10 @@ export default async function Catalogue({ searchParams }: PageProps<"/catalogue"
                   <th scope="col" className="w-[36%] px-4 py-2.5 font-semibold sm:w-[22%] sm:px-2">
                     Prix de vente
                   </th>
+                  <th aria-label="Supprimer" className="w-14" />
                 </tr>
               </thead>
-              <tbody className="divide-y">
+              <CorpsPagine className="divide-y">
                 {trouves.map((modele) => (
                   <tr key={modele.id} className="relative hover:bg-muted/60">
                     <td className="px-4 py-2">
@@ -172,9 +175,13 @@ export default async function Catalogue({ searchParams }: PageProps<"/catalogue"
                       </span>
                     </td>
                     <td className="px-4 font-semibold sm:px-2">{montants.get(modele.id) ?? "Prix à fixer"}</td>
+                    {/* Au-dessus du lien qui couvre la ligne. */}
+                    <td className="relative z-[1] pr-3">
+                      <Supprimer quoi="modele" id={modele.id} nom={modele.nom} reduit />
+                    </td>
                   </tr>
                 ))}
-              </tbody>
+              </CorpsPagine>
             </table>
           )}
         </section>
@@ -212,27 +219,30 @@ async function FicheChoisie({
   // Un premier prix se saisit dans la devise des boutiques.
   const devise = actuel?.devise ?? convertis.at(0)?.devise ?? (devises.some((d) => d.code === "XAF") ? "XAF" : reference);
   return (
-    <Fiche
-      modele={modele}
-      principale={principale?.id ?? ""}
-      sous={sous?.id ?? ""}
-      principales={categories.filter(({ parent }) => !parent).map(({ id, nom }) => ({ code: id, nom }))}
-      sousCategories={categories.flatMap(({ id, nom, parent }) => (parent ? [{ code: id, nom, parent }] : []))}
-      devises={devises.map(({ code }) => ({
-        code,
-        nom: code === "XOF" ? "FCFA (BCEAO)" : ecrireCodeDevise(code),
-      }))}
-      prix={actuel ? ecrireMontant(actuel.montant, actuel.devise, devises).replace(/\s[^\d\s]+$/, "") : ""}
-      devise={devise}
-      historique={prix.map(({ id, montant, devise: monnaie, debut, auteur }) => ({
-        id,
-        date: ecrireJourCourt(debut),
-        montant: ecrireMontant(montant, monnaie, devises),
-        auteur: auteur?.nom ?? "",
-      }))}
-      conversions={convertis.flatMap(({ devise: monnaie, montant }) =>
-        montant === null ? [] : [ecrireMontant(montant, monnaie, devises)],
-      )}
-    />
+    <div className="grid min-w-0 gap-3">
+      <Fiche
+        modele={modele}
+        principale={principale?.id ?? ""}
+        sous={sous?.id ?? ""}
+        principales={categories.filter(({ parent }) => !parent).map(({ id, nom }) => ({ code: id, nom }))}
+        sousCategories={categories.flatMap(({ id, nom, parent }) => (parent ? [{ code: id, nom, parent }] : []))}
+        devises={devises.map(({ code }) => ({
+          code,
+          nom: code === "XOF" ? "FCFA (BCEAO)" : ecrireCodeDevise(code),
+        }))}
+        prix={actuel ? ecrireMontant(actuel.montant, actuel.devise, devises).replace(/\s[^\d\s]+$/, "") : ""}
+        devise={devise}
+        historique={prix.map(({ id, montant, devise: monnaie, debut, auteur }) => ({
+          id,
+          date: ecrireJourCourt(debut),
+          montant: ecrireMontant(montant, monnaie, devises),
+          auteur: auteur?.nom ?? "",
+        }))}
+        conversions={convertis.flatMap(({ devise: monnaie, montant }) =>
+          montant === null ? [] : [ecrireMontant(montant, monnaie, devises)],
+        )}
+      />
+      <Supprimer quoi="modele" id={modele.id} nom={modele.nom} />
+    </div>
   );
 }

@@ -11,7 +11,10 @@ import 'vente.dart';
 
 /// « Vente enregistrée » : ce qui a été vendu, et l'annulation tant que le délai court.
 class PageConfirmation extends ConsumerWidget {
-  const PageConfirmation({required this.vente, super.key});
+  const PageConfirmation({required this.vente, this.neuve = true, super.key});
+
+  /// Juste après l'encaissement ; sinon, ouverte depuis « Mes ventes ».
+  final bool neuve;
 
   /// L'identifiant de l'opération, qui est aussi celui de la vente.
   final String vente;
@@ -34,14 +37,16 @@ class PageConfirmation extends ConsumerWidget {
           }),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.all(16),
-        child: FilledButton.icon(
-          onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.qr_code_scanner),
-          label: const Text('Nouvelle vente'),
-        ),
-      ),
+      bottomNavigationBar: !neuve
+          ? null
+          : SafeArea(
+              minimum: const EdgeInsets.all(16),
+              child: FilledButton.icon(
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(Icons.qr_code_scanner),
+                label: const Text('Nouvelle vente'),
+              ),
+            ),
       body: SafeArea(
         child: Column(
           children: [
@@ -55,6 +60,7 @@ class PageConfirmation extends ConsumerWidget {
                             'Voyez « Ventes » pour l\'état de cette vente.',
                       )
                     : _Resume(
+                        neuve: neuve,
                         vente: faite,
                         stock: stock,
                         delai: etat!.delaiAnnulation,
@@ -71,12 +77,14 @@ class PageConfirmation extends ConsumerWidget {
 
 class _Resume extends StatelessWidget {
   const _Resume({
+    required this.neuve,
     required this.vente,
     required this.stock,
     required this.delai,
     required this.annuler,
   });
 
+  final bool neuve;
   final Vente vente;
   final Stock stock;
   final int delai;
@@ -141,7 +149,11 @@ class _Resume extends StatelessWidget {
         Column(
           children: [
             Text(
-              vente.annulee ? 'Vente annulée' : 'Vente enregistrée',
+              vente.annulee
+                  ? 'Vente annulée'
+                  : neuve
+                  ? 'Vente enregistrée'
+                  : 'Total encaissé',
               style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
@@ -156,12 +168,26 @@ class _Resume extends StatelessWidget {
             ),
           ],
         ),
-        if (!vente.annulee && vente.lignes.any((l) => l.prixAffiche != null))
+        if (!vente.annulee)
+          for (final ligne in vente.lignes)
+            if (ligne.prixAffiche != null)
+              Center(
+                child: Pastille(
+                  switch (ligne.decision) {
+                    'confirme' => 'Prix confirmé',
+                    'conteste' => ['Prix contesté', ?ligne.reponse].join(' : '),
+                    _ => 'Prix à confirmer',
+                  },
+                  fond: couleurs.tertiaryContainer,
+                  encre: couleurs.onTertiaryContainer,
+                ),
+              ),
+        if (vente.lignes.any((l) => l.retourne))
           Center(
             child: Pastille(
-              'Prix à confirmer',
-              fond: couleurs.tertiaryContainer,
-              encre: couleurs.onTertiaryContainer,
+              'Retourné par le client',
+              fond: couleurs.errorContainer,
+              encre: couleurs.error,
             ),
           ),
         Card(

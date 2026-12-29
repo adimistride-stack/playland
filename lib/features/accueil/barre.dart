@@ -1,15 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
 enum Onglet {
-  accueil('Accueil', Icons.dashboard_outlined),
-  stock('Stock', Icons.inventory_2_outlined),
-  ventes('Ventes', Icons.shopping_bag_outlined),
-  plus('Plus', Icons.menu);
+  accueil('Accueil', Icons.dashboard_outlined, Icons.dashboard),
+  stock('Stock', Icons.view_in_ar_outlined, Icons.view_in_ar),
+  ventes('Ventes', Icons.shopping_bag_outlined, Icons.shopping_bag),
+  plus('Plus', Icons.menu, Icons.menu);
 
-  const Onglet(this.libelle, this.icone);
+  const Onglet(this.libelle, this.icone, this.pleine);
 
   final String libelle;
   final IconData icone;
+
+  /// L'icône de l'onglet ouvert.
+  final IconData pleine;
 }
 
 /// La barre du bas : les onglets, et « Vendre » au centre quand le stock est connu.
@@ -40,7 +43,29 @@ class Barre extends StatelessWidget {
         teinte: teinte,
         choisie: onglet == courant,
         toucher: () => choisir(onglet),
-        child: Icon(onglet.icone, color: teinte),
+        // La pastille glisse en fondu sous l'onglet ouvert.
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+          width: onglet == courant ? 56 : 40,
+          height: 32,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: onglet == courant
+                ? couleurs.primaryContainer
+                : couleurs.primaryContainer.withValues(alpha: 0),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: onglet == Onglet.stock
+              ? CustomPaint(
+                  size: const Size.square(22),
+                  painter: _Cubes(teinte),
+                )
+              : Icon(
+                  onglet == courant ? onglet.pleine : onglet.icone,
+                  color: teinte,
+                ),
+        ),
       );
     }
 
@@ -55,7 +80,7 @@ class Barre extends StatelessWidget {
         child: SafeArea(
           top: false,
           child: SizedBox(
-            height: 64,
+            height: 70,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -68,11 +93,18 @@ class Barre extends StatelessWidget {
                     toucher: vendre!,
                     releve: 8,
                     child: Container(
-                      width: 42,
-                      height: 42,
+                      width: 48,
+                      height: 48,
                       decoration: BoxDecoration(
                         color: couleurs.primary,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: couleurs.primary.withValues(alpha: .35),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
                       ),
                       child: Icon(
                         Icons.qr_code_scanner,
@@ -140,4 +172,51 @@ class _Entree extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Les trois cubes de la maquette, que la police d'icônes n'a pas.
+class _Cubes extends CustomPainter {
+  const _Cubes(this.teinte);
+
+  final Color teinte;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final trait = Paint()
+      ..color = teinte
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeJoin = StrokeJoin.round;
+    final cote = size.width / 4;
+    for (final centre in [
+      Offset(size.width / 2, size.height * .27),
+      Offset(size.width / 4, size.height * .73),
+      Offset(size.width * 3 / 4, size.height * .73),
+    ]) {
+      final haut = centre.translate(0, -cote);
+      final bas = centre.translate(0, cote);
+      final gauche = centre.translate(-cote, -cote / 2);
+      final droite = centre.translate(cote, -cote / 2);
+      canvas.drawPath(
+        Path()
+          ..addPolygon([
+            haut,
+            droite,
+            centre.translate(cote, cote / 2),
+            bas,
+            centre.translate(-cote, cote / 2),
+            gauche,
+          ], true)
+          ..moveTo(gauche.dx, gauche.dy)
+          ..lineTo(centre.dx, centre.dy)
+          ..lineTo(droite.dx, droite.dy)
+          ..moveTo(centre.dx, centre.dy)
+          ..lineTo(bas.dx, bas.dy),
+        trait,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Cubes ancien) => ancien.teinte != teinte;
 }
